@@ -55,7 +55,34 @@ jobs:
           done
           psql -X -h 127.0.0.1 -U postgres -d forge_consolidated_test -v ON_ERROR_STOP=1 -c "CREATE ROLE aurora_runtime LOGIN PASSWORD 'ci-runtime-only' NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION;"
           psql -X -h 127.0.0.1 -U postgres -d forge_consolidated_test -v ON_ERROR_STOP=1 -v runtime_role=aurora_runtime -f database/scripts/grant_runtime.sql
+      - name: Restricted-runtime startup and readiness on consolidated schema
+        working-directory: source/backend
+        env:
+          PYTHONPATH: src
+          FORGE_CONFIG_FILE: ''
+          FORGE_ENV: production
+          FORGE_DATABASE_URL: postgresql+asyncpg://aurora_runtime:ci-runtime-only@127.0.0.1:5432/forge_consolidated_test
+          FORGE_SECRET_KEY: ci-synthetic-test-only-key-0123456789abcdef0123456789
+          FORGE_STORAGE_LOCAL_ROOT: /tmp/aurora-ci-documents
+        run: |
+          python - <<'PYCODE'
+          from fastapi.testclient import TestClient
+          from forge_backend.main import app
+          from forge_backend.core.config import settings
+          assert not settings.background_tasks_enabled
+          with TestClient(app, base_url="https://testserver") as client:
+              assert client.get("/health").json()["status"] == "ok"
+              response = client.get("/ready")
+              assert response.status_code == 200 and response.json()["database"] == "reachable"
+          print("Restricted runtime startup, health and database readiness passed")
+          PYCODE
+      - name: Consolidated schema reservation qualification
+        working-directory: source/backend
+        env:
+          IPHONELINK_TEST_POSTGRES_URL: postgresql://postgres:ci-disposable-only@127.0.0.1:5432/forge_consolidated_test
+        run: python -m pytest -q tests/postgres/test_reservations.py --junitxml=consolidated.xml
       - name: Focused SMTP and reservation tests
+        if: always()
         working-directory: source/backend
         run: python -m pytest -q tests/test_smtp_diagnostics.py tests/test_private_provider_mail.py tests/postgres/test_reservations.py --require-postgres --junitxml=focused.xml
       - name: Full regression
