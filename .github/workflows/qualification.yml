@@ -97,6 +97,10 @@ jobs:
         if: always()
         working-directory: source/backend
         run: python -m pytest -q tests/test_backend_continuation.py -k 'handset or phone' --require-postgres --junitxml=continuation-phone.xml
+      - name: SMS and call history synchronization and recovery
+        if: always()
+        working-directory: source/backend
+        run: python -m pytest -q tests/test_inbound_sync.py -k 'sync_pulls_from_the_phone or call_sync_pulls or phone_out_of_reach or manual_sync_route or stored_phone_history or phone_history_listing or partial_handset or sent_sms_history or concurrent_phone_history' --require-postgres --junitxml=continuation-history.xml
       - name: Phase 4 - Campaign continuation
         if: always()
         working-directory: source/backend
