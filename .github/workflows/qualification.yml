@@ -1,7 +1,7 @@
 name: Aurora isolated qualification
 on:
   push:
-    branches: [aurora-rule-removal]
+    branches: [aurora-rule-removal, aurora-backend-repairs]
 permissions:
   contents: read
 jobs:
@@ -85,6 +85,18 @@ jobs:
         if: always()
         working-directory: source/backend
         run: python -m pytest -q tests/test_smtp_diagnostics.py tests/test_private_provider_mail.py tests/postgres/test_reservations.py tests/test_iphonelink19.py::test_audience_preview_paginates_beyond_old_cap tests/test_phone_bridge.py tests/test_chat2_independent_operations.py tests/test_sending_policy.py::test_whatsapp_acceptance_is_not_confirmed_send tests/test_auto_send_cascade.py::test_only_owner_may_trigger_a_cascade_acting_for_another_rep tests/test_auto_send_cascade.py::test_owner_can_trigger_a_cascade_acting_for_a_rep_and_it_is_logged --require-postgres --junitxml=focused.xml
+      - name: Phase 1 - Email continuation
+        if: always()
+        working-directory: source/backend
+        run: python -m pytest -q tests/test_backend_continuation.py -k 'email or send_only' --require-postgres --junitxml=continuation-email.xml
+      - name: Phases 2 and 3 - SMS and calling continuation
+        if: always()
+        working-directory: source/backend
+        run: python -m pytest -q tests/test_backend_continuation.py -k 'handset or phone' --require-postgres --junitxml=continuation-phone.xml
+      - name: Phase 4 - Campaign continuation
+        if: always()
+        working-directory: source/backend
+        run: python -m pytest -q tests/test_email_campaigns.py::test_email_campaign_groups_only_same_lead_eligible_addresses tests/test_email_campaigns.py::test_email_campaign_records_acceptance_once_with_reserved_dispatch tests/test_backend_continuation.py::test_email_stop_preserves_uncertain_reservation --require-postgres --junitxml=continuation-campaign.xml
       - name: Full regression
         if: always()
         working-directory: source/backend
