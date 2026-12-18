@@ -105,6 +105,10 @@ jobs:
         if: always()
         working-directory: source/backend
         run: python -m pytest -q tests/test_email_campaigns.py::test_email_campaign_groups_only_same_lead_eligible_addresses tests/test_email_campaigns.py::test_email_campaign_records_acceptance_once_with_reserved_dispatch tests/test_backend_continuation.py::test_email_stop_preserves_uncertain_reservation tests/test_aurora_email_setup.py::test_existing_scheduler_automatically_dispatches_email_only --require-postgres --junitxml=continuation-campaign.xml
+      - name: Rule and regression continuation
+        if: always()
+        working-directory: source/backend
+        run: python -m pytest -q tests/test_backend_continuation.py tests/test_master07_security.py tests/test_send_limits_end_to_end.py tests/test_member_mailbox_access.py tests/test_sol02_distribution.py tests/test_headless_contracts.py tests/test_strict_contracts.py --require-postgres --junitxml=rule-continuation.xml
       - name: Full regression
         if: always()
         working-directory: source/backend
