@@ -73,10 +73,17 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Reconstruct source
-        shell: bash
+        shell: pwsh
         run: |
-          cat source-parts/part-* > source.zip
-          unzip -q source.zip -d source
+          $parts = Get-ChildItem source-parts/part-* | Sort-Object Name
+          $out = [IO.File]::Create("$PWD/source.zip")
+          try {
+            foreach ($part in $parts) {
+              $bytes = [IO.File]::ReadAllBytes($part.FullName)
+              $out.Write($bytes, 0, $bytes.Length)
+            }
+          } finally { $out.Dispose() }
+          Expand-Archive source.zip -DestinationPath source
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '8.0.x'
