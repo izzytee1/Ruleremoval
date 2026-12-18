@@ -1,0 +1,13 @@
+Isolated PostgreSQL latest full suite on the delivery communication candidate before the last narrowly scoped voice input-length guard (60 focused tests passed on archived voice source). Exact numbers below; CI environment and test IDs/parametrization differ from previous GitHub run. No production readiness.
+{'PASSED': 1653, 'FAILED': 131, 'SKIPPED': 1}
+
+Triage clusters of remaining failures (not individual root-cause proof):
+24 Shared workspace, account/lead privacy and authorization
+23 Retired feature gate / policy schema
+20 Retired direct/house transport or signature
+19 Phone/WA routing, native evidence and history
+18 SQL / mock / API contract mismatch (verify current behavior)
+12 Dispatch / scheduling / acceptance / recovery
+6 Other API / session / configuration / fixture
+5 Email connection / domain / history and delivery
+4 Scanner / lead identity / revision / data integrity

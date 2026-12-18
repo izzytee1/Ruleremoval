@@ -1,0 +1,9 @@
+AURORA V6 ESSENTIAL BACKEND — NOT FULLY QUALIFIED
+Read docs/ESSENTIAL-BACKEND-QUALIFICATION-V6.md first.
+This is the exact latest repair branch continuation, not a new project.
+Keep docs/APPROVED-RULE-INVENTORY.txt authoritative and preserve automatic same-lead BCC.
+Read backend/README.md and DEPLOYMENT.md for locked dependencies and migration/start instructions.
+Use an isolated local PostgreSQL test database and synthetic providers only.
+Do not merge, deploy, enable live communications or substitute a frontend.
+Re-run the focused tests in the qualification report, then finish remaining work in the agreed order.
+The complete source snapshot includes backend, migration tracks, launcher and the existing engine code. No installed dependencies, secrets, test database or caches are packaged.

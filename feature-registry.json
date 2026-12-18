@@ -1,0 +1,1888 @@
+{
+  "routes": [
+    {
+      "method": "GET",
+      "path": "/api/v1/auth/account-settings",
+      "handler": "account_page",
+      "declared_dependencies": "",
+      "direct_rule_calls": [],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/auth/account-settings.js",
+      "handler": "account_script",
+      "declared_dependencies": "",
+      "direct_rule_calls": [],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/auth/lead-visibility",
+      "handler": "read_lead_visibility",
+      "declared_dependencies": "Depends(account_owner) Depends(db_session)",
+      "direct_rule_calls": [],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/auth/lead-visibility",
+      "handler": "update_lead_visibility",
+      "declared_dependencies": "Depends(account_owner) Depends(db_session)",
+      "direct_rule_calls": [],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/auth/personal-email-settings",
+      "handler": "read_personal_email_settings",
+      "declared_dependencies": "Depends(account_owner) Depends(db_session)",
+      "direct_rule_calls": [],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/auth/personal-email-settings/{user_id}",
+      "handler": "update_personal_email_settings",
+      "declared_dependencies": "Depends(account_owner) Depends(db_session)",
+      "direct_rule_calls": [],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/auth/representatives",
+      "handler": "representatives",
+      "declared_dependencies": "Depends(account_owner) Depends(db_session)",
+      "direct_rule_calls": [],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/auth/set-password",
+      "handler": "password_page",
+      "declared_dependencies": "",
+      "direct_rule_calls": [],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/auth/set-password",
+      "handler": "redeem_invite",
+      "declared_dependencies": "Depends(db_session)",
+      "direct_rule_calls": [],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/users",
+      "handler": "create_user",
+      "declared_dependencies": "Depends(account_owner) Depends(db_session)",
+      "direct_rule_calls": [],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/users/{user_id}/password",
+      "handler": "reset_user_password",
+      "declared_dependencies": "Depends(account_owner) Depends(db_session)",
+      "direct_rule_calls": [],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/v1/users/{user_id}/state",
+      "handler": "set_account_state",
+      "declared_dependencies": "Depends(account_owner) Depends(db_session)",
+      "direct_rule_calls": [],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/ai-drafts/generate",
+      "handler": "create_draft",
+      "declared_dependencies": "Depends(current_user) Depends(db_session)",
+      "direct_rule_calls": [],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/ai-drafts/pending",
+      "handler": "list_pending",
+      "declared_dependencies": "Depends(current_user) Depends(db_session)",
+      "direct_rule_calls": [],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/ai-drafts/preview",
+      "handler": "preview",
+      "declared_dependencies": "Depends(current_user) Depends(db_session)",
+      "direct_rule_calls": [],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/ai-drafts/settings/me",
+      "handler": "read_my_mode",
+      "declared_dependencies": "Depends(current_user) Depends(db_session)",
+      "direct_rule_calls": [],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/ai-drafts/settings/{user_id}",
+      "handler": "write_mode",
+      "declared_dependencies": "Depends(current_user) Depends(db_session)",
+      "direct_rule_calls": [],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/ai-drafts/{draft_id}/resolve",
+      "handler": "resolve",
+      "declared_dependencies": "Depends(current_user) Depends(db_session)",
+      "direct_rule_calls": [],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/communications/selected-phone-auto-sync",
+      "handler": "configure_selected_phone_sync",
+      "declared_dependencies": "Depends(_phone_member)",
+      "direct_rule_calls": [],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/communications/selected-phone-cache",
+      "handler": "selected_phone_cache",
+      "declared_dependencies": "Depends(_phone_member) Depends(db_session)",
+      "direct_rule_calls": [],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/communications/selected-phone-live-call",
+      "handler": "selected_phone_live_call",
+      "declared_dependencies": "Depends(_phone_member) Depends(db_session)",
+      "direct_rule_calls": [],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/auth/activity",
+      "handler": "record_activity",
+      "declared_dependencies": "Depends(current_user)",
+      "direct_rule_calls": [],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/auth/login",
+      "handler": "login",
+      "declared_dependencies": "Depends(db_session)",
+      "direct_rule_calls": [],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/auth/logout",
+      "handler": "logout",
+      "declared_dependencies": "Depends(db_session)",
+      "direct_rule_calls": [],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/auth/me",
+      "handler": "me",
+      "declared_dependencies": "Depends(current_user)",
+      "direct_rule_calls": [],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/auth/organizations",
+      "handler": "organizations",
+      "declared_dependencies": "Depends(identity_user) Depends(db_session)",
+      "direct_rule_calls": [],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/auth/voice-helper-token",
+      "handler": "voice_helper_token",
+      "declared_dependencies": "Depends(current_user)",
+      "direct_rule_calls": [],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/cascade/identities",
+      "handler": "list_identities",
+      "declared_dependencies": "Depends(current_user) Depends(db_session)",
+      "direct_rule_calls": [],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/cascade/identities",
+      "handler": "add_identity",
+      "declared_dependencies": "Depends(current_user) Depends(db_session)",
+      "direct_rule_calls": [],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/v1/cascade/identities/{identity_id}",
+      "handler": "delete_identity",
+      "declared_dependencies": "Depends(current_user) Depends(db_session)",
+      "direct_rule_calls": [],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/cascade/leads/{lead_id}/settings",
+      "handler": "read_lead_settings",
+      "declared_dependencies": "Depends(current_user) Depends(db_session)",
+      "direct_rule_calls": [],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/cascade/leads/{lead_id}/settings",
+      "handler": "write_lead_settings",
+      "declared_dependencies": "Depends(current_user) Depends(db_session)",
+      "direct_rule_calls": [],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/cascade/leads/{lead_id}/start",
+      "handler": "trigger_cascade",
+      "declared_dependencies": "Depends(current_user) Depends(db_session)",
+      "direct_rule_calls": [],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/cascade/runs/{run_id}",
+      "handler": "read_run",
+      "declared_dependencies": "Depends(current_user) Depends(db_session)",
+      "direct_rule_calls": [],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/cascade/runs/{run_id}/advance",
+      "handler": "advance_run",
+      "declared_dependencies": "Depends(current_user) Depends(db_session)",
+      "direct_rule_calls": [],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/cascade/settings/me",
+      "handler": "read_my_settings",
+      "declared_dependencies": "Depends(current_user) Depends(db_session)",
+      "direct_rule_calls": [],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/cascade/settings/me",
+      "handler": "write_my_settings",
+      "declared_dependencies": "Depends(current_user) Depends(db_session)",
+      "direct_rule_calls": [],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/email/campaigns/",
+      "handler": "create_email_campaign",
+      "declared_dependencies": "Depends(current_user) Depends(db_session)",
+      "direct_rule_calls": [],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/v1/email/campaigns/{campaign_id}",
+      "handler": "delete_email_campaign",
+      "declared_dependencies": "Depends(current_user) Depends(db_session)",
+      "direct_rule_calls": [],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/v1/email/campaigns/{campaign_id}",
+      "handler": "edit_email_campaign",
+      "declared_dependencies": "Depends(current_user) Depends(db_session)",
+      "direct_rule_calls": [],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/email/campaigns/{campaign_id}/audience-review",
+      "handler": "review_email_audience",
+      "declared_dependencies": "Depends(current_user) Depends(db_session)",
+      "direct_rule_calls": [],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/email/campaigns/{campaign_id}/duplicate",
+      "handler": "duplicate_email_campaign",
+      "declared_dependencies": "Depends(current_user) Depends(db_session)",
+      "direct_rule_calls": [],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/email/campaigns/{campaign_id}/enqueue-next",
+      "handler": "enqueue_email_campaign",
+      "declared_dependencies": "Depends(current_user) Depends(db_session)",
+      "direct_rule_calls": [],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/email/campaigns/{campaign_id}/recipients/bulk",
+      "handler": "add_email_recipients",
+      "declared_dependencies": "Depends(current_user) Depends(db_session)",
+      "direct_rule_calls": [],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/email/campaigns/{campaign_id}/recipients/{recipient_id}/reconcile",
+      "handler": "reconcile_email_send",
+      "declared_dependencies": "Depends(current_user) Depends(db_session)",
+      "direct_rule_calls": [],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/email/campaigns/{campaign_id}/state",
+      "handler": "email_campaign_state",
+      "declared_dependencies": "Depends(current_user) Depends(db_session)",
+      "direct_rule_calls": [],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/key-pool/",
+      "handler": "get_keys",
+      "declared_dependencies": "Depends(owner_only) Depends(db_session)",
+      "direct_rule_calls": [
+        "owner_only"
+      ],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/key-pool/",
+      "handler": "create_key",
+      "declared_dependencies": "Depends(owner_only) Depends(db_session)",
+      "direct_rule_calls": [
+        "owner_only"
+      ],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/v1/key-pool/{key_id}",
+      "handler": "delete_key",
+      "declared_dependencies": "Depends(owner_only) Depends(db_session)",
+      "direct_rule_calls": [
+        "owner_only"
+      ],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/key-pool/{key_id}/usage",
+      "handler": "key_usage",
+      "declared_dependencies": "Depends(owner_only) Depends(db_session)",
+      "direct_rule_calls": [
+        "owner_only"
+      ],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/lead-scoring/top",
+      "handler": "top",
+      "declared_dependencies": "Depends(current_user) Depends(db_session)",
+      "direct_rule_calls": [],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/lead-scoring/{lead_id}",
+      "handler": "read_score",
+      "declared_dependencies": "Depends(current_user) Depends(db_session)",
+      "direct_rule_calls": [],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/lead-scoring/{lead_id}/recalculate",
+      "handler": "recalculate",
+      "declared_dependencies": "Depends(current_user) Depends(db_session)",
+      "direct_rule_calls": [],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/communications/calls/incoming/answer",
+      "handler": "incoming_call_answer",
+      "declared_dependencies": "Depends(current_user) Depends(db_session)",
+      "direct_rule_calls": [],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/communications/calls/incoming/decline",
+      "handler": "incoming_call_decline",
+      "declared_dependencies": "Depends(current_user) Depends(db_session)",
+      "direct_rule_calls": [],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/live/stream",
+      "handler": "live_stream",
+      "declared_dependencies": "Depends(current_user) Depends(db_session)",
+      "direct_rule_calls": [],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/phone/calls",
+      "handler": "phone_calls",
+      "declared_dependencies": "Depends(current_user) Depends(db_session)",
+      "direct_rule_calls": [],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/phone/calls/refresh",
+      "handler": "phone_refresh_calls",
+      "declared_dependencies": "Depends(current_user) Depends(db_session)",
+      "direct_rule_calls": [],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/phone/contacts",
+      "handler": "phone_contacts",
+      "declared_dependencies": "Depends(current_user) Depends(db_session)",
+      "direct_rule_calls": [],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/phone/contacts/refresh",
+      "handler": "phone_refresh_contacts",
+      "declared_dependencies": "Depends(current_user) Depends(db_session)",
+      "direct_rule_calls": [],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/phone/devices",
+      "handler": "phone_devices",
+      "declared_dependencies": "Depends(current_user)",
+      "direct_rule_calls": [],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/phone/devices/refresh",
+      "handler": "phone_refresh_devices",
+      "declared_dependencies": "Depends(current_user)",
+      "direct_rule_calls": [],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/phone/health",
+      "handler": "phone_health",
+      "declared_dependencies": "Depends(current_user)",
+      "direct_rule_calls": [],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/phone/messages",
+      "handler": "phone_messages",
+      "declared_dependencies": "Depends(current_user) Depends(db_session)",
+      "direct_rule_calls": [],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/phone/messages/refresh",
+      "handler": "phone_refresh_messages",
+      "declared_dependencies": "Depends(current_user) Depends(db_session)",
+      "direct_rule_calls": [],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/bridges",
+      "handler": "register_bridge",
+      "declared_dependencies": "Depends(current_user) Depends(db_session)",
+      "direct_rule_calls": [],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/v1/bridges/{kind}",
+      "handler": "remove_bridge",
+      "declared_dependencies": "Depends(current_user) Depends(db_session)",
+      "direct_rule_calls": [],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/command/reps",
+      "handler": "command_reps",
+      "declared_dependencies": "Depends(current_user) Depends(db_session)",
+      "direct_rule_calls": [],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/command/reps/{user_id}/bridges",
+      "handler": "assign_bridge",
+      "declared_dependencies": "Depends(current_user) Depends(db_session)",
+      "direct_rule_calls": [
+        "require_active_member"
+      ],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/me/sending",
+      "handler": "my_sending",
+      "declared_dependencies": "Depends(current_user) Depends(db_session)",
+      "direct_rule_calls": [],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/calls/{call_id}/transcript",
+      "handler": "call_transcript",
+      "declared_dependencies": "Depends(current_user) Depends(db_session)",
+      "direct_rule_calls": [],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/command/activity",
+      "handler": "activity",
+      "declared_dependencies": "Depends(current_user) Depends(db_session)",
+      "direct_rule_calls": [],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/command/calls",
+      "handler": "command_calls",
+      "declared_dependencies": "Depends(current_user) Depends(db_session)",
+      "direct_rule_calls": [],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/command/devices",
+      "handler": "devices",
+      "declared_dependencies": "Depends(current_user)",
+      "direct_rule_calls": [],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/command/email-activity",
+      "handler": "command_email_activity",
+      "declared_dependencies": "Depends(current_user) Depends(db_session)",
+      "direct_rule_calls": [],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/command/integration-readiness",
+      "handler": "integration_readiness",
+      "declared_dependencies": "Depends(current_user) Depends(db_session)",
+      "direct_rule_calls": [],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/command/lead-activity",
+      "handler": "command_lead_activity",
+      "declared_dependencies": "Depends(current_user) Depends(db_session)",
+      "direct_rule_calls": [],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/command/mailboxes",
+      "handler": "command_mailboxes",
+      "declared_dependencies": "Depends(current_user) Depends(db_session)",
+      "direct_rule_calls": [],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/command/outbound-reservations",
+      "handler": "command_outbound_reservations",
+      "declared_dependencies": "Depends(current_user) Depends(db_session)",
+      "direct_rule_calls": [],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/command/overview",
+      "handler": "command_overview",
+      "declared_dependencies": "Depends(current_user) Depends(db_session)",
+      "direct_rule_calls": [],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/command/phone-classifications",
+      "handler": "phone_classifications",
+      "declared_dependencies": "Depends(current_user) Depends(db_session)",
+      "direct_rule_calls": [],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/command/productivity",
+      "handler": "productivity",
+      "declared_dependencies": "Depends(current_user) Depends(db_session)",
+      "direct_rule_calls": [],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/command/security",
+      "handler": "command_security",
+      "declared_dependencies": "Depends(current_user) Depends(db_session)",
+      "direct_rule_calls": [],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/command/sms-activity",
+      "handler": "command_sms_activity",
+      "declared_dependencies": "Depends(current_user) Depends(db_session)",
+      "direct_rule_calls": [],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/command/sms-campaigns",
+      "handler": "campaigns",
+      "declared_dependencies": "Depends(current_user) Depends(db_session)",
+      "direct_rule_calls": [],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/command/system-health",
+      "handler": "command_system_health",
+      "declared_dependencies": "Depends(current_user) Depends(db_session)",
+      "direct_rule_calls": [],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/communications/calls/history",
+      "handler": "list_phone_call_history",
+      "declared_dependencies": "Depends(current_user) Depends(db_session)",
+      "direct_rule_calls": [],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/communications/calls/sessions",
+      "handler": "list_crm_call_sessions",
+      "declared_dependencies": "Depends(current_user) Depends(db_session)",
+      "direct_rule_calls": [],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/communications/calls/start",
+      "handler": "communication_call_start",
+      "declared_dependencies": "Depends(current_user) Depends(db_session)",
+      "direct_rule_calls": [],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/communications/calls/{call_id}/disposition",
+      "handler": "communication_call_disposition",
+      "declared_dependencies": "Depends(current_user) Depends(db_session)",
+      "direct_rule_calls": [],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/communications/calls/{call_id}/dtmf",
+      "handler": "communication_call_dtmf",
+      "declared_dependencies": "Depends(current_user) Depends(db_session)",
+      "direct_rule_calls": [],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/communications/calls/{call_id}/end",
+      "handler": "communication_call_end",
+      "declared_dependencies": "Depends(current_user) Depends(db_session)",
+      "direct_rule_calls": [],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/communications/calls/{call_id}/hold",
+      "handler": "communication_call_hold",
+      "declared_dependencies": "Depends(current_user) Depends(db_session)",
+      "direct_rule_calls": [],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/communications/devices",
+      "handler": "communication_devices",
+      "declared_dependencies": "Depends(current_user)",
+      "direct_rule_calls": [],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/communications/email/drafts",
+      "handler": "create_email_draft",
+      "declared_dependencies": "Depends(current_user) Depends(db_session)",
+      "direct_rule_calls": [],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/v1/communications/email/messages/{message_id}",
+      "handler": "update_email_message",
+      "declared_dependencies": "Depends(current_user) Depends(db_session)",
+      "direct_rule_calls": [],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/communications/email/send",
+      "handler": "communication_email_send",
+      "declared_dependencies": "Depends(current_user) Depends(db_session)",
+      "direct_rule_calls": [],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/communications/email/send-multipart",
+      "handler": "communication_email_send_multipart",
+      "declared_dependencies": "Depends(current_user) Depends(db_session)",
+      "direct_rule_calls": [],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/communications/inbound",
+      "handler": "communication_inbound",
+      "declared_dependencies": "Depends(current_user) Depends(db_session)",
+      "direct_rule_calls": [],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/communications/inbound/sync",
+      "handler": "trigger_inbound_sync",
+      "declared_dependencies": "Depends(current_user) Depends(db_session)",
+      "direct_rule_calls": [],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/communications/phone-bridge-status",
+      "handler": "communication_phone_bridge_status",
+      "declared_dependencies": "Depends(current_user)",
+      "direct_rule_calls": [],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/communications/phone-discovery",
+      "handler": "communication_phone_discovery",
+      "declared_dependencies": "Depends(current_user)",
+      "direct_rule_calls": [],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/communications/selected-phone-history",
+      "handler": "selected_phone_history",
+      "declared_dependencies": "Depends(current_user)",
+      "direct_rule_calls": [],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/communications/sms",
+      "handler": "communication_sms",
+      "declared_dependencies": "Depends(current_user) Depends(db_session)",
+      "direct_rule_calls": [],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/communications/sms/messages",
+      "handler": "list_phone_messages",
+      "declared_dependencies": "Depends(current_user) Depends(db_session)",
+      "direct_rule_calls": [],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/communications/whatsapp",
+      "handler": "communication_whatsapp",
+      "declared_dependencies": "Depends(current_user) Depends(db_session)",
+      "direct_rule_calls": [],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/current-user",
+      "handler": "current_operator",
+      "declared_dependencies": "Depends(current_user)",
+      "direct_rule_calls": [],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/v1/documents/{document_id}",
+      "handler": "delete_document",
+      "declared_dependencies": "Depends(current_user) Depends(db_session)",
+      "direct_rule_calls": [],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/documents/{document_id}/content",
+      "handler": "stream_document",
+      "declared_dependencies": "Depends(current_user) Depends(db_session)",
+      "direct_rule_calls": [],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/email/tracking",
+      "handler": "create_email_tracking",
+      "declared_dependencies": "Depends(current_user) Depends(db_session)",
+      "direct_rule_calls": [],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/email/tracking/{token}.gif",
+      "handler": "open_email_tracking",
+      "declared_dependencies": "Depends(db_session)",
+      "direct_rule_calls": [],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/lead-sheets",
+      "handler": "list_lead_sheets",
+      "declared_dependencies": "Depends(current_user) Depends(db_session)",
+      "direct_rule_calls": [],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/lead-sheets/action",
+      "handler": "manage_lead_sheet",
+      "declared_dependencies": "Depends(current_user) Depends(db_session)",
+      "direct_rule_calls": [
+        "require_browsable_sheet"
+      ],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/lead-sheets/sync",
+      "handler": "sync_lead_sheets",
+      "declared_dependencies": "Depends(current_user) Depends(db_session)",
+      "direct_rule_calls": [],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/leads",
+      "handler": "list_leads",
+      "declared_dependencies": "Depends(current_user) Depends(db_session)",
+      "direct_rule_calls": [],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/leads",
+      "handler": "create_manual_lead",
+      "declared_dependencies": "Depends(current_user) Depends(db_session)",
+      "direct_rule_calls": [],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/leads/assign",
+      "handler": "assign_leads",
+      "declared_dependencies": "Depends(current_user) Depends(db_session)",
+      "direct_rule_calls": [
+        "require_active_member"
+      ],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/leads/campaign-audience",
+      "handler": "campaign_audience",
+      "declared_dependencies": "Depends(current_user) Depends(db_session)",
+      "direct_rule_calls": [],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/leads/export",
+      "handler": "export_leads",
+      "declared_dependencies": "Depends(current_user) Depends(db_session)",
+      "direct_rule_calls": [],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/leads/import",
+      "handler": "import_leads",
+      "declared_dependencies": "Depends(current_user) Depends(db_session)",
+      "direct_rule_calls": [
+        "require_browsable_sheet"
+      ],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/leads/import-workbook",
+      "handler": "decode_lead_workbook",
+      "declared_dependencies": "Depends(current_user)",
+      "direct_rule_calls": [],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/leads/quality/audit",
+      "handler": "lead_quality_audit",
+      "declared_dependencies": "Depends(current_user)",
+      "direct_rule_calls": [],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/leads/registry/state",
+      "handler": "lead_registry_state",
+      "declared_dependencies": "Depends(current_user) Depends(db_session)",
+      "direct_rule_calls": [],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/leads/registry/sync",
+      "handler": "lead_registry_sync",
+      "declared_dependencies": "Depends(current_user) Depends(db_session)",
+      "direct_rule_calls": [],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/leads/smart-paste",
+      "handler": "lead_smart_paste",
+      "declared_dependencies": "Depends(current_user)",
+      "direct_rule_calls": [],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/leads/{external_id}/contacts",
+      "handler": "add_lead_contact",
+      "declared_dependencies": "Depends(current_user) Depends(db_session)",
+      "direct_rule_calls": [],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/v1/leads/{external_id}/contacts/{contact_id}",
+      "handler": "delete_lead_contact",
+      "declared_dependencies": "Depends(current_user) Depends(db_session)",
+      "direct_rule_calls": [],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/leads/{external_id}/contacts/{contact_id}",
+      "handler": "edit_lead_contact",
+      "declared_dependencies": "Depends(current_user) Depends(db_session)",
+      "direct_rule_calls": [],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/leads/{external_id}/documents",
+      "handler": "list_lead_documents",
+      "declared_dependencies": "Depends(current_user) Depends(db_session)",
+      "direct_rule_calls": [],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/leads/{external_id}/documents",
+      "handler": "upload_lead_document",
+      "declared_dependencies": "Depends(current_user) Depends(db_session)",
+      "direct_rule_calls": [],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/leads/{external_id}/emails/{identity_id}/invalid",
+      "handler": "set_lead_email_invalid",
+      "declared_dependencies": "Depends(current_user) Depends(db_session)",
+      "direct_rule_calls": [],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/leads/{external_id}/notes",
+      "handler": "add_lead_note",
+      "declared_dependencies": "Depends(current_user) Depends(db_session)",
+      "direct_rule_calls": [],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/leads/{external_id}/outbound-attempt",
+      "handler": "lead_outbound_attempt",
+      "declared_dependencies": "Depends(current_user) Depends(db_session)",
+      "direct_rule_calls": [],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/leads/{external_id}/profile",
+      "handler": "update_lead_profile",
+      "declared_dependencies": "Depends(current_user) Depends(db_session)",
+      "direct_rule_calls": [],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/leads/{external_id}/sensitive",
+      "handler": "read_lead_sensitive",
+      "declared_dependencies": "Depends(current_user) Depends(db_session)",
+      "direct_rule_calls": [],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/leads/{external_id}/status",
+      "handler": "update_lead_status",
+      "declared_dependencies": "Depends(current_user) Depends(db_session)",
+      "direct_rule_calls": [],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/mailboxes",
+      "handler": "list_mailboxes",
+      "declared_dependencies": "Depends(current_user) Depends(db_session)",
+      "direct_rule_calls": [],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/mailboxes",
+      "handler": "create_mailbox",
+      "declared_dependencies": "Depends(current_user) Depends(db_session)",
+      "direct_rule_calls": [
+        "require_mailbox_connection_allowed"
+      ],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/mailboxes/connect",
+      "handler": "connect_mailbox",
+      "declared_dependencies": "Depends(current_user) Depends(db_session)",
+      "direct_rule_calls": [
+        "require_mailbox_connection_allowed"
+      ],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/mailboxes/{mailbox_id}/deliverability",
+      "handler": "mailbox_deliverability",
+      "declared_dependencies": "Depends(current_user) Depends(db_session)",
+      "direct_rule_calls": [],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/mailboxes/{mailbox_id}/folders",
+      "handler": "mailbox_folders",
+      "declared_dependencies": "Depends(current_user) Depends(db_session)",
+      "direct_rule_calls": [],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/mailboxes/{mailbox_id}/folders/import",
+      "handler": "import_mail_folder",
+      "declared_dependencies": "Depends(current_user) Depends(db_session)",
+      "direct_rule_calls": [],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/mailboxes/{mailbox_id}/folders/{folder_id}/messages/import",
+      "handler": "import_mail_message",
+      "declared_dependencies": "Depends(current_user) Depends(db_session)",
+      "direct_rule_calls": [],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/mailboxes/{mailbox_id}/messages",
+      "handler": "list_mail_messages",
+      "declared_dependencies": "Depends(current_user) Depends(db_session)",
+      "direct_rule_calls": [],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/mailboxes/{mailbox_id}/sync",
+      "handler": "resync_mailbox",
+      "declared_dependencies": "Depends(current_user) Depends(db_session)",
+      "direct_rule_calls": [],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/notifications",
+      "handler": "list_notifications",
+      "declared_dependencies": "Depends(current_user) Depends(db_session)",
+      "direct_rule_calls": [],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/notifications/read-all",
+      "handler": "mark_all_notifications_read",
+      "declared_dependencies": "Depends(current_user) Depends(db_session)",
+      "direct_rule_calls": [],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/notifications/recent",
+      "handler": "recent_notifications",
+      "declared_dependencies": "Depends(current_user) Depends(db_session)",
+      "direct_rule_calls": [],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/notifications/{notification_id}/read",
+      "handler": "mark_notification_read",
+      "declared_dependencies": "Depends(current_user) Depends(db_session)",
+      "direct_rule_calls": [],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/phones/classification",
+      "handler": "upsert_phone_classification",
+      "declared_dependencies": "Depends(current_user) Depends(db_session)",
+      "direct_rule_calls": [],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/presence/heartbeat",
+      "handler": "heartbeat",
+      "declared_dependencies": "Depends(current_user) Depends(db_session)",
+      "direct_rule_calls": [],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/profile",
+      "handler": "update_profile",
+      "declared_dependencies": "Depends(current_user) Depends(db_session)",
+      "direct_rule_calls": [],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/settings/quick-search-sites",
+      "handler": "save_quick_search_sites",
+      "declared_dependencies": "Depends(current_user) Depends(db_session)",
+      "direct_rule_calls": [],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/settings/workspace",
+      "handler": "get_workspace_preferences",
+      "declared_dependencies": "Depends(current_user) Depends(db_session)",
+      "direct_rule_calls": [],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/settings/workspace",
+      "handler": "save_workspace_preferences",
+      "declared_dependencies": "Depends(current_user) Depends(db_session)",
+      "direct_rule_calls": [],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/sms/campaign-devices",
+      "handler": "campaign_devices",
+      "declared_dependencies": "Depends(current_user) Depends(db_session)",
+      "direct_rule_calls": [],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/sms/campaigns",
+      "handler": "create_campaign",
+      "declared_dependencies": "Depends(current_user) Depends(db_session)",
+      "direct_rule_calls": [
+        "require_active_member"
+      ],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/v1/sms/campaigns/{campaign_id}",
+      "handler": "delete_campaign_draft",
+      "declared_dependencies": "Depends(current_user) Depends(db_session)",
+      "direct_rule_calls": [],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/v1/sms/campaigns/{campaign_id}",
+      "handler": "edit_campaign_draft",
+      "declared_dependencies": "Depends(current_user) Depends(db_session)",
+      "direct_rule_calls": [],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/sms/campaigns/{campaign_id}/audience-review",
+      "handler": "review_sms_audience",
+      "declared_dependencies": "Depends(current_user) Depends(db_session)",
+      "direct_rule_calls": [],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/sms/campaigns/{campaign_id}/duplicate",
+      "handler": "duplicate_campaign",
+      "declared_dependencies": "Depends(current_user) Depends(db_session)",
+      "direct_rule_calls": [],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/sms/campaigns/{campaign_id}/enqueue-next",
+      "handler": "enqueue_campaign_recipient",
+      "declared_dependencies": "Depends(current_user) Depends(db_session)",
+      "direct_rule_calls": [],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/sms/campaigns/{campaign_id}/recipients/bulk",
+      "handler": "add_campaign_recipients_bulk",
+      "declared_dependencies": "Depends(current_user) Depends(db_session)",
+      "direct_rule_calls": [],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/sms/campaigns/{campaign_id}/results",
+      "handler": "campaign_results",
+      "declared_dependencies": "Depends(current_user) Depends(db_session)",
+      "direct_rule_calls": [],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/sms/campaigns/{campaign_id}/state",
+      "handler": "campaign_state",
+      "declared_dependencies": "Depends(current_user) Depends(db_session)",
+      "direct_rule_calls": [],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/templates",
+      "handler": "list_message_templates",
+      "declared_dependencies": "Depends(current_user) Depends(db_session)",
+      "direct_rule_calls": [],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/templates",
+      "handler": "save_message_template",
+      "declared_dependencies": "Depends(current_user) Depends(db_session)",
+      "direct_rule_calls": [],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/users",
+      "handler": "list_users",
+      "declared_dependencies": "Depends(current_user) Depends(db_session)",
+      "direct_rule_calls": [],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/scanner/jobs",
+      "handler": "create_scan_job",
+      "declared_dependencies": "Depends(current_user) Depends(db_session)",
+      "direct_rule_calls": [],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/scanner/jobs/{job_id}",
+      "handler": "get_scan_job",
+      "declared_dependencies": "Depends(current_user) Depends(db_session)",
+      "direct_rule_calls": [],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/scanner/jobs/{job_id}/commit",
+      "handler": "commit_scan_job",
+      "declared_dependencies": "Depends(current_user) Depends(db_session)",
+      "direct_rule_calls": [],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/scanner/jobs/{job_id}/committed-leads",
+      "handler": "committed_scan_leads",
+      "declared_dependencies": "Depends(current_user) Depends(db_session)",
+      "direct_rule_calls": [],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/scanner/jobs/{job_id}/control",
+      "handler": "control_scan_job",
+      "declared_dependencies": "Depends(current_user) Depends(db_session)",
+      "direct_rule_calls": [],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/scanner/jobs/{job_id}/documents",
+      "handler": "stage_scan_document",
+      "declared_dependencies": "Depends(current_user) Depends(db_session)",
+      "direct_rule_calls": [],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/scanner/jobs/{job_id}/documents/{document_id}/viewer",
+      "handler": "get_scan_document_viewer",
+      "declared_dependencies": "Depends(current_user) Depends(db_session)",
+      "direct_rule_calls": [],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/scanner/jobs/{job_id}/export",
+      "handler": "export_scan_rows",
+      "declared_dependencies": "Depends(current_user) Depends(db_session)",
+      "direct_rule_calls": [],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/scanner/jobs/{job_id}/extract",
+      "handler": "extract_with_v44",
+      "declared_dependencies": "Depends(current_user) Depends(db_session)",
+      "direct_rule_calls": [],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/scanner/jobs/{job_id}/ocr",
+      "handler": "request_scan_ocr",
+      "declared_dependencies": "Depends(current_user) Depends(db_session)",
+      "direct_rule_calls": [],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/scanner/jobs/{job_id}/results",
+      "handler": "stage_company_result",
+      "declared_dependencies": "Depends(current_user) Depends(db_session)",
+      "direct_rule_calls": [],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/scanner/jobs/{job_id}/review",
+      "handler": "list_scan_review",
+      "declared_dependencies": "Depends(current_user) Depends(db_session)",
+      "direct_rule_calls": [],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/scanner/jobs/{job_id}/review/{result_id}/resolve",
+      "handler": "resolve_scan_review",
+      "declared_dependencies": "Depends(current_user) Depends(db_session)",
+      "direct_rule_calls": [],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/scanner/jobs/{job_id}/sync",
+      "handler": "sync_scanner_engine",
+      "declared_dependencies": "Depends(current_user) Depends(db_session)",
+      "direct_rule_calls": [],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/scanner/jobs/{job_id}/upload",
+      "handler": "upload_scan_documents",
+      "declared_dependencies": "Depends(current_user) Depends(db_session)",
+      "direct_rule_calls": [],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/scanner/mca-learning",
+      "handler": "list_mca_learning",
+      "declared_dependencies": "Depends(current_user) Depends(db_session)",
+      "direct_rule_calls": [],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/scanner/mca-learning",
+      "handler": "save_mca_learning",
+      "declared_dependencies": "Depends(current_user) Depends(db_session)",
+      "direct_rule_calls": [],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/ui/activity",
+      "handler": "activity",
+      "declared_dependencies": "Depends(current_user) Depends(db_session)",
+      "direct_rule_calls": [],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/ui/campaigns",
+      "handler": "campaigns",
+      "declared_dependencies": "Depends(current_user) Depends(db_session)",
+      "direct_rule_calls": [],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/ui/campaigns/audiences",
+      "handler": "campaign_audiences",
+      "declared_dependencies": "Depends(current_user) Depends(db_session)",
+      "direct_rule_calls": [],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/ui/campaigns/events",
+      "handler": "campaign_events",
+      "declared_dependencies": "Depends(current_user) Depends(db_session)",
+      "direct_rule_calls": [],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/ui/campaigns/senders",
+      "handler": "campaign_senders",
+      "declared_dependencies": "Depends(current_user) Depends(db_session)",
+      "direct_rule_calls": [],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/ui/campaigns/templates",
+      "handler": "campaign_templates",
+      "declared_dependencies": "Depends(current_user) Depends(db_session)",
+      "direct_rule_calls": [],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/ui/campaigns/usable-email-templates",
+      "handler": "usable_email_campaign_templates",
+      "declared_dependencies": "Depends(current_user) Depends(db_session)",
+      "direct_rule_calls": [],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/ui/campaigns/usable-templates",
+      "handler": "usable_campaign_templates",
+      "declared_dependencies": "Depends(current_user) Depends(db_session)",
+      "direct_rule_calls": [],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/ui/email/accounts",
+      "handler": "email_accounts",
+      "declared_dependencies": "Depends(current_user) Depends(db_session)",
+      "direct_rule_calls": [],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/ui/email/templates",
+      "handler": "email_templates",
+      "declared_dependencies": "Depends(current_user) Depends(db_session)",
+      "direct_rule_calls": [],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/ui/email/threads",
+      "handler": "email_threads",
+      "declared_dependencies": "Depends(current_user) Depends(db_session)",
+      "direct_rule_calls": [],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/ui/leads/{external_id}/calls",
+      "handler": "lead_calls",
+      "declared_dependencies": "Depends(current_user) Depends(db_session)",
+      "direct_rule_calls": [],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/ui/leads/{external_id}/messages",
+      "handler": "lead_messages",
+      "declared_dependencies": "Depends(current_user) Depends(db_session)",
+      "direct_rule_calls": [],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/ui/leads/{external_id}/note",
+      "handler": "replace_lead_note",
+      "declared_dependencies": "Depends(current_user) Depends(db_session)",
+      "direct_rule_calls": [],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/ui/notifications",
+      "handler": "notifications",
+      "declared_dependencies": "Depends(current_user) Depends(db_session)",
+      "direct_rule_calls": [],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/ui/scanner/jobs",
+      "handler": "scanner_jobs",
+      "declared_dependencies": "Depends(current_user) Depends(db_session)",
+      "direct_rule_calls": [],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/voice-agent/command",
+      "handler": "command",
+      "declared_dependencies": "Depends(current_user) Depends(db_session)",
+      "direct_rule_calls": [],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/voice-agent/dispatch",
+      "handler": "dispatch",
+      "declared_dependencies": "Depends(current_user) Depends(db_session)",
+      "direct_rule_calls": [],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/voice-agent/groq/chat",
+      "handler": "groq_chat",
+      "declared_dependencies": "Depends(current_user)",
+      "direct_rule_calls": [],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/voice-agent/groq/transcribe",
+      "handler": "groq_transcribe",
+      "declared_dependencies": "Depends(current_user)",
+      "direct_rule_calls": [],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/voice-agent/pending",
+      "handler": "list_pending",
+      "declared_dependencies": "Depends(current_user) Depends(db_session)",
+      "direct_rule_calls": [],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/voice-agent/pending/{pending_id}",
+      "handler": "get_pending",
+      "declared_dependencies": "Depends(current_user) Depends(db_session)",
+      "direct_rule_calls": [],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/voice-agent/pending/{pending_id}/approve",
+      "handler": "approve",
+      "declared_dependencies": "Depends(current_user) Depends(db_session)",
+      "direct_rule_calls": [],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/voice-agent/pending/{pending_id}/decline",
+      "handler": "decline",
+      "declared_dependencies": "Depends(current_user) Depends(db_session)",
+      "direct_rule_calls": [],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/wa/health",
+      "handler": "wa_health",
+      "declared_dependencies": "Depends(current_user)",
+      "direct_rule_calls": [],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/wa/logout",
+      "handler": "wa_logout",
+      "declared_dependencies": "Depends(current_user)",
+      "direct_rule_calls": [],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/wa/profile-check",
+      "handler": "wa_profile_check",
+      "declared_dependencies": "Depends(current_user) Depends(db_session)",
+      "direct_rule_calls": [],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/wa/qr",
+      "handler": "wa_qr",
+      "declared_dependencies": "Depends(current_user)",
+      "direct_rule_calls": [],
+      "review_status": "unverified_by_inventory"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/wa/refresh-inbound",
+      "handler": "wa_refresh_inbound",
+      "declared_dependencies": "Depends(current_user) Depends(db_session)",
+      "direct_rule_calls": [],
+      "review_status": "unverified_by_inventory"
+    }
+  ],
+  "test_files": [
+    "backend/tests/postgres/test_auth_rls.py",
+    "backend/tests/postgres/test_master22_scale.py",
+    "backend/tests/postgres/test_reservations.py",
+    "backend/tests/scanner_engine/test_intake_limits.py",
+    "backend/tests/scanner_engine/test_mca_detection.py",
+    "backend/tests/scanner_engine/test_native_ocr.py",
+    "backend/tests/scanner_engine/test_pdf_pipeline_benchmark.py",
+    "backend/tests/scanner_engine/test_v44_runner.py",
+    "backend/tests/test_account_invitation_contract.py",
+    "backend/tests/test_account_invitations.py",
+    "backend/tests/test_aurora_email_setup.py",
+    "backend/tests/test_aurora_phone_inventory.py",
+    "backend/tests/test_authentication.py",
+    "backend/tests/test_auto_reply_drafts.py",
+    "backend/tests/test_auto_send_cascade.py",
+    "backend/tests/test_backend_function_coverage.py",
+    "backend/tests/test_backend_release_security.py",
+    "backend/tests/test_blast_approval.py",
+    "backend/tests/test_chat1_phone_routing.py",
+    "backend/tests/test_chat_c_security.py",
+    "backend/tests/test_chat_f_integration.py",
+    "backend/tests/test_command_team_visibility.py",
+    "backend/tests/test_continuation_privacy.py",
+    "backend/tests/test_deliverability_and_owner_controls.py",
+    "backend/tests/test_email_campaigns.py",
+    "backend/tests/test_failure_paths.py",
+    "backend/tests/test_headless_contracts.py",
+    "backend/tests/test_inbound_sync.py",
+    "backend/tests/test_instance_isolation.py",
+    "backend/tests/test_instance_launcher.py",
+    "backend/tests/test_invalid_email.py",
+    "backend/tests/test_iphonelink17_backend.py",
+    "backend/tests/test_iphonelink17_database.py",
+    "backend/tests/test_iphonelink18.py",
+    "backend/tests/test_iphonelink19.py",
+    "backend/tests/test_key_pool_manager.py",
+    "backend/tests/test_lead_scoring.py",
+    "backend/tests/test_live_events.py",
+    "backend/tests/test_mail_connect.py",
+    "backend/tests/test_mail_move_22.py",
+    "backend/tests/test_master07_security.py",
+    "backend/tests/test_master08_reliability.py",
+    "backend/tests/test_master09_backend.py",
+    "backend/tests/test_master10_backend.py",
+    "backend/tests/test_master11_bridge_security.py",
+    "backend/tests/test_master15_registry.py",
+    "backend/tests/test_master16_safety.py",
+    "backend/tests/test_master17_read.py",
+    "backend/tests/test_master18_activity_assignment.py",
+    "backend/tests/test_master19_validation.py",
+    "backend/tests/test_master20_lead_creation.py",
+    "backend/tests/test_master20_registry.py",
+    "backend/tests/test_master21_outbound_security.py",
+    "backend/tests/test_master22_lead_management.py",
+    "backend/tests/test_mca_learning.py",
+    "backend/tests/test_member_mailbox_access.py",
+    "backend/tests/test_merged_reaudit.py",
+    "backend/tests/test_object_storage_and_database.py",
+    "backend/tests/test_outreach_status_transitions.py",
+    "backend/tests/test_phase2_security.py",
+    "backend/tests/test_phone_bridge.py",
+    "backend/tests/test_phone_engine_repairs.py",
+    "backend/tests/test_phone_relay.py",
+    "backend/tests/test_private_provider_mail.py",
+    "backend/tests/test_pure_services.py",
+    "backend/tests/test_rep_bridges_and_controls.py",
+    "backend/tests/test_route_matrix.py",
+    "backend/tests/test_routes_against_database.py",
+    "backend/tests/test_routes_communications.py",
+    "backend/tests/test_routes_leads_and_campaigns.py",
+    "backend/tests/test_scanner_commit_rules.py",
+    "backend/tests/test_scanner_control_regression.py",
+    "backend/tests/test_scanner_export22.py",
+    "backend/tests/test_scanner_intake_end_to_end.py",
+    "backend/tests/test_scanner_manual_ocr.py",
+    "backend/tests/test_scanner_permissions.py",
+    "backend/tests/test_send_limits_end_to_end.py",
+    "backend/tests/test_sending_policy.py",
+    "backend/tests/test_shared_sheet_and_import.py",
+    "backend/tests/test_sol01_contacts.py",
+    "backend/tests/test_sol02_distribution.py",
+    "backend/tests/test_startup_and_concurrency.py",
+    "backend/tests/test_strict_contracts.py",
+    "backend/tests/test_strict_services.py",
+    "backend/tests/test_team_access.py",
+    "backend/tests/test_team_phone_scanner_access.py",
+    "backend/tests/test_voice_agent.py",
+    "backend/tests/test_voice_command.py",
+    "backend/tests/test_wa_relay.py"
+  ],
+  "rule_definitions": [
+    {
+      "name": "record_send",
+      "source": "backend/src/forge_backend/services/sending_policy.py"
+    }
+  ],
+  "frontend_api_call_sites": [
+    {
+      "source": "frontend/src/main.tsx"
+    },
+    {
+      "source": "frontend/src/components/Templates.tsx"
+    },
+    {
+      "source": "frontend/src/components/Campaigns.tsx"
+    },
+    {
+      "source": "frontend/src/components/Scanner.tsx"
+    },
+    {
+      "source": "frontend/src/components/CampaignSchedule.tsx"
+    },
+    {
+      "source": "frontend/src/components/common.tsx"
+    },
+    {
+      "source": "frontend/src/components/NewLead.tsx"
+    },
+    {
+      "source": "frontend/src/components/LeadHistory.tsx"
+    },
+    {
+      "source": "frontend/src/components/Leads.tsx"
+    },
+    {
+      "source": "frontend/src/components/Email.tsx"
+    },
+    {
+      "source": "frontend/src/components/CampaignEditor.tsx"
+    },
+    {
+      "source": "frontend/src/components/LeadEditor.tsx"
+    },
+    {
+      "source": "frontend/src/components/CampaignAudience.tsx"
+    },
+    {
+      "source": "frontend/src/components/CampaignRouting.tsx"
+    },
+    {
+      "source": "frontend/src/components/LeadTransfer.tsx"
+    },
+    {
+      "source": "frontend/src/components/Bridges.tsx"
+    },
+    {
+      "source": "frontend/src/components/Settings.tsx"
+    }
+  ]
+}

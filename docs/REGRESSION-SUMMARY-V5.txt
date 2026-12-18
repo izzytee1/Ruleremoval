@@ -1,0 +1,17 @@
+Exact final V5 isolated PostgreSQL suite: 73 failed, 1714 passed, 1 skipped in 125.27s (0:02:05)
+V4 local baseline: 1653 passed, 131 failed, 1 skipped.
+First V5 repair batch: 1695 passed, 91 failed, 1 skipped.
+V3 GitHub baseline: 1529 passed, 249 failed, 6 skipped (different platform/parametrization).
+Net fewer failures than V4: 58; than V3: 176.
+New failing IDs relative to V4: 0.
+
+
+Remaining by triage cluster (not proof of each root cause):
+20 Shared workspace, account/lead privacy and authorization
+17 Retired feature gate / policy schema
+9 Phone/WA routing, native evidence and history
+9 SQL / mock / API contract mismatch (verify current behavior)
+7 Dispatch / scheduling / acceptance / recovery
+6 Retired direct/house transport or signature
+4 Scanner / lead identity / revision / data integrity
+1 Other API / session / configuration / fixture

@@ -1,0 +1,826 @@
+using PhoneEngine.Models;
+
+namespace PhoneEngine.Services;
+
+public sealed class EngineHost : IDisposable
+{
+    private readonly DiagnosticLogger _log = new();
+    private readonly BluetoothDiagnosticService _bluetooth;
+    private readonly MapSessionClient _mapSession;
+    private readonly HfpDialerClient _hfpDialer;
+    private readonly PbapDataClient _pbapData;
+    private readonly MessageHistoryStore _history;
+    private readonly BridgeServer _bridge;
+    private readonly RelayClient? _relay;
+    private readonly CancellationTokenSource _cts = new();
+    private readonly SemaphoreSlim _mapGate = new(1, 1);
+    private readonly SemaphoreSlim _pbapGate = new(1, 1);
+    private readonly SemaphoreSlim _hfpGate = new(1, 1);
+    private readonly SemaphoreSlim _deviceRefreshGate = new(1, 1);
+    private readonly object _stateGate = new();
+    private readonly List<EngineMessage> _messages = new();
+    private readonly List<ContactRecord> _contacts = new();
+    private readonly List<CallHistoryRecord> _calls = new();
+    private readonly Dictionary<string, int> _deviceSendCounts = new(StringComparer.OrdinalIgnoreCase);
+    private int _roundRobinCursor;
+    private string? _preferredDeviceId;
+    private bool _callHeld;
+    private string? _dialAttemptId;
+    private string? _dialAttemptDeviceId;
+    private bool _disposed;
+
+    /// <param name="relayUrl">
+    /// When set, this engine also dials out to a cloud-hosted backend that
+    /// cannot reach this machine directly (see <see cref="RelayClient"/>).
+    /// Leaving it unset preserves today's local-only behavior exactly.
+    /// </param>
+    public EngineHost(string bridgeUrl = "http://127.0.0.1:8765/", string? relayUrl = null, CrmRelaySession? crmSession = null)
+    {
+        _bluetooth = new BluetoothDiagnosticService(_log);
+        _mapSession = new MapSessionClient(_log, _bluetooth);
+        _hfpDialer = new HfpDialerClient(_log, _bluetooth);
+        _pbapData = new PbapDataClient(_log, _bluetooth);
+        var dataFolder = Environment.GetEnvironmentVariable("PHONE_ENGINE_DATA_DIR");
+        _history = new MessageHistoryStore(_log, string.IsNullOrWhiteSpace(dataFolder) ? null : Path.Combine(dataFolder, "Data"));
+        _bridge = new BridgeServer(_log, bridgeUrl, string.IsNullOrWhiteSpace(dataFolder) ? null : dataFolder);
+        _relay = string.IsNullOrWhiteSpace(relayUrl) ? null : new RelayClient(_log, _bridge.Router, relayUrl, crmSession ?? throw new ArgumentException("CRM sign-in required for relay"));
+
+        _messages.AddRange(SortMessages(_history.Load()));
+        WireBridge();
+    }
+
+    public string BridgeUrl => _bridge.Url;
+    public string TokenFilePath => _bridge.TokenFilePath;
+
+    public async Task StartAsync()
+    {
+        await RefreshDevicesCoreAsync();
+        _bridge.Start();
+        _relay?.Start();
+        await SyncConnectedPhoneDataAsync();
+        _log.Info("ENGINE", "Headless phone engine started.");
+    }
+
+    private void WireBridge()
+    {
+        _bridge.HealthAsync = HealthAsync;
+        _bridge.DevicesAsync = DevicesAsync;
+        _bridge.RefreshDevicesAsync = RefreshDevicesAsync;
+        _bridge.MessagesAsync = MessagesAsync;
+        _bridge.RefreshInboxAsync = RefreshInboxAsync;
+        _bridge.ContactsAsync = ContactsAsync;
+        _bridge.RefreshContactsAsync = mode => RefreshPbapAsync(mode, includeContacts: true, includeCalls: false);
+        _bridge.CallsAsync = CallsAsync;
+        _bridge.RefreshCallsAsync = mode => RefreshPbapAsync(mode, includeContacts: false, includeCalls: true);
+        _bridge.SendSmsAsync = SendSmsAsync;
+        _bridge.CallAsync = CallAsync;
+        _bridge.HandsetCallStateAsync = HandsetCallStateAsync;
+        _bridge.AnswerAsync = AnswerAsync;
+        _bridge.DeclineAsync = DeclineAsync;
+        _bridge.HangupAsync = HangupAsync;
+        _bridge.HoldAsync = HoldAsync;
+        _bridge.DtmfAsync = DtmfAsync;
+    }
+
+    private Task<object> HealthAsync()
+    {
+        int messageCount, contactCount, callCount;
+        lock (_stateGate)
+        {
+            messageCount = _messages.Count;
+            contactCount = _contacts.Count;
+            callCount = _calls.Count;
+        }
+        return Task.FromResult<object>(new
+        {
+            ok = true,
+            service = "Phone Engine Bridge",
+            bridge = BridgeUrl,
+            authRequired = true,
+            mapConnected = _mapSession.ObexConnected,
+            rfcommConnected = _mapSession.RfcommConnected,
+            hfpConnected = _hfpDialer.IsConnected,
+            messageCount,
+            contactCount,
+            callCount
+        });
+    }
+
+    private async Task<object> DevicesAsync()
+    {
+        await RefreshDevicesCoreAsync();
+        return BuildDeviceSnapshot();
+    }
+
+    private async Task<object> RefreshDevicesAsync()
+    {
+        await RefreshDevicesCoreAsync();
+        await SyncConnectedPhoneDataAsync();
+        return BuildDeviceSnapshot();
+    }
+
+    private async Task SyncConnectedPhoneDataAsync()
+    {
+        var devices = _bluetooth.CurrentDevices
+            .Where(IsLikelyMobilePhone)
+            .Where(IsConnectedDevice)
+            .OrderBy(d => d.Name, StringComparer.OrdinalIgnoreCase)
+            .ThenBy(d => d.Id, StringComparer.OrdinalIgnoreCase)
+            .ToArray();
+        foreach (var device in devices)
+        {
+            try
+            {
+                // MAP supplies both inbox and sent threads; the existing
+                // history store deduplicates handles and reconciles local sends.
+                await RefreshInboxAsync(250, $"device:{device.Id}");
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                _log.Warn("MESSAGES", $"Automatic message sync for {device.Name} failed: {ex.Message}");
+            }
+            try
+            {
+                // PBAP supplies contacts and call history without exposing raw
+                // Bluetooth packet bodies to logs or the relay.
+                await RefreshPbapAsync($"device:{device.Id}", includeContacts: true, includeCalls: true);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                _log.Warn("PBAP", $"Automatic contacts/call-history sync for {device.Name} failed: {ex.Message}");
+            }
+        }
+    }
+
+    private async Task RefreshDevicesCoreAsync()
+    {
+        await _deviceRefreshGate.WaitAsync(_cts.Token);
+        try
+        {
+            await _bluetooth.RefreshPairedDevicesAsync(_cts.Token);
+            lock (_stateGate)
+            {
+                var preferredExists = _preferredDeviceId is not null && _bluetooth.CurrentDevices.Any(d => d.Id.Equals(_preferredDeviceId, StringComparison.OrdinalIgnoreCase));
+                if (!preferredExists)
+                {
+                    _preferredDeviceId = _bluetooth.CurrentDevices
+                        .Where(IsLikelyMobilePhone)
+                        .OrderByDescending(IsConnectedDevice)
+                        .ThenBy(d => d.Name, StringComparer.OrdinalIgnoreCase)
+                        .Select(d => d.Id)
+                        .FirstOrDefault();
+                }
+            }
+        }
+        finally { _deviceRefreshGate.Release(); }
+    }
+
+    private object BuildDeviceSnapshot()
+    {
+        Dictionary<string, int> sendCounts;
+        string? preferredDeviceId;
+        int roundRobinCursor;
+        lock (_stateGate)
+        {
+            sendCounts = new Dictionary<string, int>(_deviceSendCounts, StringComparer.OrdinalIgnoreCase);
+            preferredDeviceId = _preferredDeviceId;
+            roundRobinCursor = _roundRobinCursor;
+        }
+        var devices = _bluetooth.CurrentDevices
+            .Where(IsLikelyMobilePhone)
+            .OrderByDescending(IsConnectedDevice)
+            .ThenBy(d => d.Name, StringComparer.OrdinalIgnoreCase)
+            .Select((d, index) => new
+            {
+                index,
+                d.Name,
+                d.Id,
+                d.BluetoothAddress,
+                d.BluetoothConnectionStatus,
+                d.EffectiveIsPaired,
+                selected = string.Equals(preferredDeviceId, d.Id, StringComparison.OrdinalIgnoreCase),
+                sendCount = sendCounts.GetValueOrDefault(d.Id)
+            })
+            .ToArray();
+        return new { ok = true, deviceCount = devices.Length, devices, roundRobinCursor };
+    }
+
+    private Task<object> MessagesAsync(int limit)
+    {
+        EngineMessage[] rows;
+        lock (_stateGate) rows = SortMessages(_messages).Take(limit).ToArray();
+        return Task.FromResult<object>(new { ok = true, count = rows.Length, messages = rows.Select(ToBridgeMessage).ToArray() });
+    }
+
+    private async Task<object> RefreshInboxAsync(int limit, string? deviceMode)
+    {
+        await _mapGate.WaitAsync(_cts.Token);
+        try
+        {
+            var device = await SelectDeviceAsync(deviceMode);
+            if (device is null) return new { ok = false, error = "No connected mobile phone device available." };
+            await EnsureMapSessionForDeviceAsync(device);
+
+            const int syncLimit = 250;
+            var inbox = await ListMessageHandlesPagedAsync("telecom/msg/inbox", syncLimit, _cts.Token);
+            IReadOnlyList<MessageListingEntry> sent;
+            try { sent = await ListMessageHandlesPagedAsync("telecom/msg/sent", syncLimit, _cts.Token); }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                _log.Warn("MESSAGES", $"Sent-folder listing unavailable: {ex.Message}");
+                sent = Array.Empty<MessageListingEntry>();
+            }
+
+            var fresh = new List<EngineMessage>();
+            foreach (var item in MergeMessageHandles(inbox, sent, syncLimit))
+            {
+                _cts.Token.ThrowIfCancellationRequested();
+                var before = _mapSession.PacketLogSequence;
+                PacketLogEntry? result = null;
+                string body = string.Empty;
+
+                for (var attempt = 1; attempt <= 2; attempt++)
+                {
+                    try
+                    {
+                        if (!_mapSession.ObexConnected)
+                        {
+                            await EnsureMapSessionForDeviceAsync(device);
+                            await _mapSession.SetMapFolderPathAsync(item.Folder.Equals("Sent", StringComparison.OrdinalIgnoreCase) ? "telecom/msg/sent" : "telecom/msg/inbox", _cts.Token);
+                        }
+                        result = await _mapSession.ReadMessageAsync(item.Handle, _cts.Token);
+                        body = CollectResponseBody(_mapSession.PacketLogSince(before));
+                        if (result.Success && !string.IsNullOrWhiteSpace(body)) break;
+                    }
+                    catch (Exception ex) when (ex is not OperationCanceledException)
+                    {
+                        _log.Warn("MESSAGES", $"Read {item.Handle} attempt {attempt} failed: {ex.Message}");
+                    }
+
+                    if (attempt == 1)
+                    {
+                        try
+                        {
+                            await ReconnectMapSessionForDeviceAsync(device);
+                            await _mapSession.SetMapFolderPathAsync(item.Folder.Equals("Sent", StringComparison.OrdinalIgnoreCase) ? "telecom/msg/sent" : "telecom/msg/inbox", _cts.Token);
+                            before = _mapSession.PacketLogSequence;
+                        }
+                        catch (Exception ex) when (ex is not OperationCanceledException)
+                        {
+                            _log.Warn("MESSAGES", $"Reconnect for {item.Handle} failed: {ex.Message}");
+                        }
+                    }
+                }
+
+                if (result is null || !result.Success || string.IsNullOrWhiteSpace(body)) continue;
+                var parsed = MessageParser.ParseBMessage(body);
+                var originator = parsed.GetValueOrDefault("originator_tel", parsed.GetValueOrDefault("tel", string.Empty));
+                var recipient = parsed.GetValueOrDefault("recipient_tel", string.Empty);
+                fresh.Add(new EngineMessage
+                {
+                    Handle = item.Handle,
+                    Folder = item.Folder,
+                    DeviceId = device.Id,
+                    DeviceName = device.Name,
+                    Type = parsed.GetValueOrDefault("type", item.Type),
+                    Status = parsed.GetValueOrDefault("status", string.Empty),
+                    From = parsed.GetValueOrDefault("from", originator),
+                    To = parsed.GetValueOrDefault("to", recipient),
+                    Date = string.IsNullOrWhiteSpace(parsed.GetValueOrDefault("date", string.Empty)) ? item.DateTime : parsed.GetValueOrDefault("date", string.Empty),
+                    Subject = parsed.GetValueOrDefault("subject", string.Empty),
+                    Body = parsed.GetValueOrDefault("body", string.Empty),
+                    RawBMessage = body,
+                    Parsed = parsed,
+                    Result = "Read from phone"
+                });
+            }
+
+            EngineMessage[] reconciled;
+            lock (_stateGate)
+            {
+                reconciled = _messages.Where(existing => IsReconciledProvisional(existing, fresh)).ToArray();
+            }
+            _history.Delete(reconciled);
+            _history.Upsert(fresh);
+
+            lock (_stateGate)
+            {
+                foreach (var confirmed in reconciled)
+                    _deviceSendCounts[confirmed.DeviceId] = _deviceSendCounts.GetValueOrDefault(confirmed.DeviceId) + 1;
+                var keep = _messages.Where(existing => !reconciled.Contains(existing)).ToList();
+                keep.AddRange(fresh);
+                _messages.Clear();
+                _messages.AddRange(DeduplicateMessages(keep));
+            }
+
+            EngineMessage[] responseRows;
+            lock (_stateGate) responseRows = SortMessages(_messages).Take(limit).ToArray();
+            return new { ok = true, device = device.Name, deviceId = device.Id, count = responseRows.Length, messages = responseRows.Select(ToBridgeMessage).ToArray() };
+        }
+        finally
+        {
+            _mapGate.Release();
+        }
+    }
+
+    private Task<object> ContactsAsync()
+    {
+        ContactRecord[] rows;
+        lock (_stateGate) rows = _contacts.OrderBy(c => c.Name, StringComparer.OrdinalIgnoreCase).ToArray();
+        return Task.FromResult<object>(new { ok = true, count = rows.Length, contacts = rows });
+    }
+
+    private Task<object> CallsAsync()
+    {
+        CallHistoryRecord[] rows;
+        lock (_stateGate) rows = _calls.OrderByDescending(c => ParseTimestamp(c.Timestamp) ?? DateTimeOffset.MinValue).ToArray();
+        return Task.FromResult<object>(new { ok = true, count = rows.Length, calls = rows });
+    }
+
+    private async Task<object> RefreshPbapAsync(string? deviceMode, bool includeContacts, bool includeCalls)
+    {
+        await _pbapGate.WaitAsync(_cts.Token);
+        try
+        {
+            var device = await SelectDeviceAsync(deviceMode);
+            if (device is null) return new { ok = false, error = "No connected mobile phone device available." };
+            var result = await _pbapData.SyncAsync(device, 250, includeContacts, includeCalls, _cts.Token);
+            lock (_stateGate)
+            {
+                if (includeContacts)
+                {
+                    _contacts.RemoveAll(c => c.DeviceId.Equals(device.Id, StringComparison.OrdinalIgnoreCase));
+                    _contacts.AddRange(result.Contacts);
+                }
+                if (includeCalls)
+                {
+                    _calls.RemoveAll(c => c.DeviceId.Equals(device.Id, StringComparison.OrdinalIgnoreCase));
+                    _calls.AddRange(result.Calls);
+                    _calls.Sort((a, b) => Nullable.Compare(ParseTimestamp(b.Timestamp), ParseTimestamp(a.Timestamp)));
+                }
+            }
+            return new { ok = true, device = device.Name, deviceId = device.Id, contacts = result.Contacts.Count, calls = result.Calls.Count };
+        }
+        finally
+        {
+            _pbapGate.Release();
+        }
+    }
+
+    private async Task<object> SendSmsAsync(string phone, string message, string? deviceMode)
+    {
+        if (string.IsNullOrWhiteSpace(phone)) return new { ok = false, error = "phone is required" };
+        if (string.IsNullOrWhiteSpace(message)) return new { ok = false, error = "message is required" };
+        await _mapGate.WaitAsync(_cts.Token);
+        try
+        {
+            var device = await SelectDeviceAsync(deviceMode);
+            if (device is null) return new { ok = false, error = "No connected mobile phone device available." };
+            await EnsureMapSessionForDeviceAsync(device);
+            var packet = await _mapSession.PushSmsAsync(phone, message, _cts.Token);
+            EngineMessage? provisional = null;
+            if (packet.Success)
+            {
+                provisional = new EngineMessage
+                {
+                    Handle = packet.MessageHandle is null ? $"local-sent-{Guid.NewGuid():N}" : $"local-sent-map-{packet.MessageHandle}",
+                    Folder = "Sent",
+                    DeviceId = device.Id,
+                    DeviceName = device.Name,
+                    Type = "SMS",
+                    Status = "accepted-pending-sync",
+                    To = phone,
+                    Date = DateTimeOffset.Now.ToString("O"),
+                    Body = message,
+                    Result = "Accepted by phone; awaiting sent-folder reconciliation"
+                };
+                _history.Upsert(new[] { provisional });
+                lock (_stateGate)
+                {
+                    _messages.Add(provisional);
+                    var ordered = DeduplicateMessages(_messages).ToArray();
+                    _messages.Clear();
+                    _messages.AddRange(ordered);
+                }
+            }
+            return new
+            {
+                ok = packet.Success,
+                acceptedByPhone = packet.Success,
+                providerHandle = packet.Success ? packet.MessageHandle : null,
+                outcomeUnknown = !packet.Success && packet.Error is not null,
+                device = device.Name,
+                deviceId = device.Id,
+                phoneMasked = CoreProtocolUtil.MaskPhone(phone),
+                status = packet.Status,
+                sentCountForDevice = SendCountFor(device.Id),
+                outgoingMessage = provisional is null ? null : ToBridgeMessage(provisional)
+            };
+        }
+        finally
+        {
+            _mapGate.Release();
+        }
+    }
+
+    private async Task<object> CallAsync(string phone, string? deviceMode)
+    {
+        if (string.IsNullOrWhiteSpace(phone)) return new { ok = false, error = "phone is required" };
+        if (!await _hfpGate.WaitAsync(0)) return new { ok = false, error = "Another HFP operation is already in progress." };
+        try
+        {
+            var device = await SelectDeviceAsync(deviceMode);
+            if (device is null) return new { ok = false, error = "No connected mobile phone device available." };
+            if (!_hfpDialer.IsConnected || !string.Equals(_hfpDialer.ConnectedDeviceId, device.Id, StringComparison.OrdinalIgnoreCase))
+            {
+                await _hfpDialer.ConnectAsync(device, _cts.Token);
+                await _hfpDialer.InitializeAsync(_cts.Token);
+            }
+            _dialAttemptId = null;
+            _dialAttemptDeviceId = null;
+            var response = await _hfpDialer.DialAsync(phone, _cts.Token);
+            if (!IsHfpCommandConfirmed(response))
+            {
+                return new { ok = false, device = device.Name, deviceId = device.Id, phoneMasked = CoreProtocolUtil.MaskPhone(phone),
+                    outcomeUnknown = !HfpResponseLines(response).Any(IsHfpFailureLine),
+                    status = HfpResponseLines(response).Any(IsHfpFailureLine) ? "Call Rejected" : "Dial Outcome Unknown" };
+            }
+            // The dial acknowledgment is not handset call history. PBAP supplies history.
+            _callHeld = false;
+            _dialAttemptId = Guid.NewGuid().ToString("N");
+            _dialAttemptDeviceId = device.Id;
+            return new { ok = true, device = device.Name, deviceId = device.Id, phoneMasked = CoreProtocolUtil.MaskPhone(phone), status = "Dial Accepted", dialAttemptId = _dialAttemptId };
+        }
+        finally
+        {
+            _hfpGate.Release();
+        }
+    }
+
+    private async Task<object> HandsetCallStateAsync(string? deviceId)
+    {
+        if (string.IsNullOrWhiteSpace(deviceId))
+            return new { ok = false, error = "Exact deviceId is required." };
+        if (!await _hfpGate.WaitAsync(0))
+            return new { ok = true, deviceId, state = "unknown" };
+        try
+        {
+            // A status query must never displace another handset or initiate HFP pairing.
+            if (!_hfpDialer.IsConnected || !string.Equals(_hfpDialer.ConnectedDeviceId, deviceId, StringComparison.Ordinal))
+                return new { ok = true, deviceId, state = _hfpDialer.IsConnected ? "other_phone_linked" : "unknown" };
+            var observed = await _hfpDialer.ObserveCallAsync(_cts.Token);
+            return new { ok = true, deviceId, state = observed.State, number = observed.Number, observedCallId = observed.CallId, outgoing = observed.Outgoing,
+                dialAttemptId = string.Equals(_dialAttemptDeviceId, deviceId, StringComparison.Ordinal) ? _dialAttemptId : null };
+        }
+        finally
+        {
+            _hfpGate.Release();
+        }
+    }
+
+    private async Task<object> HangupAsync(string? deviceId, string? dialAttemptId, string? expectedNumber, string? observedCallId)
+    {
+        if (!await _hfpGate.WaitAsync(0)) return new { ok = false, error = "Another HFP operation is already in progress." };
+        try
+        {
+            if (!_hfpDialer.IsConnected) return new { ok = false, error = "No active HFP connection." };
+            var connectedDeviceId = _hfpDialer.ConnectedDeviceId ?? string.Empty;
+            var requested = deviceId?.StartsWith("device:", StringComparison.OrdinalIgnoreCase) == true ? deviceId[7..] : deviceId;
+            // A caller that names a device must not end a call another phone is carrying.
+            if (!string.IsNullOrWhiteSpace(requested) && !connectedDeviceId.Equals(requested, StringComparison.OrdinalIgnoreCase))
+            {
+                return new { ok = false, error = "The requested phone does not hold the active HFP call.", deviceId = connectedDeviceId };
+            }
+            // Check the attempt and the handset observation while holding the
+            // same HFP gate as Dial: a stale CRM row cannot end a newer call.
+            if (!string.IsNullOrWhiteSpace(dialAttemptId))
+            {
+                if (!string.Equals(_dialAttemptId, dialAttemptId, StringComparison.Ordinal) ||
+                    !string.Equals(_dialAttemptDeviceId, connectedDeviceId, StringComparison.Ordinal))
+                    return new { ok = false, error = "The requested dial attempt is no longer current.", deviceId = connectedDeviceId };
+                var observed = await _hfpDialer.ObserveCallAsync(_cts.Token);
+                if (observed.State == "idle" && !string.IsNullOrWhiteSpace(observedCallId))
+                    return new { ok = true, status = "Already idle", deviceId = connectedDeviceId, dialAttemptId };
+                if (!observed.Outgoing || observed.Number is null || string.IsNullOrWhiteSpace(expectedNumber) ||
+                    CallPhoneKey(observed.Number) != CallPhoneKey(expectedNumber) ||
+                    (observedCallId is not null && observed.CallId != observedCallId) ||
+                    observed.State is not ("dialing" or "outgoing_ringing" or "active" or "held"))
+                    return new { ok = false, error = "The current handset call does not match this CRM dial attempt.", deviceId = connectedDeviceId };
+            }
+            var response = await _hfpDialer.HangUpAsync(_cts.Token);
+            var confirmed = IsHangupConfirmed(response);
+            if (confirmed) _callHeld = false;
+            return new { ok = confirmed, status = confirmed ? "Call Ended" : "Hangup Not Confirmed", deviceId = connectedDeviceId, dialAttemptId, rawResponse = response };
+        }
+        finally
+        {
+            _hfpGate.Release();
+        }
+    }
+
+    private async Task<object> AnswerAsync(string? deviceId)
+    {
+        if (!await _hfpGate.WaitAsync(0)) return new { ok = false, error = "Another HFP operation is already in progress." };
+        try
+        {
+            if (!_hfpDialer.IsConnected) return new { ok = false, error = "No active HFP connection." };
+            var connectedDeviceId = _hfpDialer.ConnectedDeviceId ?? string.Empty;
+            var requested = deviceId?.StartsWith("device:", StringComparison.OrdinalIgnoreCase) == true ? deviceId[7..] : deviceId;
+            if (!string.IsNullOrWhiteSpace(requested) && !connectedDeviceId.Equals(requested, StringComparison.OrdinalIgnoreCase))
+                return new { ok = false, error = "The requested phone does not hold the incoming HFP call.", deviceId = connectedDeviceId };
+            var response = await _hfpDialer.AnswerAsync(_cts.Token);
+            var confirmed = IsHfpCommandConfirmed(response);
+            if (confirmed) _callHeld = false;
+            return new { ok = confirmed, status = confirmed ? "Call Answered" : "Answer Not Confirmed", deviceId = connectedDeviceId, rawResponse = response };
+        }
+        finally { _hfpGate.Release(); }
+    }
+
+    private async Task<object> DeclineAsync(string? deviceId)
+    {
+        if (!await _hfpGate.WaitAsync(0)) return new { ok = false, error = "Another HFP operation is already in progress." };
+        try
+        {
+            if (!_hfpDialer.IsConnected) return new { ok = false, error = "No active HFP connection." };
+            var connectedDeviceId = _hfpDialer.ConnectedDeviceId ?? string.Empty;
+            var requested = deviceId?.StartsWith("device:", StringComparison.OrdinalIgnoreCase) == true ? deviceId[7..] : deviceId;
+            if (!string.IsNullOrWhiteSpace(requested) && !connectedDeviceId.Equals(requested, StringComparison.OrdinalIgnoreCase))
+                return new { ok = false, error = "The requested phone does not hold the incoming HFP call.", deviceId = connectedDeviceId };
+            var response = await _hfpDialer.DeclineAsync(_cts.Token);
+            var confirmed = IsHangupConfirmed(response);
+            if (confirmed) _callHeld = false;
+            return new { ok = confirmed, status = confirmed ? "Call Declined" : "Decline Not Confirmed", deviceId = connectedDeviceId, rawResponse = response };
+        }
+        finally { _hfpGate.Release(); }
+    }
+
+    private async Task<object> HoldAsync(string? deviceId)
+    {
+        if (!await _hfpGate.WaitAsync(0)) return new { ok = false, error = "Another HFP operation is already in progress." };
+        try
+        {
+            if (!_hfpDialer.IsConnected) return new { ok = false, error = "No active HFP connection." };
+            var connectedDeviceId = _hfpDialer.ConnectedDeviceId ?? string.Empty;
+            var requested = deviceId?.StartsWith("device:", StringComparison.OrdinalIgnoreCase) == true ? deviceId[7..] : deviceId;
+            // Same guard as hangup: a caller naming a device must not toggle hold on a call another phone is carrying.
+            if (!string.IsNullOrWhiteSpace(requested) && !connectedDeviceId.Equals(requested, StringComparison.OrdinalIgnoreCase))
+            {
+                return new { ok = false, error = "The requested phone does not hold the active HFP call.", deviceId = connectedDeviceId };
+            }
+            var response = await _hfpDialer.ToggleHoldAsync(_cts.Token);
+            var failed = !IsHfpCommandConfirmed(response);
+            if (!failed) _callHeld = !_callHeld;
+            return new { ok = !failed, held = _callHeld, status = failed ? "Hold Failed" : (_callHeld ? "On Hold" : "Resumed"), deviceId = connectedDeviceId, rawResponse = response };
+        }
+        finally
+        {
+            _hfpGate.Release();
+        }
+    }
+
+    private async Task<object> DtmfAsync(string digit, string? deviceId)
+    {
+        if (digit.Length != 1 || !"0123456789*#".Contains(digit[0]))
+            return new { ok = false, error = "Invalid DTMF digit." };
+        if (!await _hfpGate.WaitAsync(0)) return new { ok = false, error = "Another HFP operation is already in progress." };
+        try
+        {
+            if (!_hfpDialer.IsConnected) return new { ok = false, error = "No active HFP connection." };
+            var connectedDeviceId = _hfpDialer.ConnectedDeviceId ?? string.Empty;
+            var requested = deviceId?.StartsWith("device:", StringComparison.OrdinalIgnoreCase) == true ? deviceId[7..] : deviceId;
+            if (string.IsNullOrWhiteSpace(requested) || !connectedDeviceId.Equals(requested, StringComparison.OrdinalIgnoreCase))
+                return new { ok = false, error = "The requested phone does not hold the active HFP call." };
+            var confirmed = IsHfpCommandConfirmed(await _hfpDialer.SendDtmfAsync(digit, _cts.Token));
+            return new { ok = confirmed, status = confirmed ? "DTMF Accepted" : "DTMF Not Confirmed", deviceId = connectedDeviceId };
+        }
+        finally
+        {
+            _hfpGate.Release();
+        }
+    }
+
+    private async Task<DeviceRecord?> SelectDeviceAsync(string? mode)
+    {
+        if (!_bluetooth.CurrentDevices.Any()) await RefreshDevicesCoreAsync();
+        var connected = _bluetooth.CurrentDevices
+            .Where(IsLikelyMobilePhone)
+            .Where(IsConnectedDevice)
+            .OrderBy(d => d.Name, StringComparer.OrdinalIgnoreCase)
+            .ThenBy(d => d.Id, StringComparer.OrdinalIgnoreCase)
+            .ToArray();
+        if (connected.Length == 0) return null;
+
+        DeviceRecord chosen;
+        var requested = mode?.StartsWith("device:", StringComparison.OrdinalIgnoreCase) == true ? mode[7..] : mode;
+        var exact = !string.IsNullOrWhiteSpace(requested) && !string.Equals(requested, "selected", StringComparison.OrdinalIgnoreCase) && !string.Equals(requested, "roundrobin", StringComparison.OrdinalIgnoreCase) && !string.Equals(requested, "round-robin", StringComparison.OrdinalIgnoreCase)
+            ? connected.FirstOrDefault(d => d.Id.Equals(requested, StringComparison.OrdinalIgnoreCase))
+            : null;
+        // An explicit phone must never silently send through a different phone.
+        if (exact is null && !string.IsNullOrWhiteSpace(requested) &&
+            !string.Equals(requested, "selected", StringComparison.OrdinalIgnoreCase) &&
+            !string.Equals(requested, "roundrobin", StringComparison.OrdinalIgnoreCase) &&
+            !string.Equals(requested, "round-robin", StringComparison.OrdinalIgnoreCase) &&
+            !string.Equals(requested, "all", StringComparison.OrdinalIgnoreCase)) return null;
+        lock (_stateGate)
+        {
+            if (exact is not null) chosen = exact;
+            else if (string.Equals(mode, "roundrobin", StringComparison.OrdinalIgnoreCase) || string.Equals(mode, "round-robin", StringComparison.OrdinalIgnoreCase))
+            {
+                chosen = connected[_roundRobinCursor % connected.Length];
+                _roundRobinCursor = (_roundRobinCursor + 1) % connected.Length;
+            }
+            else
+            {
+                chosen = connected.FirstOrDefault(d => d.Id.Equals(_preferredDeviceId, StringComparison.OrdinalIgnoreCase)) ?? connected[0];
+            }
+            _preferredDeviceId = chosen.Id;
+        }
+        return chosen;
+    }
+
+    private async Task EnsureMapSessionForDeviceAsync(DeviceRecord device)
+    {
+        if (_mapSession.RfcommConnected && !string.Equals(_mapSession.ConnectedDeviceId, device.Id, StringComparison.OrdinalIgnoreCase))
+            await _mapSession.DisconnectAsync();
+        if (!_mapSession.RfcommConnected) await _mapSession.ConnectMapRfcommAsync(device, _cts.Token);
+        if (!_mapSession.RfcommConnected) throw new InvalidOperationException("MAP RFCOMM did not connect to the selected phone.");
+        if (!_mapSession.ObexConnected)
+        {
+            try { await _mapSession.ObexConnectAsync(_cts.Token); }
+            catch (Exception ex) when (ex is not OperationCanceledException) { _log.Warn("MAP", $"Primary OBEX connect failed: {ex.Message}"); }
+        }
+        if (!_mapSession.ObexConnected) await _mapSession.RunConnectProfilesAsync(device, _cts.Token);
+        if (!_mapSession.ObexConnected) throw new InvalidOperationException("MAP OBEX did not respond for the selected phone.");
+    }
+
+    private async Task ReconnectMapSessionForDeviceAsync(DeviceRecord device)
+    {
+        await _mapSession.DisconnectAsync();
+        await EnsureMapSessionForDeviceAsync(device);
+    }
+
+    private async Task<IReadOnlyList<MessageListingEntry>> ListMessageHandlesPagedAsync(string folder, int readLimit, CancellationToken ct)
+    {
+        await _mapSession.SetMapFolderPathAsync(folder, ct);
+        var messages = new List<MessageListingEntry>();
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        const int requestSize = 250;
+        var emptyPages = 0;
+        var offset = 0;
+        while (offset < readLimit && emptyPages < 2)
+        {
+            var page = await _mapSession.ListMessagesDetailedVariantAsync(
+                $"Message Listing Folder={folder} Offset={offset} Count={requestSize}",
+                ObexMapPacketBuilder.AppParams(
+                    (0x01, ObexMapPacketBuilder.UInt16Value((ushort)requestSize)),
+                    (0x02, ObexMapPacketBuilder.UInt16Value((ushort)offset)),
+                    (0x13, new byte[] { 0xFF }),
+                    (0x10, UInt32Value(0x0000FFFF))),
+                ct);
+            var newCount = 0;
+            foreach (var message in page)
+            {
+                if (seen.Add(message.Handle))
+                {
+                    messages.Add(message);
+                    newCount++;
+                    if (messages.Count >= readLimit) break;
+                }
+            }
+            if (page.Count == 0 || newCount == 0) emptyPages++; else emptyPages = 0;
+            if (messages.Count >= readLimit) break;
+            offset += Math.Max(1, page.Count);
+        }
+        return messages;
+    }
+
+    private static string CollectResponseBody(IEnumerable<PacketLogEntry> entries)
+        => string.Concat(entries.Select(e => e.ResponseBodyText).Where(text => !string.IsNullOrWhiteSpace(text)));
+
+    private static IReadOnlyList<(string Handle, string Folder, string DateTime, string Type)> MergeMessageHandles(
+        IReadOnlyList<MessageListingEntry> inbox,
+        IReadOnlyList<MessageListingEntry> sent,
+        int limit)
+    {
+        var merged = new List<(string, string, string, string)>();
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var max = Math.Max(inbox.Count, sent.Count);
+        for (var i = 0; i < max && merged.Count < limit; i++)
+        {
+            if (i < inbox.Count && seen.Add("Inbox|" + inbox[i].Handle)) merged.Add((inbox[i].Handle, "Inbox", inbox[i].DateTime, inbox[i].Type));
+            if (merged.Count >= limit) break;
+            if (i < sent.Count && seen.Add("Sent|" + sent[i].Handle)) merged.Add((sent[i].Handle, "Sent", sent[i].DateTime, sent[i].Type));
+        }
+        return merged;
+    }
+
+    private static IEnumerable<EngineMessage> DeduplicateMessages(IEnumerable<EngineMessage> messages)
+        => SortMessages(messages.GroupBy(m => $"{m.DeviceId}|{m.Folder}|{m.Handle}", StringComparer.OrdinalIgnoreCase).Select(g => g.Last()));
+
+    private static IEnumerable<EngineMessage> SortMessages(IEnumerable<EngineMessage> messages)
+        => messages.OrderByDescending(m => ParseTimestamp(m.Date) ?? DateTimeOffset.MinValue).ThenByDescending(m => m.Handle, StringComparer.OrdinalIgnoreCase);
+
+    private static bool IsReconciledProvisional(EngineMessage existing, IReadOnlyList<EngineMessage> fresh)
+    {
+        const string prefix = "local-sent-map-";
+        if (!existing.Handle.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)) return false;
+        return fresh.Any(item =>
+            item.DeviceId.Equals(existing.DeviceId, StringComparison.OrdinalIgnoreCase) &&
+            item.Folder.Equals("Sent", StringComparison.OrdinalIgnoreCase) &&
+            item.Handle.Equals(existing.Handle[prefix.Length..], StringComparison.OrdinalIgnoreCase) &&
+            NormalizePhone(item.To).Equals(NormalizePhone(existing.To), StringComparison.Ordinal));
+    }
+
+    private static object ToBridgeMessage(EngineMessage message) => new
+    {
+        message.Handle,
+        message.Folder,
+        message.DeviceId,
+        message.DeviceName,
+        message.Type,
+        message.Status,
+        message.From,
+        message.To,
+        message.Date,
+        message.Subject,
+        message.Body,
+        Preview = message.Body.Length > 160 ? message.Body[..160] + "..." : message.Body
+    };
+
+    private static DateTimeOffset? ParseTimestamp(string value)
+    {
+        if (string.IsNullOrWhiteSpace(value)) return null;
+        var formats = new[]
+        {
+            "yyyyMMdd'T'HHmmss'Z'", "yyyyMMdd'T'HHmmss", "yyyyMMdd'T'HHmmsszzz", "yyyyMMddHHmmss",
+            "yyyy-MM-dd'T'HH:mm:ss'Z'", "yyyy-MM-dd'T'HH:mm:sszzz", "M/d/yyyy h:mm:ss tt", "M/d/yyyy h:mm tt"
+        };
+        if (DateTimeOffset.TryParseExact(value.Trim(), formats, System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.AssumeLocal, out var exact)) return exact;
+        return DateTimeOffset.TryParse(value, out var parsed) ? parsed : null;
+    }
+
+    private static bool IsLikelyMobilePhone(DeviceRecord device)
+    {
+        var name = device.Name;
+        var markers = new[] { "iPhone", "Samsung", "Galaxy", "Android", "Pixel", "Motorola", "OnePlus", "Huawei", "Xiaomi", "Redmi", "OPPO", "Vivo", "Nokia", "Sony", "LG", "Honor", "Nothing Phone", "ASUS", "ZTE" };
+        return markers.Any(marker => name.Contains(marker, StringComparison.OrdinalIgnoreCase));
+    }
+
+    private static bool IsConnectedDevice(DeviceRecord device)
+        => string.Equals(device.BluetoothConnectionStatus, "Connected", StringComparison.OrdinalIgnoreCase);
+
+    // Only a positive terminal acknowledgment proves command acceptance.
+    // It does not prove the remote party answered the call.
+    internal static bool IsHfpCommandConfirmed(string response)
+        => HfpResponseLines(response).Any(line => line.Equals("OK", StringComparison.OrdinalIgnoreCase))
+           && !HfpResponseLines(response).Any(IsHfpFailureLine);
+
+    private static string[] HfpResponseLines(string response)
+        => (response ?? string.Empty).Replace("\\r", "\r").Replace("\\n", "\n")
+            .Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+
+    private static bool IsHfpFailureLine(string line)
+        => line.Equals("ERROR", StringComparison.OrdinalIgnoreCase)
+           || line.StartsWith("+CME ERROR", StringComparison.OrdinalIgnoreCase)
+           || line.StartsWith("+CMS ERROR", StringComparison.OrdinalIgnoreCase)
+           || line.Equals("NO CARRIER", StringComparison.OrdinalIgnoreCase)
+           || line.Equals("NO ANSWER", StringComparison.OrdinalIgnoreCase)
+           || line.Equals("BUSY", StringComparison.OrdinalIgnoreCase);
+
+    private static bool IsHangupConfirmed(string response)
+        => IsHfpCommandConfirmed(response) || (HfpResponseLines(response).Any(line => line.Equals("NO CARRIER", StringComparison.OrdinalIgnoreCase))
+            && !HfpResponseLines(response).Any(line => IsHfpFailureLine(line) && !line.Equals("NO CARRIER", StringComparison.OrdinalIgnoreCase)));
+
+    private int SendCountFor(string deviceId)
+    {
+        lock (_stateGate) return _deviceSendCounts.GetValueOrDefault(deviceId);
+    }
+
+    private static string CallPhoneKey(string value)
+    {
+        var digits = NormalizePhone(value);
+        return digits.Length == 11 && digits.StartsWith("1", StringComparison.Ordinal) ? digits[1..] : digits;
+    }
+
+    private static string NormalizePhone(string value) => new(value.Where(char.IsDigit).ToArray());
+
+    private static byte[] UInt32Value(uint value)
+        => new[] { (byte)(value >> 24), (byte)(value >> 16), (byte)(value >> 8), (byte)value };
+
+    public void Dispose()
+    {
+        if (_disposed) return;
+        _disposed = true;
+        _cts.Cancel();
+        _relay?.Dispose();
+        _bridge.Dispose();
+        _mapSession.Dispose();
+        _hfpDialer.Dispose();
+        _bluetooth.Dispose();
+        _mapGate.Dispose();
+        _pbapGate.Dispose();
+        _hfpGate.Dispose();
+        _deviceRefreshGate.Dispose();
+        _cts.Dispose();
+    }
+}

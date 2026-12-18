@@ -1,0 +1,51 @@
+number	approved wording	status (source scope, not production qualification)	evidence / exact limitation
+04	Idle session timeout [Identity]	ALREADY RESOLVED	20261216030000 removes session_idle_timeout_minutes; crm_sessions.session_is_live ordinary expiry.
+05	Active organization and membership [Identity]	ALREADY RESOLVED (RETAINED DEPENDENCY)	current_user active membership and tenant context required for approved login, deactivation and isolation.
+06	Owner and representative role consistency [Identity]	ALREADY RESOLVED (RETAINED DEPENDENCY)	dependencies.bind_member_context owner/rep only; no legacy admin grant. Owner administration retained.
+09	Invitation and password reset lifecycle [Identity]	ALREADY RESOLVED	account_router direct owner password management; 20261216100000 drops invitation token digest.
+11	Legacy and Supabase authentication paths [Identity]	ALREADY RESOLVED	20261216080000 drops supabase_user_id; canonical CRM password login.
+12	19 named member feature gates [Identity]	ALREADY RESOLVED	No active named per-rep gates in canonical current_user; obsolete tests still import removed policy.
+13	Legacy permission matrix tables [Identity]	ALREADY RESOLVED	20261216030000 drops permissions and role_permissions. PG migrations 81/81; legacy migration tests still reference removed tables.
+14	Organization/member permission JSON [Identity]	ALREADY RESOLVED	20261216030000 drops org/member permission_rules; do not restore old JSON.
+15	Organization row isolation [Privacy]	ALREADY RESOLVED (RETAINED DEPENDENCY)	Tenant RLS and request context necessary; retained as mandatory protection.
+20	Active rep assignment and lead ownership checks [Privacy]	BLOCKED (PARTIALLY REPAIRED)	Shared lead/campaign/notification paths and voice search fixed; privacy toggle preserved; full-sheet/export/legacy scale tests not certified.
+21	Permanent bridge key registration [Phone / WhatsApp]	ALREADY RESOLVED	20261216110700 drops bridge_keys; current authenticated session bridge registration only. Native handoff unqualified.
+22	Manual bridge token registration UI [Phone / WhatsApp]	BLOCKED	Backend /auth/bridge/start + poll + approve replace manual token; exact matching frontend unavailable. Historical frontend still calls old /bridges.
+23	Registered key cannot move between users without disconnect [Phone / WhatsApp]	ALREADY RESOLVED	No permanent key ownership; live current session and connection identity remain necessary.
+24	Manual remove/revoke bridge endpoint [Phone / WhatsApp]	ALREADY RESOLVED	Permanent bridge revoke/registration route removed; signed-session logout revocation remains.
+25	Replace existing WhatsApp registration [Phone / WhatsApp]	ALREADY RESOLVED	20261216110200 retires WA registration, 20261216110700 drops bridge_keys. Live account linking retained.
+26	House bridge organization and legacy exception [Phone / WhatsApp]	ALREADY RESOLVED	phone_engine/wa_engine route exclusively through current authenticated registry; no legacy house fallback.
+29	Per-command registered key revalidation [Phone / WhatsApp]	ALREADY RESOLVED (RETAINED DEPENDENCY)	bridge_registry connection_authorized uses active session rather than permanent registered key; per-command security remains.
+30	Per-event registered key revalidation [Phone / WhatsApp]	ALREADY RESOLVED (RETAINED DEPENDENCY)	phone_relay / wa_relay authenticated event validation retained.
+31	Replaced socket frame rejection [Phone / WhatsApp]	ALREADY RESOLVED (RETAINED DEPENDENCY)	Live socket lifecycle rejects stale connections; necessary current identity security.
+33	Inventory expiry and malformed device validation [Phone / WhatsApp]	BLOCKED (PARTIALLY REPAIRED)	Inventory normalization/parallel fetch and exact unique device checks; real hardware malformed/reconnect verification pending.
+35	Connection ID tied to bridge owner [Phone / WhatsApp]	COMPLETED IN THIS BATCH	Explicit current tenant shared-device selection replaces rep-only routing; registry owner and connection retained as transport proof, actor separately attributed. Native tests pending.
+41	Exact enabled sender lookup [Email]	ALREADY RESOLVED (RETAINED DEPENDENCY)	mailbox_access.resolve_sending_mailbox exact enabled account and no ambiguous sender; account security necessary.
+44	Private attachments blocked for current upload implementation [Email]	BLOCKED	private_mail memory-only attachments retained, provider-backed private content. Matching browser and private multipart handling not fully qualified.
+46	Private mailbox excluded from campaigns [Email]	BLOCKED (PARTIALLY REPAIRED)	private_campaign_router / private_schedule_store implement provider-backed private schedules; personal policy retained; no shared recipient/message content. Provider + UI and rollback lifecycle unqualified.
+47	Legacy mailbox grants and rep sending controls [Email]	ALREADY RESOLVED	20261216030000 drops mailbox_grants and rep_sending_controls. Canonical work mailbox sharing retained.
+48	Required outgoing message idempotency key [Sending]	ALREADY RESOLVED	router ManualSendKey optional; explicit exact-operation same-key protection remains.
+49	Durable exact-operation reservation [Sending]	ALREADY RESOLVED (RETAINED DEPENDENCY)	outbound_reservations PostgreSQL exact same-job durable reservation. Unknown operation must not replay; legacy recovery incomplete.
+50	Unresolved manual attempt blocks later messages [Sending]	ALREADY RESOLVED	reserve_manual_send only exact operation key; unrelated direct actions independent.
+51	Private email process-memory resend protection [Sending]	ALREADY RESOLVED (RETAINED DEPENDENCY)	Private opaque exact-operation reservation, no permanent content for retry; full provider/restart tests pending.
+52	Frontend retained email send reference [Sending]	BLOCKED	Exact matching frontend absent; cannot certify current compose key lifecycle.
+53	Frontend overlapping send/save prevention [Sending]	BLOCKED	Exact matching frontend absent; cannot certify independent send/save UI behavior.
+54	Reply and saved draft mailbox locked [Sending]	BLOCKED	Backend shared mailbox sender lookup; exact matching frontend reply/draft sender switch unverified.
+55	Organization-wide dispatch lock [Sending]	ALREADY RESOLVED	No global dispatch slot; per-job/pacing locks retained. PG reservation checks passed.
+56	Organization-wide pause [Sending]	ALREADY RESOLVED	20261216030000 drops sending_policy; individual campaign state retained.
+59	Invalid email suppression [Sending]	BLOCKED (PARTIALLY REPAIRED)	campaign_block_reason separates invalid flags/consent; historic invalid-contact opt-out records require review without erasing real unsubscribes.
+60	Campaign owner and sender authorization rechecks [Campaign]	ALREADY RESOLVED (RETAINED DEPENDENCY)	Current active member, tenant, privacy/recipient opt-outs checked before dispatch; do not bypass.
+64	Automated uncertain outcome pause [Campaign]	BLOCKED (PARTIALLY REPAIRED)	Uncertain job parked, later jobs independent; SMS acceptance and native call unknown are truthful; WA malformed history recovery; historical grouped reconciliation still open.
+65	Campaign audience duplicate destination constraint [Campaign]	ALREADY RESOLVED	20261216110000 independent campaign jobs drops duplicate destination constraints; exact queued operation key retained.
+66	Campaign retry scheduling and max retry rule [Campaign]	ALREADY RESOLVED	20261216070000 drops max_retries; scheduler no automatic replay of unknown send.
+68	Grouped company emails and BCC eligibility [Campaign] — USER CORRECTION: KEEP automatic same-lead To/BCC grouping; remove only obsolete extra eligibility restrictions unrelated to consent, audience, account security, scheduling or valid group membership. Do not remove grouping.	ALREADY RESOLVED (APPROVED EXCEPTION)	Automatic same-lead To/BCC standard and cascade preserved; recipient-level consent, scope, pacing, SMTP envelope-only BCC required. No cross-lead grouping.
+69	Legacy campaign quotas/windows/cooldowns/blast approval [Campaign]	ALREADY RESOLVED	20261216030000 drops legacy windows/sending policy and 20261216050000 drops audience_reviewed; individual schedule and state remain.
+70	API request rate limit [Technical]	ALREADY RESOLVED (RETAINED DEPENDENCY)	core/request_security bounded abuse/security safeguards; do not remove API security.
+72	PostgreSQL outbound transaction requirement [Technical]	ALREADY RESOLVED (RETAINED DEPENDENCY)	Durable PostgreSQL same-job reservation required; unkeyed intentional direct sends not blocked.
+73	Upload size limit [Technical]	ALREADY RESOLVED (RETAINED DEPENDENCY)	Scanner intake bounded resources protects parser and ZIP extraction.
+75	Scanner allowed file types [Technical]	ALREADY RESOLVED (RETAINED DEPENDENCY)	Supported scanner document types match actual parsers; no fake support.
+76	Scanner workflow state and review eligibility [Technical]	BLOCKED	Reviewed/committed evidence protected; post-review reprocessing/retry and UI not completely qualified.
+77	Scanner actor checks [Technical]	ALREADY RESOLVED (RETAINED DEPENDENCY)	scanner_authorization job/tenant/lead access necessary; retired feature gates not restored.
+78	AI provider cooldown [Technical]	ALREADY RESOLVED	key_pool_manager provider_retry_until uses genuine Retry-After, not fixed arbitrary cooldown.
+79	IMAP fetch window and folder cap [Technical]	ALREADY RESOLVED	20261216060000 removes initial_sync_days; _fetch_folder_batches pages full provider folders. Real provider unavailable.
+81	Lead financial field protection [Technical]	BLOCKED	Profile financial edit and correction history migration 20261216110900; financial protection of reviewed source retained; scanner rescan/revision/financial provenance still needs full validation.

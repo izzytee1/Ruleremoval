@@ -1,0 +1,17 @@
+{
+  "name": "forge-wa-engine",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Headless WhatsApp bridge for Forge CRM. Localhost-only, token-protected, mirrors phone-engine's role but for WhatsApp instead of Bluetooth.",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "test": "node --test test/*.test.js"
+  },
+  "dependencies": {
+    "@whiskeysockets/baileys": "^6.7.9",
+    "express": "^5.2.1",
+    "qrcode": "^1.5.4"
+  }
+}

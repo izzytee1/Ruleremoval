@@ -1,0 +1,111 @@
+from __future__ import annotations
+
+from typing import Any
+
+from forge_backend.core.config import settings
+
+
+class PhoneEngineError(RuntimeError):
+    pass
+
+
+class PhoneRouteUnavailable(PhoneEngineError):
+    """Routing failed before dispatch; the provider was not invoked."""
+
+
+def require_phone_acknowledgment(result: dict[str, Any], operation: str) -> dict[str, Any]:
+    """A transport response is not proof of provider acceptance."""
+    if result.get("ok") is not True or result.get("error") or (
+        operation == "send-sms" and result.get("acceptedByPhone") is not True
+    ):
+        raise PhoneEngineError("Phone engine did not acknowledge the operation")
+    return result
+
+
+def validate_phone_response(method: str, path: str, result: dict[str, Any], *, device_id: str | None = None) -> dict[str, Any]:
+    operation = path.split("?", 1)[0].strip("/")
+    if method.upper() == "POST" and operation in {"call", "send-sms", "answer", "decline"}:
+        if result.get("outcomeUnknown") is True:
+            raise PhoneEngineError("Phone operation outcome unknown; do not automatically retry")
+        # Explicit rejections are handled by existing callers. Missing or
+        # contradictory success acknowledgments must never become successes.
+        if result.get("ok") is not False:
+            require_phone_acknowledgment(result, operation)
+            if device_id and result.get("deviceId") != device_id:
+                raise PhoneEngineError("Phone operation outcome unknown; the requested handset did not acknowledge")
+    return result
+
+NOT_CONNECTED = "Your phone isn't connected — open the phone engine on your PC"
+
+
+def _target_device(payload: dict[str, Any] | None, query: dict[str, Any] | None) -> str | None:
+    for source in (payload or {}, query or {}):
+        device = source.get("deviceId") or source.get("device")
+        mode = source.get("deviceMode")
+        if isinstance(mode, str) and mode.startswith("device:"):
+            device = mode.removeprefix("device:")
+        if isinstance(device, str) and device.startswith("device:"):
+            device = device.removeprefix("device:")
+        if isinstance(device, str) and device and device.lower() not in {"selected", "all", "roundrobin", "round-robin"}:
+            return device
+    return None
+
+
+async def phone_request(
+    method: str, path: str, payload: dict[str, Any] | None = None, query: dict[str, Any] | None = None,
+    *, user_id: str | None = None,
+    connection_id: str | None = None,
+    shared_device: bool = False,
+) -> dict[str, Any]:
+    """Route only through a current authenticated relay in the request tenant."""
+    from forge_backend.services.bridge_registry import phone_bridges
+    from forge_backend.services.phone_relay import PhoneRelayError
+
+    if not user_id:
+        raise PhoneRouteUnavailable(NOT_CONNECTED)
+    device_id = _target_device(payload, query)
+    relay = None
+    # Shared work routing is explicit and requires an exact handset, never an
+    # arbitrary connection or default sender. The caller is still authenticated
+    # by the API; inventory and relay lookup are confined to the current tenant.
+    if shared_device and (not device_id or connection_id is not None):
+        raise PhoneRouteUnavailable("Select an exact shared work phone")
+    if connection_id is not None:
+        relay = phone_bridges.relay_for_connection(connection_id)
+        if relay is None:
+            raise PhoneRouteUnavailable("The requested phone bridge is disconnected")
+        if relay.owner_user_id != user_id:
+            raise PhoneRouteUnavailable("The requested phone bridge is not associated with this user")
+    elif device_id:
+        # Never dispatch from a cached owner mapping. A phone can disconnect,
+        # move PCs, or be reported by two bridges between inventory polls.
+        from forge_backend.services.campaign_engine import get_phone_devices
+        try:
+            devices = [item for item in await get_phone_devices() if item["id"] == device_id and item["connected"]]
+        except PhoneEngineError as exc:
+            raise PhoneRouteUnavailable(str(exc)) from exc
+        if len(devices) != 1:
+            raise PhoneRouteUnavailable("The requested phone is unavailable or ambiguous")
+        owner = devices[0].get("owner_user_id")
+        if not owner or (owner != user_id and not shared_device):
+            raise PhoneRouteUnavailable("The requested phone is not associated with this user")
+        route_id = devices[0].get("bridge_connection_id")
+        relay = phone_bridges.relay_for_connection(route_id) if route_id else phone_bridges.relay_for_user(owner)
+        if relay is None or relay.owner_user_id != owner:
+            raise PhoneRouteUnavailable("The requested phone bridge is disconnected")
+    if device_id is None and relay is None:
+        if len(phone_bridges.connected_relays(user_id=user_id)) > 1:
+            raise PhoneRouteUnavailable("Select a specific phone when multiple PCs are connected")
+        relay = phone_bridges.relay_for_user(user_id)
+    if relay is None:
+        raise PhoneRouteUnavailable(NOT_CONNECTED)
+    try:
+        response = await relay.send_command(path, method, query, payload, timeout=settings.phone_engine_timeout_seconds)
+        response = validate_phone_response(method, path, response, device_id=device_id)
+        if shared_device:
+            # Only the authenticated registry supplies the routing identity.
+            response = {**response, "_bridge_user_id": relay.owner_user_id,
+                        "_bridge_connection_id": relay.connection_id}
+        return response
+    except PhoneRelayError as exc:
+        raise PhoneEngineError(str(exc)) from exc

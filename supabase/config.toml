@@ -1,0 +1,25 @@
+project_id = "forge-crm"
+
+[api]
+enabled = true
+
+[db]
+# Isolated qualification target; verify actual hosted version separately.
+major_version = 17
+
+[realtime]
+enabled = true
+
+[storage]
+enabled = true
+file_size_limit = "48MiB"
+
+[storage.buckets.forge-documents]
+public = false
+file_size_limit = "48MiB"
+allowed_mime_types = ["application/pdf", "application/zip", "image/png", "image/jpeg", "image/webp"]
+
+[auth]
+enabled = true
+site_url = "http://127.0.0.1:3000"
+additional_redirect_urls = ["http://127.0.0.1:3000", "http://localhost:3000"]

@@ -1,0 +1,12 @@
+# AI collaboration rules
+
+- ChatGPT integrates reviewed work; Grok is an independent auditor and email/campaign developer. Neither writes directly to aurora-ai-integration, aurora-backend-repairs or main during normal repair work. Owner controls integration and deployment decisions.
+- Start each task from the latest aurora-ai-integration commit. Fetch and compare branch heads; retain unreviewed work. Work only on your named branch, commit narrowly and open a draft PR to aurora-ai-integration. Never force-push or auto-merge.
+- One authoritative implementation per feature; no fake provider functionality, temporary production workarounds, redundant fallbacks or rule overrides.
+- Read docs/APPROVED-RULE-INVENTORY.txt and the existing disposition ledgers. Do not re-audit or redo already verified work without evidence. Retain authentication, tenant isolation, private mailbox security, audit attribution, opt-outs, duplicate prevention, exact sender selection and same-lead BCC.
+- Use isolated PostgreSQL with synthetic records and simulated providers. Never connect to production databases, real phones or actual SMTP/IMAP customer accounts during qualification. No secrets in commits, tests, logs or AI prompts.
+- Preserve legitimate tests. If an obsolete expectation conflicts with approved rules, cite the rule and add positive and negative coverage. Report provider acceptance separately from delivery and preserve unknown-outcome quarantine.
+- File ownership is enforced by a PR check. No overlapping modifications, including shared models, APIs, test fixtures, scheduling, reservations, migrations, manifests and CI. Request an exclusive handoff via issue or PR comment; the integration maintainer updates ownership first.
+- Every PR lists base SHA, task ID, files, rule references, test command/results, open blockers and rollback considerations. Do not edit shared PROGRESS.md or TEST-RESULTS.md on worker branches; maintainers update these after reviewed integration.
+- Require ownership check, backend qualification and relevant native-engine tests. Full regression has known historical failures; record exact current run IDs and failure IDs. Do not hide or waive failures silently. No claim of full qualification until all required suites pass or owner accepts a documented external blocker.
+- No integration until the other AI reviews the diff and the owner authorizes the integration. Independent review does not mean another AI edits the same file. No production merge or deployment.

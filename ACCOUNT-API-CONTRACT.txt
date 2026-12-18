@@ -1,0 +1,13 @@
+POST /api/v1/users (authenticated owner; 201)
+ JSON: {"username":"john.smith","display_name":"John Smith","email":"john@example.test","password":"<12-200 characters>"}
+ Response: id, username, email, active. Role is rep; never returns credentials.
+POST /api/v1/users/{user_id}/password (authenticated owner)
+ JSON: {"password":"<12-200 characters>"}
+ Response: id, ok. Resets the active representative's password, revokes sessions and personal-mail authorization/credentials. Only same-organization reps; multi-organization accounts require review.
+PATCH /api/v1/users/{user_id}/state (authenticated owner)
+ JSON: {"active":false} or {"active":true}. Only same-organization reps; multi-organization accounts require administrator review.
+GET /api/v1/auth/representatives (authenticated owner)
+ Returns id, name, username, email, active, password_set. Never returns password hashes or token digests.
+GET /api/v1/auth/account-settings (authenticated owner)
+ Backend-hosted owner management page.
+No invitation or public set-password endpoint; existing username/password login remains required.

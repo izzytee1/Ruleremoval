@@ -1,0 +1,100 @@
+Recovered from Aurora-CRM-CODEX-FINAL-COMPLETION-Handoff.zip / START-HERE-CODEX.txt (December 16 handoff). Historical target numbering and approved business rules; current GitHub branch/testing instructions supersede historical execution directions. Not a claim each rule has been verified.
+
+4. BCC — USER'S LATEST APPROVAL (OVERRIDES OLD RULE 68)
+For each lead in an email campaign, send one message to eligible selected addresses belonging to that same lead when rendered content and scheduled dispatch are compatible. Marked primary eligible address in To; other eligible same-lead addresses in BCC. If primary is ineligible/unselected, use first eligible address. Single address has no BCC. Never add addresses outside the approved audience. Never group different lead IDs, even matching company names. Deduplicate addresses within that message, not distinct intentional jobs. Respect individual unsubscribes and ensure no BCC header exposes addresses (BCC recipients can see To). Preserve recipient-level acceptance, refusal and unknown outcome handling, SMTP envelope-only BCC, campaign pacing, and normal independent manual email. Apply to standard and cascade paths. Keep latest changes to auto_send_cascade.py, email_campaign_engine.py, email_transport.py and relevant test fixtures. Do not remove BCC to meet a rule count. Treat this as an approved behavior within existing campaign/sending groups, not a 31st restriction. All 50 original targets must be reviewed; 68 is approved in part, not wholesale removal. Do not assert all 50 were deleted.
+
+5. EXACT 30 APPROVED RETAINED RULE GROUPS (original wording; BCC clarification above)
+1. Username/password login.
+2. Valid signed sessions and ordinary expiration (no separate inactivity logout).
+3. Logout that ends session access.
+4. Ben-only representative account administration.
+5. Unique accounts.
+6. Account deactivation that revokes access.
+7. Ben-only one-click representative work-account switching and return, no rep password; preserve real authenticated actor and account boundaries. Personal mailbox access by another person requires informed account-holder authorization. Do not implement covert access; work-account switching can proceed separately.
+8. One lead privacy policy: shared by default. Ben-only Make My Leads Private setting OFF by default. Reps never browse/export Ben's full lead sheet; can search individual shared leads and see shared leads during live campaigns. When ON, hide Ben's protected leads and related details from reps, without unnecessarily hiding other eligible rows. Ben can see all rep sheets. Audit existing setting migration to prevent unintended exposure; report any default/upgrade discrepancy.
+9. Automatically associate current live phone connections with authenticated rep. No permanent PC/phone registration, manual registration, or fixed device ownership. Allow multiple active authorized connections and current phones grouped by rep.
+10. Keep existing automatically generated local PhoneEngine token; no manual entry or duplicate token system.
+11. Live phone detection and disconnect cleanup.
+12. Correct selected phone routing.
+13. Truthful call/message result reporting; failure or unknown outcome must not block unrelated actions.
+14. Necessary WhatsApp connection authentication.
+15. Normal WhatsApp account linking.
+16. Work email sharing for exact @scottdaleinvestments.com domain.
+17. One personal-email policy: OFF by default for everyone including Ben; only Ben can enable individually. Account-holder authorization for personal access. Provider-backed personal content; no permanent CRM copies of personal messages, attachments, drafts, connection history or content in logs, backups, browser storage, analytics, AI or shared leads. Keep only necessary encrypted active credentials/configuration. Clear active credentials on disabling/disconnect; do not delete provider mail. Support temporary attachment handling and audit historical persistence safely. Preserve minimal privileged-action accountability without storing personal content. Do not conceal provider access or suppress security alerts.
+18. Secure email provider connections.
+19. SMS recipient opt-outs.
+20. Email unsubscribe.
+21. Individual campaign Start/Pause/Resume/Stop.
+22. User-selected campaign schedules and intervals.
+23. Same queued job cannot accidentally execute twice; independent intentional operations are allowed. Distinguish actual deliberate repeats from retries of one unknown operation.
+24. Fixed-phone and round-robin selection.
+25. Website/API request security.
+26. Safe ZIP extraction.
+27. Connection timeouts without blocking unrelated future attempts.
+28. Correct duplicate lead identity, no merging distinct businesses.
+29. Identical document detection, preserve legitimate separate documents.
+30. Incoming history matching, preserve all actual separate messages/calls.
+
+6. ORIGINAL 50 TARGETS — REVIEW ALL; 68 HAS THE APPROVED EXCEPTION
+Original rule numbers are preserved. These titles identify targets, not instructions to destroy necessary shared technical behavior. Remove the excluded independent restrictions; reuse the existing implementation supporting Section A. No new rule groups, no renamed restrictions, no hidden rules. Target 68 has the explicit approved exception below.
+
+04. Idle session timeout [Identity]
+05. Active organization and membership [Identity]
+06. Owner and representative role consistency [Identity]
+09. Invitation and password reset lifecycle [Identity]
+11. Legacy and Supabase authentication paths [Identity]
+12. 19 named member feature gates [Identity]
+13. Legacy permission matrix tables [Identity]
+14. Organization/member permission JSON [Identity]
+15. Organization row isolation [Privacy]
+20. Active rep assignment and lead ownership checks [Privacy]
+21. Permanent bridge key registration [Phone / WhatsApp]
+22. Manual bridge token registration UI [Phone / WhatsApp]
+23. Registered key cannot move between users without disconnect [Phone / WhatsApp]
+24. Manual remove/revoke bridge endpoint [Phone / WhatsApp]
+25. Replace existing WhatsApp registration [Phone / WhatsApp]
+26. House bridge organization and legacy exception [Phone / WhatsApp]
+29. Per-command registered key revalidation [Phone / WhatsApp]
+30. Per-event registered key revalidation [Phone / WhatsApp]
+31. Replaced socket frame rejection [Phone / WhatsApp]
+33. Inventory expiry and malformed device validation [Phone / WhatsApp]
+35. Connection ID tied to bridge owner [Phone / WhatsApp]
+41. Exact enabled sender lookup [Email]
+44. Private attachments blocked for current upload implementation [Email]
+46. Private mailbox excluded from campaigns [Email]
+47. Legacy mailbox grants and rep sending controls [Email]
+48. Required outgoing message idempotency key [Sending]
+49. Durable exact-operation reservation [Sending]
+50. Unresolved manual attempt blocks later messages [Sending]
+51. Private email process-memory resend protection [Sending]
+52. Frontend retained email send reference [Sending]
+53. Frontend overlapping send/save prevention [Sending]
+54. Reply and saved draft mailbox locked [Sending]
+55. Organization-wide dispatch lock [Sending]
+56. Organization-wide pause [Sending]
+59. Invalid email suppression [Sending]
+60. Campaign owner and sender authorization rechecks [Campaign]
+64. Automated uncertain outcome pause [Campaign]
+65. Campaign audience duplicate destination constraint [Campaign]
+66. Campaign retry scheduling and max retry rule [Campaign]
+68. Grouped company emails and BCC eligibility [Campaign] — USER CORRECTION: KEEP automatic same-lead To/BCC grouping; remove only obsolete extra eligibility restrictions unrelated to consent, audience, account security, scheduling or valid group membership. Do not remove grouping.
+69. Legacy campaign quotas/windows/cooldowns/blast approval [Campaign]
+70. API request rate limit [Technical]
+72. PostgreSQL outbound transaction requirement [Technical]
+73. Upload size limit [Technical]
+75. Scanner allowed file types [Technical]
+76. Scanner workflow state and review eligibility [Technical]
+77. Scanner actor checks [Technical]
+78. AI provider cooldown [Technical]
+79. IMAP fetch window and folder cap [Technical]
+81. Lead financial field protection [Technical]
+
+7. ORIGINAL TARGET PHASE MAP (one Codex worker now)
+Phase 1: 04,05,06,09,11,12,13,14,15.
+Phase 2: 20.
+Phase 3: 21,22,23,24,25,26,29,30,31,33,35.
+Phase 4: 41,44,46,47,54,79.
+Phase 5: 48,49,50,51,52,53,55,56,59.
+Phase 6: 60,64,65,66,68,69 (68 approved BCC exception).
+Phase 7: 70,72,73,75,76,77,78,81.
+Record each original target as removed, approved behavior/dependency retained with reason, or unfinished with exact evidence. Do not weaken security to meet a numeric target. Inspect remaining active code, settings, API, frontend, native engines, database and forward migrations. Recheck all 84 original families and additional discoveries. Historical discovery notes below are reference only; update based on the actual edited source.

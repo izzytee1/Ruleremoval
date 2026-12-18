@@ -1,0 +1,11 @@
+-- Real rep login was removed on 2026-08-12 (see remove_password_auth.sql /
+-- remove_login_sessions.sql) when the backend had no multi-tenant deployment
+-- and every request was treated as the sole owner operator. Now that reps run
+-- their own clients against a shared backend, that "no login" posture is a
+-- real hole: anyone who can reach the API becomes owner. This restores it.
+--
+-- Default '' rather than NOT NULL with no default: existing rows get a
+-- value that can never verify against any password (login checks it's
+-- non-empty first), so nobody is silently logged in and nobody's insert
+-- breaks. owner sets a real password for every account after this runs.
+ALTER TABLE public.users ADD COLUMN IF NOT EXISTS password_hash TEXT NOT NULL DEFAULT '';

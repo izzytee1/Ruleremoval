@@ -1,0 +1,12 @@
+status	path
+modified	backend/src/forge_backend/api/email_campaign_router.py
+modified	backend/src/forge_backend/services/auto_send_cascade.py
+modified	backend/src/forge_backend/services/email_campaign_engine.py
+modified	backend/tests/test_auto_send_cascade.py
+modified	backend/tests/test_email_campaigns.py
+modified	SOURCE-MANIFEST.sha256
+added	START-HERE-V6-ESSENTIAL.txt
+added	docs/ESSENTIAL-BACKEND-QUALIFICATION-V6.md
+added	docs/ESSENTIAL-BACKEND-FOCUSED-TESTS.txt
+added	docs/ESSENTIAL-BACKEND-SENDER-POOL-TEST.txt
+added	docs/CHANGED-FILES-V6-ESSENTIAL.tsv

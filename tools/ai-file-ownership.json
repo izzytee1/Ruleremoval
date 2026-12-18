@@ -1,0 +1,62 @@
+{
+  "chatgpt-repairs": {
+    "exact": [
+      "backend/src/forge_backend/api/account_settings.py",
+      "backend/src/forge_backend/api/aurora_selected_phone_cache.py",
+      "backend/src/forge_backend/api/auth_router.py",
+      "backend/src/forge_backend/api/live_router.py",
+      "backend/src/forge_backend/api/phone_router.py",
+      "backend/src/forge_backend/api/reps_router.py",
+      "backend/src/forge_backend/services/account_management.py",
+      "backend/src/forge_backend/services/aurora_phone_inventory.py",
+      "backend/src/forge_backend/services/bridge_pairing.py",
+      "backend/src/forge_backend/services/bridge_registry.py",
+      "backend/src/forge_backend/services/crm_sessions.py",
+      "backend/src/forge_backend/services/live_events.py",
+      "backend/src/forge_backend/services/phone_engine.py",
+      "backend/src/forge_backend/services/phone_history_identity.py",
+      "backend/src/forge_backend/services/phone_relay.py",
+      "backend/tests/test_aurora_phone_inventory.py",
+      "backend/tests/test_authentication.py",
+      "backend/tests/test_chat1_phone_routing.py",
+      "backend/tests/test_live_events.py",
+      "backend/tests/test_phone_bridge.py",
+      "backend/tests/test_phone_engine_repairs.py",
+      "backend/tests/test_phone_relay.py",
+      "backend/tests/test_sms_sent_evidence.py"
+    ],
+    "prefixes": [
+      "phone-engine/",
+      "backend/tests/test_chatgpt_"
+    ]
+  },
+  "grok-repairs": {
+    "exact": [
+      "backend/src/forge_backend/api/ai_draft_router.py",
+      "backend/src/forge_backend/api/email_campaign_router.py",
+      "backend/src/forge_backend/api/private_campaign_router.py",
+      "backend/src/forge_backend/services/auto_reply_drafts.py",
+      "backend/src/forge_backend/services/email_campaign_engine.py",
+      "backend/src/forge_backend/services/email_sent_evidence.py",
+      "backend/src/forge_backend/services/email_tracking.py",
+      "backend/src/forge_backend/services/email_transport.py",
+      "backend/src/forge_backend/services/mail_autoconnect.py",
+      "backend/src/forge_backend/services/mail_deliverability.py",
+      "backend/src/forge_backend/services/mail_fetch.py",
+      "backend/src/forge_backend/services/mail_sync.py",
+      "backend/src/forge_backend/services/private_campaigns.py",
+      "backend/src/forge_backend/services/private_mail.py",
+      "backend/src/forge_backend/services/private_schedule_store.py",
+      "backend/tests/test_aurora_email_setup.py",
+      "backend/tests/test_email_campaigns.py",
+      "backend/tests/test_invalid_email.py",
+      "backend/tests/test_mail_connect.py",
+      "backend/tests/test_mail_move_22.py",
+      "backend/tests/test_private_provider_mail.py",
+      "backend/tests/test_smtp_diagnostics.py"
+    ],
+    "prefixes": [
+      "backend/tests/test_grok_"
+    ]
+  }
+}

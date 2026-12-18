@@ -1,0 +1,10 @@
+path	change
+backend/src/forge_backend/services/phone_engine.py	Validate incoming answer/decline acknowledgment using existing exact-device validator
+backend/tests/test_backend_continuation.py	Four regression cases for missing, mismatched and unknown incoming acknowledgments
+backend/tests/test_live_events.py	Replace stale permission-only test user fixture with tenant context and matching handset response
+backend/src/forge_backend/services/bridge_registry.py	Release exact disconnected bridge before watchdog cleanup; shield cancellation
+backend/tests/test_phone_relay.py	Regression proving registry removal precedes watchdog cleanup
+docs/V6-PROGRESS-NOT-QUALIFIED.md	Current focused evidence and blockers
+docs/GITHUB-REGRESSION-50362027535.txt	Actual 74 failing test IDs from GitHub job log
+docs/CHANGED-FILES-V6-PROGRESS.tsv	This inventory
+SOURCE-MANIFEST.sha256	Updated checksums

@@ -1,0 +1,15 @@
+**/__pycache__/
+**/.pytest_cache/
+**/bin/
+**/obj/
+**/build/
+**/dist/
+**/*.egg-info/
+**/.coverage
+**/htmlcov/
+**/TestResults/
+**/.env
+**/data/
+*.pyc
+*.pyo
+node_modules/

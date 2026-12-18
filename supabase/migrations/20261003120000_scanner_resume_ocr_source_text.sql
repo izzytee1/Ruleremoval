@@ -1,0 +1,3 @@
+ALTER TABLE scan_documents
+  ADD COLUMN IF NOT EXISTS extracted_text TEXT NOT NULL DEFAULT '',
+  ADD COLUMN IF NOT EXISTS first_page_text TEXT NOT NULL DEFAULT '';
