@@ -84,11 +84,11 @@ jobs:
       - name: Focused SMTP and reservation tests
         if: always()
         working-directory: source/backend
-        run: python -m pytest -q tests/test_smtp_diagnostics.py tests/test_private_provider_mail.py tests/postgres/test_reservations.py --require-postgres --junitxml=focused.xml
+        run: python -m pytest -q tests/test_smtp_diagnostics.py tests/test_private_provider_mail.py tests/postgres/test_reservations.py tests/test_iphonelink19.py::test_audience_preview_paginates_beyond_old_cap tests/test_phone_bridge.py tests/test_chat2_independent_operations.py --require-postgres --junitxml=focused.xml
       - name: Full regression
         if: always()
         working-directory: source/backend
-        run: python -m pytest --require-postgres -q --junitxml=regression.xml
+        run: python -m pytest --require-postgres -q -n 4 --dist loadfile --junitxml=regression.xml
       - uses: actions/upload-artifact@v4
         if: always()
         with:
