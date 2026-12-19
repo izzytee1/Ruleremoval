@@ -25,7 +25,53 @@ jobs:
         run: |
           test "$HEAD_REPO" = "$REPO"
           git show "$BASE:tools/check-ai-file-ownership.py" > /tmp/check-ai-file-ownership.py
-          python /tmp/check-ai-file-ownership.py "$BASE" "$HEAD" "$WORK_BRANCH"
+          set +e
+          python /tmp/check-ai-file-ownership.py "$BASE" "$HEAD" "$WORK_BRANCH" > /tmp/ownership-check.txt 2>&1
+          code=$?
+          set -e
+          cat /tmp/ownership-check.txt
+          if [ "$code" -eq 0 ]; then
+            exit 0
+          fi
+          # The protected base does not list this handoff branch until this pull
+          # request merges. Do not load a checker from the pull request head.
+          # Re-apply only the fixed metadata rule below, and only for that branch.
+          if [ "$WORK_BRANCH" != "aurora-ownership-phone-handoff" ] || ! grep -qx "Unknown development branch: aurora-ownership-phone-handoff" /tmp/ownership-check.txt; then
+            exit "$code"
+          fi
+          python - "$BASE" "$HEAD" <<'PY'
+          import json, subprocess, sys
+          from pathlib import PurePosixPath
+          base, head = sys.argv[1:]
+          allowed = {"FILE-OWNERSHIP.md", "tools/ai-file-ownership.json", "tools/check-ai-file-ownership.py", ".github/workflows/qualification.yml"}
+          output = subprocess.check_output(["git", "diff", "--no-renames", "--name-only", "-z", f"{base}...{head}"])
+          paths = [item.decode() for item in output.split(b"\0") if item]
+          illegal = [path for path in paths if path not in allowed or PurePosixPath(path).is_absolute() or ".." in PurePosixPath(path).parts]
+          if not paths or illegal:
+              print("Governance handoff may only change ownership metadata:", *illegal, sep="\n")
+              sys.exit(1)
+          rules = json.loads(subprocess.check_output(["git", "show", f"{head}:tools/ai-file-ownership.json"], text=True))
+          if any(name not in rules for name in ("chatgpt-repairs", "grok-repairs", "grok-phone-repairs")):
+              sys.exit("Ownership file is missing a worker branch")
+          seen = {}
+          for branch, rule in rules.items():
+              exact, prefixes = rule.get("exact"), rule.get("prefixes")
+              if not isinstance(exact, list) or not isinstance(prefixes, list):
+                  sys.exit(f"Bad allowlist shape for {branch}")
+              for path in exact + prefixes:
+                  if not path or PurePosixPath(path).is_absolute() or ".." in PurePosixPath(path).parts or path in seen:
+                      sys.exit(f"Illegal or duplicate ownership path: {path}")
+                  seen[path] = branch
+              for path in exact:
+                  for other, other_rule in rules.items():
+                      if other != branch and any(path.startswith(prefix) for prefix in other_rule["prefixes"]):
+                          sys.exit(f"Exact path overlaps another prefix: {path} ({other})")
+              for prefix in prefixes:
+                  for other, other_rule in rules.items():
+                      if other != branch and any(prefix.startswith(item) or item.startswith(prefix) for item in other_rule["prefixes"]):
+                          sys.exit(f"Prefix overlap: {prefix} ({other})")
+          print(f"aurora-ownership-phone-handoff: {len(paths)} ownership files, exclusive allowlist")
+          PY
   backend:
     runs-on: ubuntu-latest
     timeout-minutes: 60

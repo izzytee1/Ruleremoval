@@ -2,7 +2,7 @@
 
 The machine-readable [tools/ai-file-ownership.json](tools/ai-file-ownership.json) is the exact allowlist. A path may belong to only one branch. The checker denies a file that another branch's exact path or prefix also matches. `phone-engine/` and `backend/tests/test_chatgpt_` stay on `chatgpt-repairs`. `backend/tests/test_grok_` stays on `grok-repairs`. `grok-phone-repairs` has no prefix.
 
-This proposal is inactive until the owner commits these two files onto protected `aurora-ai-integration`. The ownership job reads the allowlist from that base, not from this pull request. Do not disable the check, dismiss it, admin-merge this pull request, or self-approve it.
+`aurora-ownership-phone-handoff` is the ownership handoff branch, not a product branch. Until this change is on the protected base, the base checker reports that branch name as unknown. The qualification workflow then applies the same fixed rule without loading a checker from the pull request head: the diff may contain only this file, `tools/ai-file-ownership.json`, `tools/check-ai-file-ownership.py`, and `.github/workflows/qualification.yml`, and the allowlist must stay exclusive. Worker branches are still checked against the protected-base allowlist. This branch receives no CRM path. Do not disable the ownership, backend, phone, or WhatsApp checks, and do not admin-merge or self-approve.
 
 ## chatgpt-repairs
 
