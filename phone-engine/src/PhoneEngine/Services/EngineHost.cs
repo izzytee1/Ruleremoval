@@ -488,9 +488,9 @@ public sealed class EngineHost : IDisposable
         {
             if (!_hfpDialer.IsConnected) return new { ok = false, error = "No active HFP connection." };
             var connectedDeviceId = _hfpDialer.ConnectedDeviceId ?? string.Empty;
-            var requested = deviceId?.StartsWith("device:", StringComparison.OrdinalIgnoreCase) == true ? deviceId[7..] : deviceId;
+            var requested = deviceId;
             // A caller that names a device must not end a call another phone is carrying.
-            if (!string.IsNullOrWhiteSpace(requested) && !connectedDeviceId.Equals(requested, StringComparison.OrdinalIgnoreCase))
+            if (requested is not null && !connectedDeviceId.Equals(requested, StringComparison.Ordinal))
             {
                 return new { ok = false, error = "The requested phone does not hold the active HFP call.", deviceId = connectedDeviceId };
             }
@@ -528,8 +528,8 @@ public sealed class EngineHost : IDisposable
         {
             if (!_hfpDialer.IsConnected) return new { ok = false, error = "No active HFP connection." };
             var connectedDeviceId = _hfpDialer.ConnectedDeviceId ?? string.Empty;
-            var requested = deviceId?.StartsWith("device:", StringComparison.OrdinalIgnoreCase) == true ? deviceId[7..] : deviceId;
-            if (!string.IsNullOrWhiteSpace(requested) && !connectedDeviceId.Equals(requested, StringComparison.OrdinalIgnoreCase))
+            var requested = deviceId;
+            if (requested is not null && !connectedDeviceId.Equals(requested, StringComparison.Ordinal))
                 return new { ok = false, error = "The requested phone does not hold the incoming HFP call.", deviceId = connectedDeviceId };
             var response = await _hfpDialer.AnswerAsync(_cts.Token);
             var confirmed = IsHfpCommandConfirmed(response);
@@ -546,8 +546,8 @@ public sealed class EngineHost : IDisposable
         {
             if (!_hfpDialer.IsConnected) return new { ok = false, error = "No active HFP connection." };
             var connectedDeviceId = _hfpDialer.ConnectedDeviceId ?? string.Empty;
-            var requested = deviceId?.StartsWith("device:", StringComparison.OrdinalIgnoreCase) == true ? deviceId[7..] : deviceId;
-            if (!string.IsNullOrWhiteSpace(requested) && !connectedDeviceId.Equals(requested, StringComparison.OrdinalIgnoreCase))
+            var requested = deviceId;
+            if (requested is not null && !connectedDeviceId.Equals(requested, StringComparison.Ordinal))
                 return new { ok = false, error = "The requested phone does not hold the incoming HFP call.", deviceId = connectedDeviceId };
             var response = await _hfpDialer.DeclineAsync(_cts.Token);
             var confirmed = IsHangupConfirmed(response);
@@ -564,9 +564,9 @@ public sealed class EngineHost : IDisposable
         {
             if (!_hfpDialer.IsConnected) return new { ok = false, error = "No active HFP connection." };
             var connectedDeviceId = _hfpDialer.ConnectedDeviceId ?? string.Empty;
-            var requested = deviceId?.StartsWith("device:", StringComparison.OrdinalIgnoreCase) == true ? deviceId[7..] : deviceId;
+            var requested = deviceId;
             // Same guard as hangup: a caller naming a device must not toggle hold on a call another phone is carrying.
-            if (!string.IsNullOrWhiteSpace(requested) && !connectedDeviceId.Equals(requested, StringComparison.OrdinalIgnoreCase))
+            if (requested is not null && !connectedDeviceId.Equals(requested, StringComparison.Ordinal))
             {
                 return new { ok = false, error = "The requested phone does not hold the active HFP call.", deviceId = connectedDeviceId };
             }
@@ -590,8 +590,8 @@ public sealed class EngineHost : IDisposable
         {
             if (!_hfpDialer.IsConnected) return new { ok = false, error = "No active HFP connection." };
             var connectedDeviceId = _hfpDialer.ConnectedDeviceId ?? string.Empty;
-            var requested = deviceId?.StartsWith("device:", StringComparison.OrdinalIgnoreCase) == true ? deviceId[7..] : deviceId;
-            if (string.IsNullOrWhiteSpace(requested) || !connectedDeviceId.Equals(requested, StringComparison.OrdinalIgnoreCase))
+            var requested = deviceId;
+            if (string.IsNullOrWhiteSpace(requested) || !connectedDeviceId.Equals(requested, StringComparison.Ordinal))
                 return new { ok = false, error = "The requested phone does not hold the active HFP call." };
             var confirmed = IsHfpCommandConfirmed(await _hfpDialer.SendDtmfAsync(digit, _cts.Token));
             return new { ok = confirmed, status = confirmed ? "DTMF Accepted" : "DTMF Not Confirmed", deviceId = connectedDeviceId };
