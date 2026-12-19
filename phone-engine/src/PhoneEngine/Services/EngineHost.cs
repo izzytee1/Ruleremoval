@@ -24,7 +24,6 @@ public sealed class EngineHost : IDisposable
     private readonly Dictionary<string, int> _deviceSendCounts = new(StringComparer.OrdinalIgnoreCase);
     private int _roundRobinCursor;
     private string? _preferredDeviceId;
-    private bool _callHeld;
     private string? _dialAttemptId;
     private string? _dialAttemptDeviceId;
     private bool _disposed;
@@ -449,7 +448,6 @@ public sealed class EngineHost : IDisposable
                     status = HfpResponseLines(response).Any(IsHfpFailureLine) ? "Call Rejected" : "Dial Outcome Unknown" };
             }
             // The dial acknowledgment is not handset call history. PBAP supplies history.
-            _callHeld = false;
             _dialAttemptId = Guid.NewGuid().ToString("N");
             _dialAttemptDeviceId = device.Id;
             return new { ok = true, device = device.Name, deviceId = device.Id, phoneMasked = CoreProtocolUtil.MaskPhone(phone), status = "Dial Accepted", dialAttemptId = _dialAttemptId };
@@ -512,7 +510,6 @@ public sealed class EngineHost : IDisposable
             }
             var response = await _hfpDialer.HangUpAsync(_cts.Token);
             var confirmed = IsHangupConfirmed(response);
-            if (confirmed) _callHeld = false;
             return new { ok = confirmed, status = confirmed ? "Call Ended" : "Hangup Not Confirmed", deviceId = connectedDeviceId, dialAttemptId, rawResponse = response };
         }
         finally
@@ -533,7 +530,6 @@ public sealed class EngineHost : IDisposable
                 return new { ok = false, error = "The requested phone does not hold the incoming HFP call.", deviceId = connectedDeviceId };
             var response = await _hfpDialer.AnswerAsync(_cts.Token);
             var confirmed = IsHfpCommandConfirmed(response);
-            if (confirmed) _callHeld = false;
             return new { ok = confirmed, status = confirmed ? "Call Answered" : "Answer Not Confirmed", deviceId = connectedDeviceId, rawResponse = response };
         }
         finally { _hfpGate.Release(); }
@@ -551,7 +547,6 @@ public sealed class EngineHost : IDisposable
                 return new { ok = false, error = "The requested phone does not hold the incoming HFP call.", deviceId = connectedDeviceId };
             var response = await _hfpDialer.DeclineAsync(_cts.Token);
             var confirmed = IsHangupConfirmed(response);
-            if (confirmed) _callHeld = false;
             return new { ok = confirmed, status = confirmed ? "Call Declined" : "Decline Not Confirmed", deviceId = connectedDeviceId, rawResponse = response };
         }
         finally { _hfpGate.Release(); }
@@ -570,15 +565,39 @@ public sealed class EngineHost : IDisposable
             {
                 return new { ok = false, error = "The requested phone does not hold the active HFP call.", deviceId = connectedDeviceId };
             }
+            var before = await _hfpDialer.ObserveCallAsync(_cts.Token);
+            if (before.State is not ("active" or "held") || string.IsNullOrWhiteSpace(before.CallId))
+                return new { ok = false, error = "No single active or held handset call could be confirmed.", deviceId = connectedDeviceId };
             var response = await _hfpDialer.ToggleHoldAsync(_cts.Token);
-            var failed = !IsHfpCommandConfirmed(response);
-            if (!failed) _callHeld = !_callHeld;
-            return new { ok = !failed, held = _callHeld, status = failed ? "Hold Failed" : (_callHeld ? "On Hold" : "Resumed"), deviceId = connectedDeviceId, rawResponse = response };
+            if (!IsHfpCommandConfirmed(response))
+                return new { ok = false, outcomeUnknown = !HfpResponseLines(response).Any(IsHfpFailureLine),
+                    status = "Hold Not Confirmed", deviceId = connectedDeviceId };
+            var after = await _hfpDialer.ObserveCallAsync(_cts.Token);
+            var held = ConfirmHoldTransition(before, after);
+            if (held is null)
+                return new { ok = false, outcomeUnknown = true, status = "Hold State Unknown", deviceId = connectedDeviceId };
+            return new { ok = true, held = held.Value, status = held.Value ? "On Hold" : "Resumed", deviceId = connectedDeviceId };
         }
         finally
         {
             _hfpGate.Release();
         }
+    }
+
+    internal static bool? ConfirmHoldTransition(
+        (string State, string? Number, string? CallId, bool Outgoing) before,
+        (string State, string? Number, string? CallId, bool Outgoing) after)
+    {
+        if (string.IsNullOrWhiteSpace(before.CallId) || before.CallId != after.CallId ||
+            before.Outgoing != after.Outgoing ||
+            (before.Number is not null && (after.Number is null || CallPhoneKey(before.Number) != CallPhoneKey(after.Number))))
+            return null;
+        return (before.State, after.State) switch
+        {
+            ("active", "held") => true,
+            ("held", "active") => false,
+            _ => null
+        };
     }
 
     private async Task<object> DtmfAsync(string digit, string? deviceId)
