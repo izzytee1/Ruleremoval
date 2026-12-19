@@ -71,11 +71,25 @@ def test_openapi_declares_auth_and_selected_response_schemas():
                 continue
             operations += 1
             success = operation.get("responses", {}).get("200") or {}
-            content = (success.get("content") or {}).get("application/json") or {}
-            if success and not content.get("schema"):
+            content = success.get("content") or {}
+            json_schema = (content.get("application/json") or {}).get("schema")
+            other_schema = any((entry or {}).get("schema") for media, entry in content.items() if media != "application/json")
+            if success and not json_schema and not other_schema:
                 untyped += 1
     assert operations >= 200
-    assert untyped < 215
+    assert untyped == 0
+    for path, operations_for_path in schema["paths"].items():
+        for method, documented in operations_for_path.items():
+            if method not in {"get", "post", "put", "patch", "delete"}:
+                continue
+            responses = documented.get("responses", {})
+            assert responses, (method, path)
+            if path.startswith("/api/v1/") and path not in {
+                "/api/v1/auth/login", "/api/v1/auth/logout",
+                "/api/v1/auth/bridge/start", "/api/v1/auth/bridge/poll",
+                "/api/v1/email/tracking/{token}.gif",
+            }:
+                assert documented.get("security"), (method, path)
 
 
 def test_upload_budget_is_configurable_but_still_bounded():

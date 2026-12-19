@@ -7,6 +7,8 @@
       "backend/src/forge_backend/api/live_router.py",
       "backend/src/forge_backend/api/phone_router.py",
       "backend/src/forge_backend/api/reps_router.py",
+      "backend/src/forge_backend/api/key_pool_router.py",
+      "backend/src/forge_backend/api/cascade_router.py",
       "backend/src/forge_backend/api/router.py",
       "backend/src/forge_backend/api/wa_router.py",
       "backend/src/forge_backend/core/config.py",
@@ -53,6 +55,11 @@
       "backend/src/forge_backend/api/email_campaign_router.py",
       "backend/src/forge_backend/api/private_campaign_router.py",
       "backend/src/forge_backend/api/scanner_router.py",
+      "backend/src/forge_backend/api/ui_router.py",
+      "backend/src/forge_backend/api/voice_agent_router.py",
+      "backend/src/forge_backend/api/lead_scoring_router.py",
+      "backend/src/forge_backend/api/openapi_contracts.py",
+      "backend/src/forge_backend/docs_ui.py",
       "backend/src/forge_backend/main.py",
       "backend/src/forge_backend/models/scanner_entities.py",
       "backend/src/forge_backend/services/auto_reply_drafts.py",
@@ -107,6 +114,7 @@
     ],
     "prefixes": [
       "backend/scanner_engine/",
+      "backend/src/forge_backend/docs_assets/",
       "backend/tests/scanner_engine/",
       "backend/tests/test_grok_"
     ]

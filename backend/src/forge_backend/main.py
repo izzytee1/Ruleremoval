@@ -18,6 +18,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from forge_backend.api.auth_router import router as auth_router
 from forge_backend.api.dependencies import current_user, identity_user, owner_only
+from forge_backend.api.openapi_contracts import apply_openapi_contracts
 from forge_backend.docs_ui import SWAGGER_CSS
 from forge_backend.api.account_settings import router as account_settings_router
 from forge_backend.api.router import router
@@ -353,7 +354,13 @@ def _custom_openapi():
             if method not in {"get", "post", "put", "patch", "delete", "options", "head"}:
                 continue
             responses = operation.setdefault("responses", {})
-            if (path, method) in auth_paths:
+            if (path, method) in auth_paths or (
+                path.startswith("/api/v1/") and path not in {
+                    "/api/v1/auth/login", "/api/v1/auth/logout",
+                    "/api/v1/auth/bridge/start", "/api/v1/auth/bridge/poll",
+                    "/api/v1/email/tracking/{token}.gif",
+                }
+            ):
                 operation["security"] = [{"HTTPBearer": []}, {"SessionCookie": []}]
                 responses.setdefault("401", {
                     "description": "Sign in required or session expired",
@@ -363,6 +370,7 @@ def _custom_openapi():
                     "description": "Authenticated but not permitted for this organization or action",
                     "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorDetail"}}},
                 })
+    apply_openapi_contracts(schema)
     app.openapi_schema = schema
     return schema
 
