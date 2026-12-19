@@ -221,7 +221,7 @@ public sealed class EngineHost : IDisposable
         await _mapGate.WaitAsync(_cts.Token);
         try
         {
-            var device = await SelectDeviceAsync(deviceMode);
+            var device = await SelectDeviceAsync(deviceMode, updateSelection: false);
             if (device is null) return new { ok = false, error = "No connected mobile phone device available." };
             await EnsureMapSessionForDeviceAsync(device);
 
@@ -346,7 +346,7 @@ public sealed class EngineHost : IDisposable
         await _pbapGate.WaitAsync(_cts.Token);
         try
         {
-            var device = await SelectDeviceAsync(deviceMode);
+            var device = await SelectDeviceAsync(deviceMode, updateSelection: false);
             if (device is null) return new { ok = false, error = "No connected mobile phone device available." };
             var result = await _pbapData.SyncAsync(device, 250, includeContacts, includeCalls, _cts.Token);
             lock (_stateGate)
@@ -603,9 +603,11 @@ public sealed class EngineHost : IDisposable
         }
     }
 
-    private async Task<DeviceRecord?> SelectDeviceAsync(string? mode)
+    private async Task<DeviceRecord?> SelectDeviceAsync(string? mode, bool updateSelection = true)
     {
-        if (!_bluetooth.CurrentDevices.Any()) await RefreshDevicesCoreAsync();
+        // Cached Windows inventory may outlive a disconnected or newly paired
+        // handset. Refresh before opening a profile, not only on an empty cache.
+        await RefreshDevicesCoreAsync();
         var connected = _bluetooth.CurrentDevices
             .Where(IsLikelyMobilePhone)
             .Where(IsConnectedDevice)
@@ -614,32 +616,33 @@ public sealed class EngineHost : IDisposable
             .ToArray();
         if (connected.Length == 0) return null;
 
-        DeviceRecord chosen;
-        var requested = mode?.StartsWith("device:", StringComparison.OrdinalIgnoreCase) == true ? mode[7..] : mode;
-        var exact = !string.IsNullOrWhiteSpace(requested) && !string.Equals(requested, "selected", StringComparison.OrdinalIgnoreCase) && !string.Equals(requested, "roundrobin", StringComparison.OrdinalIgnoreCase) && !string.Equals(requested, "round-robin", StringComparison.OrdinalIgnoreCase)
-            ? connected.FirstOrDefault(d => d.Id.Equals(requested, StringComparison.OrdinalIgnoreCase))
-            : null;
-        // An explicit phone must never silently send through a different phone.
-        if (exact is null && !string.IsNullOrWhiteSpace(requested) &&
-            !string.Equals(requested, "selected", StringComparison.OrdinalIgnoreCase) &&
-            !string.Equals(requested, "roundrobin", StringComparison.OrdinalIgnoreCase) &&
-            !string.Equals(requested, "round-robin", StringComparison.OrdinalIgnoreCase) &&
-            !string.Equals(requested, "all", StringComparison.OrdinalIgnoreCase)) return null;
         lock (_stateGate)
         {
-            if (exact is not null) chosen = exact;
-            else if (string.Equals(mode, "roundrobin", StringComparison.OrdinalIgnoreCase) || string.Equals(mode, "round-robin", StringComparison.OrdinalIgnoreCase))
-            {
-                chosen = connected[_roundRobinCursor % connected.Length];
+            var chosen = ResolveConnectedDevice(connected, mode, _preferredDeviceId, _roundRobinCursor);
+            if (chosen is null || !updateSelection) return chosen;
+            if (IsRoundRobinMode(mode))
                 _roundRobinCursor = (_roundRobinCursor + 1) % connected.Length;
-            }
-            else
-            {
-                chosen = connected.FirstOrDefault(d => d.Id.Equals(_preferredDeviceId, StringComparison.OrdinalIgnoreCase)) ?? connected[0];
-            }
             _preferredDeviceId = chosen.Id;
+            return chosen;
         }
-        return chosen;
+    }
+
+    private static bool IsRoundRobinMode(string? mode)
+        => string.Equals(mode, "roundrobin", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(mode, "round-robin", StringComparison.OrdinalIgnoreCase);
+
+    internal static DeviceRecord? ResolveConnectedDevice(DeviceRecord[] connected, string? mode, string? preferredDeviceId, int roundRobinCursor)
+    {
+        if (connected.Length == 0) return null;
+        // A device: selector always names a literal handset, even if the
+        // suffix resembles a routing mode. Never fall back for a missing ID.
+        if (mode?.StartsWith("device:", StringComparison.OrdinalIgnoreCase) == true)
+            return connected.FirstOrDefault(d => d.Id.Equals(mode[7..], StringComparison.OrdinalIgnoreCase));
+        if (IsRoundRobinMode(mode))
+            return connected[roundRobinCursor % connected.Length];
+        if (string.IsNullOrWhiteSpace(mode) || string.Equals(mode, "selected", StringComparison.OrdinalIgnoreCase) || string.Equals(mode, "all", StringComparison.OrdinalIgnoreCase))
+            return connected.FirstOrDefault(d => d.Id.Equals(preferredDeviceId, StringComparison.OrdinalIgnoreCase)) ?? connected[0];
+        return connected.FirstOrDefault(d => d.Id.Equals(mode, StringComparison.OrdinalIgnoreCase));
     }
 
     private async Task EnsureMapSessionForDeviceAsync(DeviceRecord device)
