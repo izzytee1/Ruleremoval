@@ -809,9 +809,10 @@ def test_integration_readiness_reflects_configuration_and_devices(api):
 def test_productivity_aggregates_events_and_call_time_per_operator(api):
     """Retained Rule 13: productivity counts only confirmed SMS (SendLog + sms_confirmed_sent),
     not provisional sms_sent events."""
-    from forge_backend.models import SendLog
+    from forge_backend.models import Mailbox, SendLog
     api.db.seed(
-        ActivityEvent(id="e1", actor_user_id=REP, event_type="email_sent", summary="x"),
+        Mailbox(id="mb-1", owner_user_id=REP, email_address="rep@scottdaleinvestments.com", display_name="Rep"),
+        ActivityEvent(id="e1", actor_user_id=REP, event_type="email_sent", summary="x", metadata_json={"mailbox_id": "mb-1"}),
         ActivityEvent(id="e2-prov", actor_user_id=REP, event_type="sms_sent", summary="provisional"),
         SendLog(id="e2", user_id=REP, channel="sms", destination="+12125550100", is_blast=False),
         ActivityEvent(id="e2", actor_user_id=REP, event_type="sms_confirmed_sent", summary="confirmed"),

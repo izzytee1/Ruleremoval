@@ -60,10 +60,10 @@ def test_wa_request_goes_through_the_reps_own_bridge():
 
     async def scenario():
         socket = FakeSocket()
+        from unittest.mock import AsyncMock
         manager = wa_bridges.manager_for(REP)
         manager._socket = socket
-        manager.owner_user_id = REP
-        wa_bridges._by_user[("", REP, "conn-rep")] = manager
+        manager.connection_authorized = AsyncMock(return_value=True)
         task = asyncio.ensure_future(wa_engine.wa_request("POST", "/send", {"to": "+12125550100", "message": "hi"}, user_id=REP))
         for _ in range(100):
             if socket.sent:

@@ -170,7 +170,7 @@ def test_cascade_restart_stops_before_provider_on_unresolved_reservation(monkeyp
     provider = AsyncMock(side_effect=AssertionError('must not dispatch'))
     monkeypatch.setattr(auto_send_cascade, 'phone_request', provider)
     attempts = []
-    db = SimpleNamespace(add=attempts.append, commit=AsyncMock(), get=AsyncMock(return_value=None))
+    db = SimpleNamespace(add=attempts.append, commit=AsyncMock(), get=AsyncMock(return_value=SimpleNamespace(id='lead')))
     result = asyncio.run(auto_send_cascade.advance_cascade(db, run, moment=MOMENT))
     assert result['reason'] == 'send_outcome_uncertain' and run.outcome == 'send_uncertain' and run.state == 'done'
     assert attempts[0].status == 'uncertain' and attempts[0].channel == 'call'
