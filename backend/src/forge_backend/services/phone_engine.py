@@ -106,7 +106,13 @@ async def phone_request(
     if relay is None:
         raise PhoneRouteUnavailable(NOT_CONNECTED)
     try:
-        response = await relay.send_command(path, method, query, payload, timeout=settings.phone_engine_timeout_seconds)
+        # Native RelayClient uses Dictionary<string, string?> for URL query
+        # parameters. Keep JSON body values typed, but encode query scalars as
+        # strings just as the local HTTP bridge does.
+        wire_query = None if query is None else {
+            key: None if value is None else str(value) for key, value in query.items()
+        }
+        response = await relay.send_command(path, method, wire_query, payload, timeout=settings.phone_engine_timeout_seconds)
         response = validate_phone_response(method, path, response, device_id=device_id)
         if shared_device:
             # Only the authenticated registry supplies the routing identity.
