@@ -120,8 +120,11 @@ def test_hangup_is_device_aware_end_to_end():
 def test_the_backend_names_the_device_when_ending_a_call():
     router = (ROOT / "backend/src/forge_backend/api/router.py").read_text(encoding="utf-8")
     assert 'payload = {"deviceId": call.device_id}' in router
-    assert 'dialAttemptId=call.native_dial_attempt_id' in router
+    assert 'payload["dialAttemptId"] = native_dial_attempt_id' in router
+    assert 'payload["observedCallId"] = native_call_id' in router
     assert '"/hangup", payload' in router
+    assert '"/hold", _native_call_control_payload(call)' in router
+    assert '_native_call_control_payload(call, {"digit": data.digit})' in router
 
 
 # --------------------------------------------------------------------------

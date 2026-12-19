@@ -53,5 +53,9 @@ public class CallObservationTests
         Assert.True(EngineHost.MatchesObservedCall(active, "(202) 555-0101", "4"));
         Assert.False(EngineHost.MatchesObservedCall(active, "+12025550101", "5"));
         Assert.False(EngineHost.MatchesObservedCall(active, "+12025550999", "4"));
+        Assert.True(EngineHost.MatchesObservedCall(active, null, null));
+        var held = HfpDialerClient.ParseCallObservation("+CLCC: 4,1,1,0,0,\"+12025550101\",145\r\nOK");
+        Assert.True(EngineHost.MatchesObservedCall(held, "+12025550101", "4"));
+        Assert.False(EngineHost.MatchesObservedCall(held, "+12025550101", "5"));
     }
 }

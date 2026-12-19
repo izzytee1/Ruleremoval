@@ -35,7 +35,7 @@ public sealed class BridgeServer : IDisposable
     public Func<int, string?, Task<object>>? RefreshInboxAsync { get => _router.RefreshInboxAsync; set => _router.RefreshInboxAsync = value; }
     public Func<Task<object>>? ContactsAsync { get => _router.ContactsAsync; set => _router.ContactsAsync = value; }
     public Func<string?, Task<object>>? RefreshContactsAsync { get => _router.RefreshContactsAsync; set => _router.RefreshContactsAsync = value; }
-    public Func<Task<object>>? CallsAsync { get => _router.CallsAsync; set => _router.CallsAsync = value; }
+    public Func<string?, Task<object>>? CallsAsync { get => _router.CallsAsync; set => _router.CallsAsync = value; }
     public Func<string?, Task<object>>? RefreshCallsAsync { get => _router.RefreshCallsAsync; set => _router.RefreshCallsAsync = value; }
     public Func<string, string, string?, Task<object>>? SendSmsAsync { get => _router.SendSmsAsync; set => _router.SendSmsAsync = value; }
     public Func<string?, Task<object>>? HandsetCallStateAsync { get => _router.HandsetCallStateAsync; set => _router.HandsetCallStateAsync = value; }
@@ -43,8 +43,8 @@ public sealed class BridgeServer : IDisposable
     public Func<string?, string?, string?, Task<object>>? AnswerAsync { get => _router.AnswerAsync; set => _router.AnswerAsync = value; }
     public Func<string?, string?, string?, Task<object>>? DeclineAsync { get => _router.DeclineAsync; set => _router.DeclineAsync = value; }
     public Func<string?, string?, string?, string?, Task<object>>? HangupAsync { get => _router.HangupAsync; set => _router.HangupAsync = value; }
-    public Func<string?, Task<object>>? HoldAsync { get => _router.HoldAsync; set => _router.HoldAsync = value; }
-    public Func<string, string?, Task<object>>? DtmfAsync { get => _router.DtmfAsync; set => _router.DtmfAsync = value; }
+    public Func<string?, string?, string?, Task<object>>? HoldAsync { get => _router.HoldAsync; set => _router.HoldAsync = value; }
+    public Func<string, string?, string?, string?, Task<object>>? DtmfAsync { get => _router.DtmfAsync; set => _router.DtmfAsync = value; }
 
     /// <param name="tokenFolder">Overrides the default local-profile folder. Used by tests.</param>
     public BridgeServer(DiagnosticLogger log, string url = "http://127.0.0.1:8765/", string? tokenFolder = null)

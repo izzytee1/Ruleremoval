@@ -20,7 +20,7 @@ public sealed class BridgeCommandRouter
     public Func<int, string?, Task<object>>? RefreshInboxAsync { get; set; }
     public Func<Task<object>>? ContactsAsync { get; set; }
     public Func<string?, Task<object>>? RefreshContactsAsync { get; set; }
-    public Func<Task<object>>? CallsAsync { get; set; }
+    public Func<string?, Task<object>>? CallsAsync { get; set; }
     public Func<string?, Task<object>>? RefreshCallsAsync { get; set; }
     public Func<string, string, string?, Task<object>>? SendSmsAsync { get; set; }
     public Func<string, string?, Task<object>>? CallAsync { get; set; }
@@ -28,8 +28,8 @@ public sealed class BridgeCommandRouter
     public Func<string?, string?, string?, Task<object>>? DeclineAsync { get; set; }
     public Func<string?, Task<object>>? HandsetCallStateAsync { get; set; }
     public Func<string?, string?, string?, string?, Task<object>>? HangupAsync { get; set; }
-    public Func<string?, Task<object>>? HoldAsync { get; set; }
-    public Func<string, string?, Task<object>>? DtmfAsync { get; set; }
+    public Func<string?, string?, string?, Task<object>>? HoldAsync { get; set; }
+    public Func<string, string?, string?, string?, Task<object>>? DtmfAsync { get; set; }
 
     public BridgeCommandRouter(DiagnosticLogger? log = null)
     {
@@ -67,7 +67,7 @@ public sealed class BridgeCommandRouter
                 "diagnostics" => Ok(new { ok = true, entries = (_log?.Entries ?? Array.Empty<PhoneEngine.Models.DiagnosticLogEntry>()).TakeLast(Math.Clamp(ParseInt(query.GetValueOrDefault("limit"), 200), 1, 500)) }),
                 "contacts" => Ok(ContactsAsync is null ? Missing("Contacts") : await ContactsAsync()),
                 "refresh-contacts" => Ok(RefreshContactsAsync is null ? Missing("Refresh contacts") : await RefreshContactsAsync(query.GetValueOrDefault("device"))),
-                "calls" => Ok(CallsAsync is null ? Missing("Calls") : await CallsAsync()),
+                "calls" => Ok(CallsAsync is null ? Missing("Calls") : await CallsAsync(query.GetValueOrDefault("device"))),
                 "refresh-calls" => Ok(RefreshCallsAsync is null ? Missing("Refresh calls") : await RefreshCallsAsync(query.GetValueOrDefault("device"))),
                 "handset-call-state" => Ok(HandsetCallStateAsync is null ? Missing("Handset call state") : await HandsetCallStateAsync(query.GetValueOrDefault("deviceId"))),
                 "send-sms" => await RouteMutationAsync(method, readBodyAsync, async payload => SendSmsAsync is null ? Missing("SMS") : await SendSmsAsync(
@@ -87,9 +87,12 @@ public sealed class BridgeCommandRouter
                     GetControlDeviceId(payload), Get(payload, "dialAttemptId"),
                     Get(payload, "expectedNumber"), Get(payload, "observedCallId"))),
                 "hold" => await RouteMutationAsync(method, readBodyAsync, async payload => HoldAsync is null ? Missing("Hold") : await HoldAsync(
-                    GetControlDeviceId(payload))),
+                    GetControlDeviceId(payload), Get(payload, "expectedNumber") ?? Get(payload, "phone") ?? Get(payload, "number"),
+                    Get(payload, "observedCallId") ?? Get(payload, "callId"))),
                 "dtmf" => await RouteMutationAsync(method, readBodyAsync, async payload => DtmfAsync is null ? Missing("DTMF") : await DtmfAsync(
-                    Get(payload, "digit") ?? string.Empty, GetControlDeviceId(payload))),
+                    Get(payload, "digit") ?? string.Empty, GetControlDeviceId(payload),
+                    Get(payload, "expectedNumber") ?? Get(payload, "phone") ?? Get(payload, "number"),
+                    Get(payload, "observedCallId") ?? Get(payload, "callId"))),
                 _ => Ok(new { ok = false, error = "Unknown endpoint.", endpoints = Endpoints() })
             };
         }
