@@ -10,10 +10,11 @@ from anyio import CancelScope
 from fastapi import HTTPException, WebSocket
 
 from forge_backend.core.tenant_context import current_organization_id, set_current_organization
-from forge_backend.services.phone_relay import PhoneRelayError, PhoneRelayManager
+from forge_backend.services.phone_relay import PhoneRelayError, PhoneRelayManager, close_relay_socket
 from forge_backend.services.wa_relay import WaRelayManager
 
 log = logging.getLogger(__name__)
+BRIDGE_AUTH_TIMEOUT_SECONDS = 10.0
 
 
 def _organization_id(value: str | None = None) -> str:
@@ -51,10 +52,7 @@ class _AuthenticatedRelay:
             if socket is not None:
                 await self.release(socket)
                 registry(self.kind).discard_disconnected(self)
-                try:
-                    await socket.close(code=4401)
-                except Exception:
-                    pass
+                await close_relay_socket(socket, code=4401)
             raise PhoneRelayError("Phone session expired or was revoked")
         return await super().send_command(*args, **kwargs)
 
@@ -77,10 +75,7 @@ class _AuthenticatedRelay:
                 if self._socket is websocket:
                     await self.release(websocket)
                     registry(self.kind).discard_disconnected(self)
-                    try:
-                        await websocket.close(code=1011)
-                    except Exception:
-                        pass
+                    await close_relay_socket(websocket, code=1011)
                 return
 
 
@@ -183,11 +178,14 @@ async def authenticated_bridge_user(authorization: str, organization_id: str | N
     authorization, connection_id = relay_credential(authorization, kind, organization_id)
     context = current_organization_id.set(current_organization_id.get())
     try:
-        async with get_session_factory()() as db:
-            user = await current_user(authorization=authorization, db=db,
-                                      session_cookie=None, organization_id=organization_id, passive="1")
-            user._forge_bridge_connection = connection_id
-            return user
+        # Bound both pool acquisition and authorization queries. A temporary
+        # database stall must fail closed without permanently revoking a login.
+        async with asyncio.timeout(BRIDGE_AUTH_TIMEOUT_SECONDS):
+            async with get_session_factory()() as db:
+                user = await current_user(authorization=authorization, db=db,
+                                          session_cookie=None, organization_id=organization_id, passive="1")
+                user._forge_bridge_connection = connection_id
+                return user
     finally:
         current_organization_id.reset(context)
 
@@ -198,18 +196,18 @@ async def serve_relay(websocket: WebSocket, kind: str) -> None:
 
     authorization = websocket.headers.get("authorization", "")
     if kind not in {"phone", "wa"} or not authorization.startswith("Bearer "):
-        await websocket.close(code=4401)
+        await close_relay_socket(websocket, code=4401)
         return
     try:
         user = await authenticated_bridge_user(authorization, websocket.headers.get("x-organization-id"), kind)
         organization_id, user_id = user._forge_organization_id, user.id
         session_id = user._forge_bridge_connection
     except HTTPException as exc:
-        await websocket.close(code=4401 if exc.status_code in (401, 403, 404, 409) else 1011)
+        await close_relay_socket(websocket, code=4401 if exc.status_code in (401, 403, 404, 409) else 1011)
         return
     except Exception:
         # A database or network error is not evidence of revoked credentials.
-        await websocket.close(code=1011)
+        await close_relay_socket(websocket, code=1011)
         return
     relays = registry(kind)
     manager = relays.manager_for(user_id, organization_id, connection_key=session_id)

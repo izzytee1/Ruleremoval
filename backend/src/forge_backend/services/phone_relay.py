@@ -13,6 +13,20 @@ from fastapi import WebSocket
 log = logging.getLogger(__name__)
 
 
+SOCKET_CLOSE_TIMEOUT_SECONDS = 2.0
+
+
+async def close_relay_socket(socket: WebSocket, *, code: int) -> None:
+    """A stale transport must not hold connection recovery or command failure open."""
+    try:
+        async with asyncio.timeout(SOCKET_CLOSE_TIMEOUT_SECONDS):
+            await socket.close(code=code)
+    except Exception:
+        # The registry has already detached the obsolete socket. Its eventual
+        # disconnect cannot remove a replacement connection.
+        pass
+
+
 class PhoneRelayError(RuntimeError):
     pass
 
@@ -55,10 +69,7 @@ class PhoneRelayManager:
             # A single personal bridge is expected; a reconnect (the engine
             # restarted, or a network blip) replaces the stale connection
             # rather than queuing behind it forever.
-            try:
-                await previous.close(code=4409)
-            except Exception:
-                pass
+            await close_relay_socket(previous, code=4409)
         peer = getattr(websocket, "client", None)
         peer_name = f"{peer.host}:{peer.port}" if peer else "unknown"
         if previous is not None and previous is not websocket:

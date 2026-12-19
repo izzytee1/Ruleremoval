@@ -28,13 +28,15 @@ def require_phone_acknowledgment(result: dict[str, Any], operation: str) -> dict
 
 def validate_phone_response(method: str, path: str, result: dict[str, Any], *, device_id: str | None = None) -> dict[str, Any]:
     operation = path.split("?", 1)[0].strip("/")
-    if method.upper() == "POST" and operation in {"call", "send-sms", "answer", "decline"}:
+    if method.upper() == "POST" and operation in {"call", "send-sms", "answer", "decline", "hangup", "hold", "dtmf"}:
         if result.get("outcomeUnknown") is True:
             raise PhoneEngineError("Phone operation outcome unknown; do not automatically retry")
         # Explicit rejections are handled by existing callers. Missing or
         # contradictory success acknowledgments must never become successes.
         if result.get("ok") is not False:
             require_phone_acknowledgment(result, operation)
+            if operation == "hold" and type(result.get("held")) is not bool:
+                raise PhoneEngineError("Phone did not confirm whether the call is held")
             if device_id and result.get("deviceId") != device_id:
                 raise PhoneEngineError("Phone operation outcome unknown; the requested handset did not acknowledge")
     return result
@@ -62,7 +64,7 @@ async def phone_request(
     shared_device: bool = False,
 ) -> dict[str, Any]:
     """Route only through a current authenticated relay in the request tenant."""
-    from forge_backend.services.bridge_registry import phone_bridges
+    from forge_backend.services.bridge_registry import BridgeAuthorizationUnavailable, phone_bridges
     from forge_backend.services.phone_relay import PhoneRelayError
 
     if not user_id:
@@ -111,5 +113,9 @@ async def phone_request(
             response = {**response, "_bridge_user_id": relay.owner_user_id,
                         "_bridge_connection_id": relay.connection_id}
         return response
+    except BridgeAuthorizationUnavailable as exc:
+        # The bridge failed closed before writing any command. No operation
+        # was submitted, so callers must not quarantine it as an unknown send.
+        raise PhoneRouteUnavailable(str(exc)) from exc
     except PhoneRelayError as exc:
         raise PhoneEngineError(str(exc)) from exc

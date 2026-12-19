@@ -301,3 +301,96 @@ def test_shared_pbap_refresh_does_not_reveal_hidden_record_count(monkeypatch, ki
                                                {"device": "device:handset"}))
     assert result == {"ok": True, "deviceId": "handset"}
     assert request.await_args.kwargs == {"user_id": "rep-b", "shared_device": True}
+
+
+def test_reconnect_is_not_blocked_by_a_stalled_old_socket_close(monkeypatch):
+    from forge_backend.services import phone_relay
+    monkeypatch.setattr(phone_relay, "SOCKET_CLOSE_TIMEOUT_SECONDS", .02, raising=False)
+    async def scenario():
+        manager = PhoneRelayManager()
+        async def stuck_close(**_):
+            await asyncio.Future()
+        old = SimpleNamespace(close=AsyncMock(side_effect=stuck_close))
+        manager._socket = old
+        fresh = SimpleNamespace(accept=AsyncMock())
+        await asyncio.wait_for(manager.accept(fresh), timeout=.5)
+        assert manager.connected and manager._socket is fresh
+        old.close.assert_awaited_once_with(code=4409)
+        # Late cleanup of the old connection must not disconnect the new one.
+        await manager.release(old)
+        assert manager._socket is fresh
+    asyncio.run(scenario())
+
+
+def test_stalled_database_authorization_recovers_without_revoking_session(monkeypatch):
+    from forge_backend.api import dependencies
+    from forge_backend.core import database as core_db
+    from forge_backend.services import bridge_pairing
+    from contextlib import asynccontextmanager
+    monkeypatch.setattr(bridge_registry, "BRIDGE_AUTH_TIMEOUT_SECONDS", .02, raising=False)
+    @asynccontextmanager
+    async def session():
+        yield object()
+    monkeypatch.setattr(core_db, "get_session_factory", lambda: session)
+    monkeypatch.setattr(bridge_pairing, "relay_credential", lambda *a: ("synthetic", "pc"))
+    async def stalled(**_):
+        await asyncio.Future()
+    monkeypatch.setattr(dependencies, "current_user", stalled)
+    async def scenario():
+        manager = bridge_registry.BridgeRegistry("phone").manager_for("rep", "org")
+        manager.authorization = "synthetic"
+        async def reply(raw):
+            frame = json.loads(raw)
+            await manager.dispatch_incoming(json.dumps({"id": frame["id"], "status": 200, "body": {"ok": True}}))
+        socket = SimpleNamespace(send_text=AsyncMock(side_effect=reply), close=AsyncMock())
+        manager._socket = socket
+        with pytest.raises(PhoneRelayError, match="temporarily unavailable"):
+            await asyncio.wait_for(manager.send_command("/call", "POST"), timeout=.5)
+        assert manager.connected
+        socket.close.assert_not_awaited()
+        socket.send_text.assert_not_awaited()
+        monkeypatch.setattr(dependencies, "current_user", AsyncMock(return_value=SimpleNamespace(id="rep")))
+        assert await manager.send_command("/health", "GET") == {"ok": True}
+    asyncio.run(scenario())
+
+
+@pytest.mark.parametrize("path,extra", [
+    ("/hold", {"held": True}), ("/hangup", {}), ("/dtmf", {}),
+])
+def test_call_controls_require_exact_handset_and_truthful_ack(path, extra):
+    from forge_backend.services.phone_engine import PhoneEngineError, validate_phone_response
+    confirmed = {"ok": True, "deviceId": "handset", **extra}
+    assert validate_phone_response("POST", path, confirmed, device_id="handset") == confirmed
+    for invalid in ({**confirmed, "outcomeUnknown": True}, {**confirmed, "error": "bridge error"},
+                    {**confirmed, "deviceId": "wrong"}, {**confirmed, "ok": "true"}):
+        with pytest.raises(PhoneEngineError):
+            validate_phone_response("POST", path, invalid, device_id="handset")
+    assert validate_phone_response("POST", path, {"ok": False, "error": "refused"}, device_id="handset")["ok"] is False
+
+
+@pytest.mark.parametrize("held", [None, "false", 1])
+def test_hold_requires_confirmed_boolean_state(held):
+    from forge_backend.services.phone_engine import PhoneEngineError, validate_phone_response
+    with pytest.raises(PhoneEngineError, match="held"):
+        validate_phone_response("POST", "/hold", {"ok": True, "deviceId": "handset", "held": held}, device_id="handset")
+
+
+def test_pre_dispatch_authorization_outage_is_not_an_unknown_send(monkeypatch):
+    from forge_backend.services.phone_engine import PhoneRouteUnavailable, PhoneEngineError, phone_request
+    registry = bridge_registry.BridgeRegistry("phone")
+    monkeypatch.setattr(bridge_registry, "phone_bridges", registry)
+    relay = registry.manager_for("rep", "org")
+    relay._socket = object()
+    async def scenario():
+        token = current_organization_id.set("org")
+        try:
+            monkeypatch.setattr(relay, "send_command", AsyncMock(side_effect=bridge_registry.BridgeAuthorizationUnavailable("DB unavailable")))
+            with pytest.raises(PhoneRouteUnavailable):
+                await phone_request("POST", "/send-sms", {"phone": "+12125550102"}, user_id="rep")
+            monkeypatch.setattr(relay, "send_command", AsyncMock(side_effect=PhoneRelayError("reply lost")))
+            with pytest.raises(PhoneEngineError) as error:
+                await phone_request("POST", "/send-sms", {"phone": "+12125550102"}, user_id="rep")
+            assert not isinstance(error.value, PhoneRouteUnavailable)
+        finally:
+            current_organization_id.reset(token)
+    asyncio.run(scenario())
