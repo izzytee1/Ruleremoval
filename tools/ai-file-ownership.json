@@ -11,6 +11,7 @@
       "backend/src/forge_backend/api/wa_router.py",
       "backend/src/forge_backend/core/config.py",
       "backend/src/forge_backend/services/account_management.py",
+      "backend/src/forge_backend/services/aurora_lead_history.py",
       "backend/src/forge_backend/services/aurora_phone_inventory.py",
       "backend/src/forge_backend/services/bridge_pairing.py",
       "backend/src/forge_backend/services/bridge_registry.py",

@@ -134,13 +134,21 @@ async def cached_selected_lead_history(
                            if row["id"] == selected_phone_id), None)
             if device is None:
                 return []
-            query = {"limit": _UI_LIMIT} if kind == "messages" else None
+            # Name the selected handset on the bridge read. An unqualified
+            # listing returns the whole-PC cache, so a busy second phone can
+            # crowd the selected handset out of the UI limit.
+            query = {"device": "device:" + selected_phone_id}
+            if kind == "messages":
+                query["limit"] = _UI_LIMIT
             listing = await phone_request("GET", _CHANNELS[kind], query=query, user_id=user.id,
                 connection_id=device.get("bridge_connection_id"))
     except (PhoneEngineError, TimeoutError, UnicodeError):
         return []
     rows = listing.get(kind)
     if listing.get("ok") is not True or not isinstance(rows, list):
+        return []
+    listed_device = listing.get("deviceId")
+    if listed_device not in (None, selected_phone_id):
         return []
     return _map_cached(kind, lead.external_id, selected_phone_id, numbers, rows, stored)
 
