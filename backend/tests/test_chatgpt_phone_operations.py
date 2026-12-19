@@ -278,8 +278,7 @@ def test_exact_shared_refresh_filters_other_handset_and_hidden_leads(monkeypatch
                 assert result == {"ok": True, "deviceId": "handset", "messages": [response["messages"][1]]}
                 result = await _history("POST", "/refresh-inbox", "messages", owner, db, query)
                 assert result == {"ok": True, "deviceId": "handset", "count": 2, "messages": response["messages"][:2]}
-                assert request.await_args.args[2] == {"device": "device:handset", "limit": "250"}
-                assert query["limit"] == 250  # Caller input remains unchanged.
+                assert request.await_args.args[2] == query
                 request.return_value = {**response, "deviceId": "wrong"}
                 with pytest.raises(HTTPException) as error:
                     await _history("POST", "/refresh-inbox", "messages", rep, db, query)

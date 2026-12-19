@@ -140,7 +140,14 @@ class PhoneRelayManager:
         request_id = uuid.uuid4().hex
         future: asyncio.Future = asyncio.get_running_loop().create_future()
         self._pending[request_id] = future
-        envelope = {"id": request_id, "path": path, "method": method, "query": query or {}, "body": body or {}}
+        # Native RelayClient reads URL query parameters as strings or null.
+        # Normalize at the wire boundary, not the internal structured API;
+        # the WhatsApp relay also forwards these as URLSearchParams.
+        wire_query = {
+            key: None if value is None else str(value).lower() if isinstance(value, bool) else str(value)
+            for key, value in (query or {}).items()
+        }
+        envelope = {"id": request_id, "path": path, "method": method, "query": wire_query, "body": body or {}}
         try:
             # The timeout covers transmission as well as the reply. A stalled
             # WebSocket write must not hold a campaign or health check forever.
