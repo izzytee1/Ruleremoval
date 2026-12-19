@@ -7,6 +7,7 @@ from forge_backend.main import app
 from forge_backend.services.phone_history_identity import call_control_phone_key
 from forge_backend.api.live_router import _phone_key
 from forge_backend.api.router import _native_call_phone_key
+from test_routes_against_database import api, owner  # noqa: F401
 
 
 def test_health_and_docs_are_not_denied_by_api_quota():
@@ -117,3 +118,40 @@ def test_call_control_phone_key_is_shared_and_stable():
     for sample in samples:
         assert _phone_key(sample) == _native_call_phone_key(sample) == call_control_phone_key(sample)
     assert call_control_phone_key("+1 (415) 555-0100") == "4155550100"
+
+
+def test_documented_response_wrappers_match_live_handlers(api):
+    """Exercise real API handlers and a disposable database, not schema-only checks."""
+    from forge_backend.models import CallSession, LeadDocument, LeadSheet
+    from test_chatgpt_openapi_success_contracts import _matches
+    from test_master22_lead_management import new_lead, profile
+
+    lead = new_lead(api)
+    api.db.seed(
+        LeadSheet(id="contract-sheet", name="Contract Sheet", created_by_user_id=owner),
+        CallSession(id="contract-call", user_id=owner, device_id="dev-1",
+                    remote_number="2125550123", state="ended"),
+        LeadDocument(id="contract-document", lead_id=lead["id"], uploaded_by_user_id=owner,
+                     object_key="synthetic/contract.pdf", original_name="contract.pdf",
+                     display_name="Contract PDF", sha256="a" * 64),
+    )
+    paths = app.openapi()["paths"]
+    lead_path = f"/api/v1/leads/{lead['external_id']}"
+
+    def check(method, template, actual=None, **kwargs):
+        response = api.client.request(method, actual or template, **kwargs)
+        assert response.status_code == 200, (template, response.text)
+        schema = paths[template][method]["responses"]["200"]["content"]["application/json"]["schema"]
+        _matches(schema, response.json())
+        return response.json()
+
+    assert check("get", "/api/v1/lead-sheets")["sheets"]
+    assert check("get", "/api/v1/communications/calls/sessions")["rows"]
+    assert check("post", "/api/v1/communications/calls/{call_id}/end",
+                 "/api/v1/communications/calls/contract-call/end")["call_id"] == "contract-call"
+    assert check("put", "/api/v1/leads/{external_id}/profile", lead_path + "/profile",
+                 json=profile(lead))["lead"]["company"] == "Updated Merchant"
+    assert check("get", "/api/v1/leads/{external_id}/documents", lead_path + "/documents")["documents"]
+    assert check("delete", "/api/v1/documents/{document_id}",
+                 "/api/v1/documents/contract-document") == {"deleted": True}
+    assert check("get", "/api/v1/leads/{external_id}/documents", lead_path + "/documents")["documents"] == []

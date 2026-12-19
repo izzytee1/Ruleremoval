@@ -344,3 +344,90 @@ def test_scheduled_view_counts_truthful_group_outcomes():
     })
     assert view["accepted"] == 1 and view["uncertain"] == 1 and view["failed"] == 1
     assert view["groups"] == 3
+
+
+def test_private_campaign_cycle_filters_members_and_isolates_mailbox_failures(monkeypatch):
+    """Only active consenting members' eligible private mailboxes are dispatched."""
+    from sqlalchemy.ext.asyncio import async_sessionmaker
+
+    visits = []
+    with temporary_database() as database:
+        _seed(database)
+
+        def member(user_id, active=True):
+            return User(id=user_id, username=user_id, email=f"{user_id}@example.test",
+                        display_name=user_id, role="rep", active=active, password_hash="synthetic")
+
+        for user_id in ("rep-second", "rep-no-consent", "rep-inactive", "rep-revoked"):
+            database.seed_identity(member(user_id, active=user_id != "rep-inactive"))
+
+        async def configure(session):
+            for user_id in ("rep-second", "rep-inactive", "rep-revoked"):
+                membership = await session.get(OrganizationMembership, (TEST_ORGANIZATION, user_id))
+                membership.personal_email_allowed = True
+                if user_id == "rep-revoked":
+                    membership.active = False
+            await session.commit()
+
+        database.run(configure)
+
+        def mailbox(mailbox_id, owner, **changes):
+            row = _mailbox()
+            row.id = mailbox_id
+            row.owner_user_id = owner
+            row.email_address = f"{mailbox_id}@example.test"
+            for key, value in changes.items():
+                setattr(row, key, value)
+            return row
+
+        database.seed(
+            mailbox("second-ready", "rep-second"),
+            mailbox("second-failing", "rep-second"),
+            mailbox("no-consent", "rep-no-consent"),
+            mailbox("inactive-user", "rep-inactive"),
+            mailbox("revoked-membership", "rep-revoked"),
+            mailbox("disabled", "rep-second", enabled=False),
+            mailbox("not-scheduled", "rep-second", private_schedule_enabled=False),
+            mailbox("send-only", "rep-second", send_only=True),
+            mailbox("insecure-imap", "rep-second", imap_use_ssl=False),
+            mailbox("insecure-smtp", "rep-second", smtp_use_tls=False),
+            mailbox("no-imap", "rep-second", imap_host=""),
+            mailbox("no-smtp", "rep-second", smtp_host=""),
+            mailbox("company-mailbox", "rep-second", email_address="rep@scottdaleinvestments.com"),
+        )
+        engine = database._new_engine()
+        monkeypatch.setattr(private_campaigns, "get_session_factory",
+                            lambda: async_sessionmaker(engine, expire_on_commit=False))
+
+        async def dispatch(session, actor, selected):
+            assert session.info["organization_id"] == TEST_ORGANIZATION
+            assert session.info["user_id"] == actor.id == selected.owner_user_id
+            visits.append((actor.id, selected.id))
+            selected.private_schedule_enabled = False
+            if selected.id == "second-failing":
+                await session.flush()
+                raise HTTPException(502, "Synthetic provider failure")
+
+        monkeypatch.setattr(private_campaigns, "_dispatch_one", dispatch)
+
+        async def cycle():
+            try:
+                await private_campaigns.run_private_campaign_cycle(TEST_ORGANIZATION)
+            finally:
+                await engine.dispose()
+
+        asyncio.run(cycle())
+        assert sorted(visits) == [
+            ("rep-private", "mailbox-private"),
+            ("rep-second", "second-failing"),
+            ("rep-second", "second-ready"),
+        ]
+
+        async def verify(session):
+            for mailbox_id in ("mailbox-private", "second-ready"):
+                assert not (await session.get(Mailbox, mailbox_id)).private_schedule_enabled
+            # The failing mailbox rolls back independently; other units commit.
+            assert (await session.get(Mailbox, "second-failing")).private_schedule_enabled
+            assert (await session.get(Mailbox, "no-consent")).private_schedule_enabled
+
+        database.run(verify)
