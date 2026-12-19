@@ -607,9 +607,16 @@ def test_work_sync_streams_every_batch_to_storage(monkeypatch):
                 {"remote_uid": f"100:{n}"} for n in range(i * 100 + 1, (i + 1) * 100 + 1)]}
     monkeypatch.setattr(mail_fetch, "_fetch_folder_batches", batches)
     upsert = AsyncMock(return_value=(None, True))
-    monkeypatch.setattr(mail_fetch, "upsert_folder", AsyncMock(return_value=object()))
+
+    class StoredFolder:
+        id = "folder-1"
+
+    monkeypatch.setattr(mail_fetch, "upsert_folder", AsyncMock(return_value=StoredFolder()))
     monkeypatch.setattr(mail_fetch, "upsert_message", upsert)
+    retain = AsyncMock()
+    monkeypatch.setattr(mail_fetch, "retain_company_snapshot", retain)
     db = SimpleNamespace(begin_nested=transaction, flush=AsyncMock())
     assert asyncio.run(sync_mailbox(db, mailbox, "synthetic")) == {"folders_synced": 1, "messages_imported": 600}
     assert upsert.await_count == 600
+    assert retain.await_count == 1
     assert mailbox.sync_state == "connected"

@@ -24,7 +24,7 @@ from starlette.concurrency import run_in_threadpool
 
 from forge_backend.core.bounce_detection import parse_bounce
 from forge_backend.models import Mailbox
-from forge_backend.services.mail_sync import upsert_folder, upsert_message
+from forge_backend.services.mail_sync import retain_company_snapshot, upsert_folder, upsert_message
 from forge_backend.services.mailbox_access import is_company_mailbox
 
 CONNECT_TIMEOUT_SECONDS = 20
@@ -338,10 +338,13 @@ def list_and_fetch(host: str, port: int, username: str, password: str, *,
 async def sync_mailbox(db: AsyncSession, mailbox: Mailbox, password: str) -> dict:
     if not is_company_mailbox(mailbox.email_address):
         raise MailFetchError("Private mail is provider-backed and cannot be synchronized to Aurora")
+    if mailbox.send_only:
+        raise MailFetchError("Send-only mailboxes are not synchronized")
     batches = _fetch_folder_batches(mailbox.imap_host, mailbox.imap_port,
                                     mailbox.login_username or mailbox.email_address, password)
     imported = 0
     folders = set()
+    present: dict[str, set[str]] = {}
     try:
         # A failed provider fetch must not commit an incomplete sync as success.
         async with db.begin_nested():
@@ -350,11 +353,14 @@ async def sync_mailbox(db: AsyncSession, mailbox: Mailbox, password: str) -> dic
                 folder = await upsert_folder(db, mailbox, name, folder_data.get("uid_validity"), folder_data.get("special_use"))
                 folders.add(name)
                 await db.flush()
+                seen = present.setdefault(folder.id, set())
                 for payload in folder_data["messages"]:
                     _row, created = await upsert_message(db, mailbox, folder, payload)
+                    seen.add(str(payload["remote_uid"]))
                     if created:
                         imported += 1
                 await db.flush()
+            await retain_company_snapshot(db, mailbox, present)
     finally:
         await run_in_threadpool(batches.close)
     mailbox.sync_state = "connected"

@@ -135,6 +135,12 @@ async def enqueue_next_email_recipient(db: AsyncSession, campaign: EmailCampaign
     if not ready:
         await schedule_next_pending(db, campaign, moment, recipient_model=EmailCampaignRecipient)
         return {"sent": False, "reason": "recipient_suppressed" if suppressed_count else "no_eligible_recipient"}
+
+    def advance_sender() -> None:
+        # A finished attempt, including a refusal or an uncertain outcome, uses the next
+        # pool mailbox for a later job. The job itself stays parked and is not resent.
+        campaign.routing_index += 1
+
     primary = ready[0]
     bcc = ", ".join(item.email_address for item in ready[1:]) or None
     refused_addresses = set()
@@ -162,6 +168,7 @@ async def enqueue_next_email_recipient(db: AsyncSession, campaign: EmailCampaign
         db.add(ActivityEvent(actor_user_id=sender.id, event_type="email_campaign_failed",
             summary="Campaign recipients refused", lead_id=lead.external_id,
             metadata_json={"campaign_id": campaign.id, "recipient_ids": [item.id for item in ready]}))
+        advance_sender()
         await schedule_next_pending(db, campaign, moment, recipient_model=EmailCampaignRecipient)
         return {"sent": False, "reason": "recipient_refused", "recipient_id": primary.id}
     except EmailRejected as exc:
@@ -170,6 +177,7 @@ async def enqueue_next_email_recipient(db: AsyncSession, campaign: EmailCampaign
             item.failure_reason = str(exc)[:500]
             item.scheduled_for = None
             await record_outbound_send(db, key=operation_key("campaign", item.id, "email"))
+        advance_sender()
         await schedule_next_pending(db, campaign, moment, recipient_model=EmailCampaignRecipient)
         return {"sent": False, "reason": "smtp_rejected", "recipient_id": primary.id}
     except EmailTransportError:
@@ -177,6 +185,7 @@ async def enqueue_next_email_recipient(db: AsyncSession, campaign: EmailCampaign
             item.status = "uncertain"
             item.failure_reason = UNCERTAIN_REASON
             item.scheduled_for = None
+        advance_sender()
         await schedule_next_pending(db, campaign, moment, recipient_model=EmailCampaignRecipient)
         return {"sent": False, "reason": "send_outcome_uncertain", "recipient_id": primary.id}
     accepted, failed = [], []
@@ -205,7 +214,7 @@ async def enqueue_next_email_recipient(db: AsyncSession, campaign: EmailCampaign
     db.add(ActivityEvent(actor_user_id=sender.id, event_type="email_campaign_accepted" if accepted else "email_campaign_failed",
         summary="Campaign email partially accepted" if failed and accepted else "Mail server accepted campaign email" if accepted else "Campaign recipients refused",
         lead_id=lead.external_id, metadata_json={"campaign_id": campaign.id, "recipient_ids": accepted, "failed_recipient_ids": failed, "message_id": message_id, "mailbox_id": mailbox.id}))
-    campaign.routing_index += 1
+    advance_sender()
     await schedule_next_pending(db, campaign, moment, recipient_model=EmailCampaignRecipient)
     return {"sent": False, "accepted": bool(accepted), "recipient_id": primary.id, "grouped_recipient_ids": accepted,
             "failed_recipient_ids": failed, "message_id": message_id}

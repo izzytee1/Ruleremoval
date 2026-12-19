@@ -225,3 +225,23 @@ async def upsert_message(
     row.received_at = parse_mail_timestamp(payload.get("received_at"))
     row.bounce_json = payload.get("bounce")
     return row, created
+
+
+async def retain_company_snapshot(db: AsyncSession, mailbox: Mailbox, present: dict[str, set[str]]) -> None:
+    """Drop stored company mail that a completed provider snapshot no longer lists.
+
+    Call this only after every selectable folder has been read. A failed or
+    partial fetch must roll the surrounding savepoint back instead.
+    """
+    require_company_storage(mailbox)
+    folders = (await db.scalars(select(MailFolder).where(MailFolder.mailbox_id == mailbox.id))).all()
+    for folder in folders:
+        uids = present.get(folder.id)
+        query = select(MailMessage).where(MailMessage.folder_id == folder.id)
+        if uids:
+            query = query.where(MailMessage.remote_uid.not_in(sorted(uids)))
+        for message in (await db.scalars(query)).all():
+            await db.delete(message)
+        if uids is None:
+            await db.flush()
+            await db.delete(folder)
