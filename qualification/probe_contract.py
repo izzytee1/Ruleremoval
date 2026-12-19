@@ -1,10 +1,10 @@
-import json
+import json, os
 from pathlib import Path
 from fastapi.testclient import TestClient
 from forge_backend.main import app
 root=Path(__file__).resolve().parents[1]
 spec=app.openapi()
-release=json.loads(Path('/workspace/aurora-release/deliverables/openapi.json').read_text())
+release=json.loads(Path(os.environ.get('AURORA_QUALIFICATION_OPENAPI', '/workspace/aurora-release/deliverables/openapi.json')).read_text())
 methods={'get','post','put','patch','delete','head','options','trace'}
 rows=[]
 for path,item in spec['paths'].items():

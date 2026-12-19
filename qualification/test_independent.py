@@ -55,3 +55,13 @@ def test_openapi_has_unique_operation_ids_and_resolvable_schemas():
             if method in {'get','post','put','patch','delete','options','head','trace'}:
                 ids.append(operation['operationId'])
     assert len(ids) == len(set(ids))
+
+def test_documented_swagger_ui_can_execute_its_bootstrap():
+    _hits.clear()
+    response = TestClient(app).get('/docs')
+    assert response.status_code == 200
+    assert 'SwaggerUIBundle' in response.text
+    # FastAPI's stock page uses an inline bootstrap; CSP must provide a nonce,
+    # a matching hash, or another supported way to execute that exact script.
+    script_policy = next(v.strip() for v in response.headers['content-security-policy'].split(';') if v.strip().startswith('script-src '))
+    assert any(value in script_policy for value in ("'unsafe-inline'", "'nonce-", "'sha256-", "'sha384-", "'sha512-")), script_policy

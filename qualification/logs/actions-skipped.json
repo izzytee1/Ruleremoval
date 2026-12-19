@@ -1,0 +1,26 @@
+[
+  {
+    "id": "tests.test_scanner_manual_ocr::test_regular_then_explicit_ocr_only_for_recommended_files",
+    "reason": "Native OCR CLI tools required"
+  },
+  {
+    "id": "tests.test_scanner_manual_ocr::test_selected_rescan_leaves_other_original_unchanged",
+    "reason": "Native OCR CLI tools required"
+  },
+  {
+    "id": "tests.scanner_engine.test_native_ocr::test_forced_ocr_reads_synthetic_image_only_pdf",
+    "reason": "Ghostscript and Tesseract required for the native OCR gate"
+  },
+  {
+    "id": "tests.scanner_engine.test_native_ocr::test_manual_weak_page_ocr_actually_reads_image",
+    "reason": "Poppler and Tesseract required"
+  },
+  {
+    "id": "tests.scanner_engine.test_native_ocr::test_corrupt_empty_and_password_protected_pdf",
+    "reason": "Ghostscript is required to generate the password-protected fixture"
+  },
+  {
+    "id": "tests.scanner_engine.test_native_ocr::test_mixed_pdf_ocr_targets_only_weak_pages",
+    "reason": "Poppler and Tesseract required"
+  }
+]
