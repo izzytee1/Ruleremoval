@@ -223,7 +223,7 @@ def test_sms_synced_reads_the_engine_list_without_a_second_bluetooth_refresh(mon
     now = datetime.now(timezone.utc).isoformat()
 
     async def fake_phone_request(method, path, payload=None, query=None, authenticated=True, **_routing):
-        calls.append((method, path))
+        calls.append((method, path, dict(query or {})))
         return {"ok": True, "messages": [{"handle": "h9", "deviceId": "phone-a", "folder": "Inbox", "from": "+12125550100", "body": "hi", "date": now}]}
     monkeypatch.setattr(live_events, "phone_request", fake_phone_request)
     with temporary_database() as database:
@@ -237,8 +237,53 @@ def test_sms_synced_reads_the_engine_list_without_a_second_bluetooth_refresh(mon
             finally:
                 live_hub.unsubscribe(rep)
         events = run_with_factory(database, scenario)
-    assert calls == [("GET", "/messages")]
+    # The read is scoped to the handset named by the event before the limit.
+    assert calls == [("GET", "/messages", {"limit": 50, "device": "device:phone-a"})]
     assert [e["body"] for e in events] == ["hi"]
+
+
+def test_sms_synced_for_one_handset_ignores_rows_from_another_handset(monkeypatch):
+    calls = []
+    now = datetime.now(timezone.utc).isoformat()
+
+    async def fake_phone_request(method, path, payload=None, query=None, authenticated=True, **_routing):
+        calls.append((method, path, dict(query or {})))
+        return {"ok": True, "messages": [
+            {"handle": "h8", "deviceId": "phone-b", "folder": "Inbox", "from": "+12125550199", "body": "other phone", "date": now},
+            {"handle": "h9", "deviceId": "phone-a", "folder": "Inbox", "from": "+12125550100", "body": "hi", "date": now},
+        ]}
+    monkeypatch.setattr(live_events, "phone_request", fake_phone_request)
+    with temporary_database() as database:
+        database.seed(*people_and_lead())
+
+        async def scenario(factory):
+            rep = live_hub.subscribe(REP, "rep")
+            try:
+                await handle_engine_event({"event": "sms.synced", "data": {"deviceId": "phone-a"}}, factory)
+                return drain(rep)
+            finally:
+                live_hub.unsubscribe(rep)
+        events = run_with_factory(database, scenario)
+        stored = database.run(lambda session: session.scalars(select(PhoneMessage)))
+    assert calls == [("GET", "/messages", {"limit": 50, "device": "device:phone-a"})]
+    assert [e["body"] for e in events] == ["hi"]
+    assert [row.device_id for row in stored] == ["phone-a"]
+
+
+def test_sms_synced_without_a_handset_keeps_the_unqualified_read(monkeypatch):
+    calls = []
+
+    async def fake_phone_request(method, path, payload=None, query=None, authenticated=True, **_routing):
+        calls.append((method, path, dict(query or {})))
+        return {"ok": True, "messages": []}
+    monkeypatch.setattr(live_events, "phone_request", fake_phone_request)
+    with temporary_database() as database:
+        database.seed(*people_and_lead())
+
+        async def scenario(factory):
+            await handle_engine_event({"event": "sms.synced", "data": {}}, factory)
+        run_with_factory(database, scenario)
+    assert calls == [("GET", "/messages", {"limit": 50})]
 
 
 def test_unknown_engine_events_are_ignored():

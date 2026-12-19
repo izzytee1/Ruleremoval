@@ -172,7 +172,8 @@ def _call_state(data: dict[str, Any], bridge_user_id: str | None = None) -> None
     }, bridge_user_id)
 
 
-async def _pull_new_texts(db: AsyncSession, bridge_user_id: str | None = None, connection_id: str | None = None) -> dict:
+async def _pull_new_texts(db: AsyncSession, bridge_user_id: str | None = None, connection_id: str | None = None,
+                          device_id: str | None = None) -> dict:
     """The engine just finished its own delta sync after a MAP NewMessage
     event, so its message list already holds the new text: read that list
     (no second Bluetooth read) and store/file what is new. Storing publishes
@@ -182,8 +183,15 @@ async def _pull_new_texts(db: AsyncSession, bridge_user_id: str | None = None, c
 
     async with _sms_lock:
         try:
-            listing = await phone_request("GET", "/messages", None, {"limit": 50}, user_id=bridge_user_id, connection_id=connection_id)
+            # Scope the read to the handset that reported the new inbox rows, so a
+            # busy second phone on the same PC cannot push them past the limit.
+            query: dict[str, Any] = {"limit": 50}
+            if device_id:
+                query["device"] = "device:" + device_id
+            listing = await phone_request("GET", "/messages", None, query, user_id=bridge_user_id, connection_id=connection_id)
             messages = phone_history_rows(listing, "messages")
+            if device_id:
+                messages = [item for item in messages if item.get("deviceId") == device_id]
         except PhoneEngineError as exc:
             return {"ok": False, "error": str(exc)}
         stored = await store_phone_messages(db, [{**item, "_authenticated_bridge_user": bridge_user_id}
@@ -220,7 +228,8 @@ async def handle_engine_event(message: dict[str, Any], session_factory: SessionF
                 _call_state(data, str(message.get("bridge_user_id") or "") or None)
             elif kind == "sms.synced":
                 # A rep's own PC bridge tags its events; read that bridge back.
-                await _pull_new_texts(db, message.get("bridge_user_id"), message.get("bridge_connection_id"))
+                event_device = str(data.get("deviceId") or "").strip() or None
+                await _pull_new_texts(db, message.get("bridge_user_id"), message.get("bridge_connection_id"), event_device)
             elif kind == "phone.changed":
                 live_hub.publish({"type": "phone.changed", "occurred_at": _now().isoformat()}, None)
             else:
