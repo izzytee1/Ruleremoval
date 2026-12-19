@@ -1,0 +1,5767 @@
+{
+  "paths": 207,
+  "operations": 223,
+  "schemas": 105,
+  "exact_release_spec_match": true,
+  "changed_sections": [],
+  "operations_inventory": [
+    {
+      "method": "GET",
+      "path": "/health",
+      "operationId": "health_health_get",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "GET",
+      "path": "/ready",
+      "operationId": "ready_ready_get",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/users",
+      "operationId": "create_user_api_v1_users_post",
+      "responses": {
+        "201": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/users",
+      "operationId": "list_users_api_v1_users_get",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/users/{user_id}/password",
+      "operationId": "reset_user_password_api_v1_users__user_id__password_post",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/v1/users/{user_id}/state",
+      "operationId": "set_account_state_api_v1_users__user_id__state_patch",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/auth/lead-visibility",
+      "operationId": "read_lead_visibility_api_v1_auth_lead_visibility_get",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/auth/lead-visibility",
+      "operationId": "update_lead_visibility_api_v1_auth_lead_visibility_put",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/auth/personal-email-settings",
+      "operationId": "read_personal_email_settings_api_v1_auth_personal_email_settings_get",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/auth/personal-email-settings/{user_id}",
+      "operationId": "update_personal_email_settings_api_v1_auth_personal_email_settings__user_id__put",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/auth/representatives",
+      "operationId": "representatives_api_v1_auth_representatives_get",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/auth/login",
+      "operationId": "login_api_v1_auth_login_post",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/auth/logout",
+      "operationId": "logout_api_v1_auth_logout_post",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/auth/organizations",
+      "operationId": "organizations_api_v1_auth_organizations_get",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/auth/me",
+      "operationId": "me_api_v1_auth_me_get",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/auth/activity",
+      "operationId": "record_activity_api_v1_auth_activity_post",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/auth/voice-helper-token",
+      "operationId": "voice_helper_token_api_v1_auth_voice_helper_token_get",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/auth/bridge/start",
+      "operationId": "start_bridge_api_v1_auth_bridge_start_post",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/auth/bridge/{connection_id}",
+      "operationId": "bridge_details_api_v1_auth_bridge__connection_id__get",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/auth/bridge/{connection_id}/approve",
+      "operationId": "approve_bridge_api_v1_auth_bridge__connection_id__approve_post",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/auth/bridge/poll",
+      "operationId": "poll_bridge_api_v1_auth_bridge_poll_post",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/current-user",
+      "operationId": "current_operator_api_v1_current_user_get",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/settings/workspace",
+      "operationId": "get_workspace_preferences_api_v1_settings_workspace_get",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/settings/workspace",
+      "operationId": "save_workspace_preferences_api_v1_settings_workspace_put",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/settings/quick-search-sites",
+      "operationId": "save_quick_search_sites_api_v1_settings_quick_search_sites_put",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/profile",
+      "operationId": "update_profile_api_v1_profile_post",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/presence/heartbeat",
+      "operationId": "heartbeat_api_v1_presence_heartbeat_post",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/command/productivity",
+      "operationId": "productivity_api_v1_command_productivity_get",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/notifications/recent",
+      "operationId": "recent_notifications_api_v1_notifications_recent_get",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/command/activity",
+      "operationId": "activity_api_v1_command_activity_get",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/command/devices",
+      "operationId": "devices_api_v1_command_devices_get",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/templates",
+      "operationId": "list_message_templates_api_v1_templates_get",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/templates",
+      "operationId": "save_message_template_api_v1_templates_post",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/sms/campaign-devices",
+      "operationId": "campaign_devices_api_v1_sms_campaign_devices_get",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/sms/campaign-wa-connections",
+      "operationId": "campaign_wa_connections_api_v1_sms_campaign_wa_connections_get",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/sms/campaigns",
+      "operationId": "create_campaign_api_v1_sms_campaigns_post",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/v1/sms/campaigns/{campaign_id}",
+      "operationId": "edit_campaign_draft_api_v1_sms_campaigns__campaign_id__patch",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/v1/sms/campaigns/{campaign_id}",
+      "operationId": "delete_campaign_draft_api_v1_sms_campaigns__campaign_id__delete",
+      "responses": {
+        "204": {
+          "description": "Successful Response"
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/sms/campaigns/{campaign_id}/duplicate",
+      "operationId": "duplicate_campaign_api_v1_sms_campaigns__campaign_id__duplicate_post",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/command/sms-campaigns",
+      "operationId": "campaigns_api_v1_command_sms_campaigns_get",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/sms/campaigns/{campaign_id}/state",
+      "operationId": "campaign_state_api_v1_sms_campaigns__campaign_id__state_post",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/notifications",
+      "operationId": "list_notifications_api_v1_notifications_get",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/notifications/{notification_id}/read",
+      "operationId": "mark_notification_read_api_v1_notifications__notification_id__read_post",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/notifications/read-all",
+      "operationId": "mark_all_notifications_read_api_v1_notifications_read_all_post",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/communications/inbound/sync",
+      "operationId": "trigger_inbound_sync_api_v1_communications_inbound_sync_post",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/communications/sms/messages",
+      "operationId": "list_phone_messages_api_v1_communications_sms_messages_get",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/command/calls",
+      "operationId": "command_calls_api_v1_command_calls_get",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/command/security",
+      "operationId": "command_security_api_v1_command_security_get",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/command/outbound-reservations",
+      "operationId": "command_outbound_reservations_api_v1_command_outbound_reservations_get",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/command/system-health",
+      "operationId": "command_system_health_api_v1_command_system_health_get",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/phones/classification",
+      "operationId": "upsert_phone_classification_api_v1_phones_classification_put",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/command/phone-classifications",
+      "operationId": "phone_classifications_api_v1_command_phone_classifications_get",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/mailboxes",
+      "operationId": "create_mailbox_api_v1_mailboxes_post",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/mailboxes",
+      "operationId": "list_mailboxes_api_v1_mailboxes_get",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/mailboxes/connect",
+      "operationId": "connect_mailbox_api_v1_mailboxes_connect_post",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/mailboxes/{mailbox_id}/disconnect",
+      "operationId": "disconnect_personal_mailbox_api_v1_mailboxes__mailbox_id__disconnect_post",
+      "responses": {
+        "204": {
+          "description": "Successful Response"
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/mailboxes/{mailbox_id}/sync",
+      "operationId": "resync_mailbox_api_v1_mailboxes__mailbox_id__sync_post",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/mailboxes/{mailbox_id}/deliverability",
+      "operationId": "mailbox_deliverability_api_v1_mailboxes__mailbox_id__deliverability_get",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/command/mailboxes",
+      "operationId": "command_mailboxes_api_v1_command_mailboxes_get",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/mailboxes/{mailbox_id}/folders",
+      "operationId": "mailbox_folders_api_v1_mailboxes__mailbox_id__folders_get",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/calls/{call_id}/transcript",
+      "operationId": "call_transcript_api_v1_calls__call_id__transcript_get",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/command/integration-readiness",
+      "operationId": "integration_readiness_api_v1_command_integration_readiness_get",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/sms/campaigns/{campaign_id}/recipients/bulk",
+      "operationId": "add_campaign_recipients_bulk_api_v1_sms_campaigns__campaign_id__recipients_bulk_post",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/sms/campaigns/{campaign_id}/audience-review",
+      "operationId": "review_sms_audience_api_v1_sms_campaigns__campaign_id__audience_review_get",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/sms/campaigns/{campaign_id}/enqueue-next",
+      "operationId": "enqueue_campaign_recipient_api_v1_sms_campaigns__campaign_id__enqueue_next_post",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/sms/campaigns/{campaign_id}/results",
+      "operationId": "campaign_results_api_v1_sms_campaigns__campaign_id__results_get",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/mailboxes/{mailbox_id}/folders/import",
+      "operationId": "import_mail_folder_api_v1_mailboxes__mailbox_id__folders_import_post",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/communications/email/drafts",
+      "operationId": "create_email_draft_api_v1_communications_email_drafts_post",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/v1/communications/email/messages/{message_id}",
+      "operationId": "update_email_message_api_v1_communications_email_messages__message_id__patch",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/mailboxes/{mailbox_id}/folders/{folder_id}/messages/import",
+      "operationId": "import_mail_message_api_v1_mailboxes__mailbox_id__folders__folder_id__messages_import_post",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/mailboxes/{mailbox_id}/messages",
+      "operationId": "list_mail_messages_api_v1_mailboxes__mailbox_id__messages_get",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/command/overview",
+      "operationId": "command_overview_api_v1_command_overview_get",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/command/sms-activity",
+      "operationId": "command_sms_activity_api_v1_command_sms_activity_get",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/command/email-activity",
+      "operationId": "command_email_activity_api_v1_command_email_activity_get",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/command/lead-activity",
+      "operationId": "command_lead_activity_api_v1_command_lead_activity_get",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/communications/phone-discovery",
+      "operationId": "communication_phone_discovery_api_v1_communications_phone_discovery_get",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/communications/phone-bridge-status",
+      "operationId": "communication_phone_bridge_status_api_v1_communications_phone_bridge_status_get",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/communications/selected-phone-history",
+      "operationId": "selected_phone_history_api_v1_communications_selected_phone_history_post",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/communications/devices",
+      "operationId": "communication_devices_api_v1_communications_devices_get",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/communications/calls/start",
+      "operationId": "communication_call_start_api_v1_communications_calls_start_post",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/communications/calls/{call_id}/observe",
+      "operationId": "observe_communication_call_api_v1_communications_calls__call_id__observe_post",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/communications/calls/{call_id}/end",
+      "operationId": "communication_call_end_api_v1_communications_calls__call_id__end_post",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/communications/calls/{call_id}/hold",
+      "operationId": "communication_call_hold_api_v1_communications_calls__call_id__hold_post",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/communications/calls/{call_id}/dtmf",
+      "operationId": "communication_call_dtmf_api_v1_communications_calls__call_id__dtmf_post",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/leads/quality/audit",
+      "operationId": "lead_quality_audit_api_v1_leads_quality_audit_post",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/leads/smart-paste",
+      "operationId": "lead_smart_paste_api_v1_leads_smart_paste_post",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/leads/registry/sync",
+      "operationId": "lead_registry_sync_api_v1_leads_registry_sync_post",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/leads",
+      "operationId": "create_manual_lead_api_v1_leads_post",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/leads",
+      "operationId": "list_leads_api_v1_leads_get",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/leads/import-workbook",
+      "operationId": "decode_lead_workbook_api_v1_leads_import_workbook_post",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/leads/import",
+      "operationId": "import_leads_api_v1_leads_import_post",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/leads/campaign-audience",
+      "operationId": "campaign_audience_api_v1_leads_campaign_audience_post",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/leads/export",
+      "operationId": "export_leads_api_v1_leads_export_post",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/lead-sheets",
+      "operationId": "list_lead_sheets_api_v1_lead_sheets_get",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/lead-sheets/sync",
+      "operationId": "sync_lead_sheets_api_v1_lead_sheets_sync_post",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/lead-sheets/action",
+      "operationId": "manage_lead_sheet_api_v1_lead_sheets_action_post",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/leads/registry/state",
+      "operationId": "lead_registry_state_api_v1_leads_registry_state_post",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/leads/{external_id}/sensitive",
+      "operationId": "read_lead_sensitive_api_v1_leads__external_id__sensitive_get",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/leads/{external_id}/documents",
+      "operationId": "list_lead_documents_api_v1_leads__external_id__documents_get",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/leads/{external_id}/documents",
+      "operationId": "upload_lead_document_api_v1_leads__external_id__documents_post",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/documents/{document_id}/content",
+      "operationId": "stream_document_api_v1_documents__document_id__content_get",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/v1/documents/{document_id}",
+      "operationId": "delete_document_api_v1_documents__document_id__delete",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/leads/{external_id}/contacts",
+      "operationId": "add_lead_contact_api_v1_leads__external_id__contacts_post",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/leads/{external_id}/contacts/{contact_id}",
+      "operationId": "edit_lead_contact_api_v1_leads__external_id__contacts__contact_id__put",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/v1/leads/{external_id}/contacts/{contact_id}",
+      "operationId": "delete_lead_contact_api_v1_leads__external_id__contacts__contact_id__delete",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/leads/{external_id}/profile",
+      "operationId": "update_lead_profile_api_v1_leads__external_id__profile_put",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/leads/{external_id}/status",
+      "operationId": "update_lead_status_api_v1_leads__external_id__status_post",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/leads/{external_id}/notes",
+      "operationId": "add_lead_note_api_v1_leads__external_id__notes_post",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/leads/{external_id}/outbound-attempt",
+      "operationId": "lead_outbound_attempt_api_v1_leads__external_id__outbound_attempt_post",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/leads/{external_id}/emails/{identity_id}/invalid",
+      "operationId": "set_lead_email_invalid_api_v1_leads__external_id__emails__identity_id__invalid_post",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/leads/assign",
+      "operationId": "assign_leads_api_v1_leads_assign_post",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/communications/inbound",
+      "operationId": "communication_inbound_api_v1_communications_inbound_post",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/email/tracking",
+      "operationId": "create_email_tracking_api_v1_email_tracking_post",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/email/tracking/{token}.gif",
+      "operationId": "open_email_tracking_api_v1_email_tracking__token__gif_get",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/communications/calls/{call_id}/disposition",
+      "operationId": "communication_call_disposition_api_v1_communications_calls__call_id__disposition_post",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/communications/calls/sessions",
+      "operationId": "list_crm_call_sessions_api_v1_communications_calls_sessions_get",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/communications/calls/history",
+      "operationId": "list_phone_call_history_api_v1_communications_calls_history_get",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/communications/sms",
+      "operationId": "communication_sms_api_v1_communications_sms_post",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/communications/whatsapp",
+      "operationId": "communication_whatsapp_api_v1_communications_whatsapp_post",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/communications/email/send",
+      "operationId": "communication_email_send_api_v1_communications_email_send_post",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/communications/email/send-multipart",
+      "operationId": "communication_email_send_multipart_api_v1_communications_email_send_multipart_post",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/phone/health",
+      "operationId": "phone_health_api_v1_phone_health_get",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/phone/devices",
+      "operationId": "phone_devices_api_v1_phone_devices_get",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/phone/devices/refresh",
+      "operationId": "phone_refresh_devices_api_v1_phone_devices_refresh_post",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/phone/messages",
+      "operationId": "phone_messages_api_v1_phone_messages_get",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/phone/messages/refresh",
+      "operationId": "phone_refresh_messages_api_v1_phone_messages_refresh_post",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/phone/contacts",
+      "operationId": "phone_contacts_api_v1_phone_contacts_get",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/phone/contacts/refresh",
+      "operationId": "phone_refresh_contacts_api_v1_phone_contacts_refresh_post",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/phone/calls",
+      "operationId": "phone_calls_api_v1_phone_calls_get",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/phone/calls/refresh",
+      "operationId": "phone_refresh_calls_api_v1_phone_calls_refresh_post",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/communications/selected-phone-cache",
+      "operationId": "selected_phone_cache_api_v1_communications_selected_phone_cache_get",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/communications/selected-phone-auto-sync",
+      "operationId": "configure_selected_phone_sync_api_v1_communications_selected_phone_auto_sync_put",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/communications/selected-phone-live-call",
+      "operationId": "selected_phone_live_call_api_v1_communications_selected_phone_live_call_get",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/wa/health",
+      "operationId": "wa_health_api_v1_wa_health_get",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/wa/qr",
+      "operationId": "wa_qr_api_v1_wa_qr_get",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/wa/logout",
+      "operationId": "wa_logout_api_v1_wa_logout_post",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/wa/profile-check",
+      "operationId": "wa_profile_check_api_v1_wa_profile_check_post",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/wa/refresh-inbound",
+      "operationId": "wa_refresh_inbound_api_v1_wa_refresh_inbound_post",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/key-pool",
+      "operationId": "get_keys_api_v1_key_pool_get",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/key-pool",
+      "operationId": "create_key_api_v1_key_pool_post",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/v1/key-pool/{key_id}",
+      "operationId": "delete_key_api_v1_key_pool__key_id__delete",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/key-pool/{key_id}/usage",
+      "operationId": "key_usage_api_v1_key_pool__key_id__usage_get",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/lead-scoring/top",
+      "operationId": "top_api_v1_lead_scoring_top_get",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/lead-scoring/{lead_id}",
+      "operationId": "read_score_api_v1_lead_scoring__lead_id__get",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/lead-scoring/{lead_id}/recalculate",
+      "operationId": "recalculate_api_v1_lead_scoring__lead_id__recalculate_post",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/cascade/settings/me",
+      "operationId": "read_my_settings_api_v1_cascade_settings_me_get",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/cascade/settings/me",
+      "operationId": "write_my_settings_api_v1_cascade_settings_me_put",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/cascade/leads/{lead_id}/settings",
+      "operationId": "read_lead_settings_api_v1_cascade_leads__lead_id__settings_get",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/cascade/leads/{lead_id}/settings",
+      "operationId": "write_lead_settings_api_v1_cascade_leads__lead_id__settings_put",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/cascade/leads/{lead_id}/start",
+      "operationId": "trigger_cascade_api_v1_cascade_leads__lead_id__start_post",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/cascade/runs/{run_id}",
+      "operationId": "read_run_api_v1_cascade_runs__run_id__get",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/cascade/runs/{run_id}/advance",
+      "operationId": "advance_run_api_v1_cascade_runs__run_id__advance_post",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/cascade/runs/{run_id}/attempts/{attempt_id}/reconcile-email",
+      "operationId": "reconcile_cascade_email_api_v1_cascade_runs__run_id__attempts__attempt_id__reconcile_email_post",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/cascade/identities",
+      "operationId": "list_identities_api_v1_cascade_identities_get",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/cascade/identities",
+      "operationId": "add_identity_api_v1_cascade_identities_post",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/v1/cascade/identities/{identity_id}",
+      "operationId": "delete_identity_api_v1_cascade_identities__identity_id__delete",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/ai-drafts/settings/me",
+      "operationId": "read_my_mode_api_v1_ai_drafts_settings_me_get",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/ai-drafts/settings/{user_id}",
+      "operationId": "write_mode_api_v1_ai_drafts_settings__user_id__put",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/ai-drafts/preview",
+      "operationId": "preview_api_v1_ai_drafts_preview_post",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/ai-drafts/generate",
+      "operationId": "create_draft_api_v1_ai_drafts_generate_post",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/ai-drafts/pending",
+      "operationId": "list_pending_api_v1_ai_drafts_pending_get",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/ai-drafts/{draft_id}/resolve",
+      "operationId": "resolve_api_v1_ai_drafts__draft_id__resolve_post",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/voice-agent/dispatch",
+      "operationId": "dispatch_api_v1_voice_agent_dispatch_post",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/voice-agent/command",
+      "operationId": "command_api_v1_voice_agent_command_post",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/voice-agent/pending",
+      "operationId": "list_pending_api_v1_voice_agent_pending_get",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/voice-agent/pending/{pending_id}",
+      "operationId": "get_pending_api_v1_voice_agent_pending__pending_id__get",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/voice-agent/pending/{pending_id}/approve",
+      "operationId": "approve_api_v1_voice_agent_pending__pending_id__approve_post",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/voice-agent/pending/{pending_id}/decline",
+      "operationId": "decline_api_v1_voice_agent_pending__pending_id__decline_post",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/voice-agent/groq/transcribe",
+      "operationId": "groq_transcribe_api_v1_voice_agent_groq_transcribe_post",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/voice-agent/groq/chat",
+      "operationId": "groq_chat_api_v1_voice_agent_groq_chat_post",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/live/stream",
+      "operationId": "live_stream_api_v1_live_stream_get",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/communications/calls/incoming/decline",
+      "operationId": "incoming_call_decline_api_v1_communications_calls_incoming_decline_post",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/communications/calls/incoming/answer",
+      "operationId": "incoming_call_answer_api_v1_communications_calls_incoming_answer_post",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/me/sending",
+      "operationId": "my_sending_api_v1_me_sending_get",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/command/reps",
+      "operationId": "command_reps_api_v1_command_reps_get",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/scanner/jobs",
+      "operationId": "create_scan_job_api_v1_scanner_jobs_post",
+      "responses": {
+        "201": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/scanner/jobs/{job_id}",
+      "operationId": "get_scan_job_api_v1_scanner_jobs__job_id__get",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/scanner/jobs/{job_id}/documents/{document_id}/viewer",
+      "operationId": "get_scan_document_viewer_api_v1_scanner_jobs__job_id__documents__document_id__viewer_get",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/scanner/jobs/{job_id}/export",
+      "operationId": "export_scan_rows_api_v1_scanner_jobs__job_id__export_post",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/scanner/jobs/{job_id}/committed-leads",
+      "operationId": "committed_scan_leads_api_v1_scanner_jobs__job_id__committed_leads_get",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/scanner/jobs/{job_id}/control",
+      "operationId": "control_scan_job_api_v1_scanner_jobs__job_id__control_post",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/scanner/jobs/{job_id}/documents",
+      "operationId": "stage_scan_document_api_v1_scanner_jobs__job_id__documents_post",
+      "responses": {
+        "201": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/scanner/jobs/{job_id}/results",
+      "operationId": "stage_company_result_api_v1_scanner_jobs__job_id__results_post",
+      "responses": {
+        "201": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/scanner/jobs/{job_id}/ocr",
+      "operationId": "request_scan_ocr_api_v1_scanner_jobs__job_id__ocr_post",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/scanner/jobs/{job_id}/sync",
+      "operationId": "sync_scanner_engine_api_v1_scanner_jobs__job_id__sync_put",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/scanner/jobs/{job_id}/extract",
+      "operationId": "extract_with_v44_api_v1_scanner_jobs__job_id__extract_post",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/scanner/jobs/{job_id}/upload",
+      "operationId": "upload_scan_documents_api_v1_scanner_jobs__job_id__upload_post",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/scanner/mca-learning",
+      "operationId": "list_mca_learning_api_v1_scanner_mca_learning_get",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/scanner/mca-learning",
+      "operationId": "save_mca_learning_api_v1_scanner_mca_learning_post",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/scanner/jobs/{job_id}/review",
+      "operationId": "list_scan_review_api_v1_scanner_jobs__job_id__review_get",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/scanner/jobs/{job_id}/review/{result_id}/financial-history",
+      "operationId": "scan_financial_review_history_api_v1_scanner_jobs__job_id__review__result_id__financial_history_get",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/scanner/jobs/{job_id}/review/{result_id}/resolve",
+      "operationId": "resolve_scan_review_api_v1_scanner_jobs__job_id__review__result_id__resolve_post",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/scanner/jobs/{job_id}/commit",
+      "operationId": "commit_scan_job_api_v1_scanner_jobs__job_id__commit_post",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/ui/leads/{external_id}/note",
+      "operationId": "replace_lead_note_api_v1_ui_leads__external_id__note_put",
+      "responses": {
+        "204": {
+          "description": "Successful Response"
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/ui/leads/{external_id}/messages",
+      "operationId": "lead_messages_api_v1_ui_leads__external_id__messages_get",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/ui/leads/{external_id}/calls",
+      "operationId": "lead_calls_api_v1_ui_leads__external_id__calls_get",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/ui/email/accounts",
+      "operationId": "email_accounts_api_v1_ui_email_accounts_get",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/ui/email/templates",
+      "operationId": "email_templates_api_v1_ui_email_templates_get",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/ui/email/threads",
+      "operationId": "email_threads_api_v1_ui_email_threads_get",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/ui/campaigns",
+      "operationId": "campaigns_api_v1_ui_campaigns_get",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/ui/campaigns/audiences",
+      "operationId": "campaign_audiences_api_v1_ui_campaigns_audiences_get",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/ui/campaigns/senders",
+      "operationId": "campaign_senders_api_v1_ui_campaigns_senders_get",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/ui/campaigns/templates",
+      "operationId": "campaign_templates_api_v1_ui_campaigns_templates_get",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/ui/campaigns/usable-templates",
+      "operationId": "usable_campaign_templates_api_v1_ui_campaigns_usable_templates_get",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/ui/campaigns/usable-email-templates",
+      "operationId": "usable_email_campaign_templates_api_v1_ui_campaigns_usable_email_templates_get",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/ui/campaigns/events",
+      "operationId": "campaign_events_api_v1_ui_campaigns_events_get",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/ui/scanner/jobs",
+      "operationId": "scanner_jobs_api_v1_ui_scanner_jobs_get",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/ui/activity",
+      "operationId": "activity_api_v1_ui_activity_get",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/ui/notifications",
+      "operationId": "notifications_api_v1_ui_notifications_get",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/email/campaigns",
+      "operationId": "create_email_campaign_api_v1_email_campaigns_post",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/v1/email/campaigns/{campaign_id}",
+      "operationId": "edit_email_campaign_api_v1_email_campaigns__campaign_id__patch",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/v1/email/campaigns/{campaign_id}",
+      "operationId": "delete_email_campaign_api_v1_email_campaigns__campaign_id__delete",
+      "responses": {
+        "204": {
+          "description": "Successful Response"
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/email/campaigns/{campaign_id}/recipients/bulk",
+      "operationId": "add_email_recipients_api_v1_email_campaigns__campaign_id__recipients_bulk_post",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/email/campaigns/{campaign_id}/audience-review",
+      "operationId": "review_email_audience_api_v1_email_campaigns__campaign_id__audience_review_get",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/email/campaigns/{campaign_id}/recipients/refresh-addresses",
+      "operationId": "refresh_email_recipient_addresses_api_v1_email_campaigns__campaign_id__recipients_refresh_addresses_post",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/email/campaigns/{campaign_id}/duplicate",
+      "operationId": "duplicate_email_campaign_api_v1_email_campaigns__campaign_id__duplicate_post",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/email/campaigns/{campaign_id}/state",
+      "operationId": "email_campaign_state_api_v1_email_campaigns__campaign_id__state_post",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/email/campaigns/{campaign_id}/enqueue-next",
+      "operationId": "enqueue_email_campaign_api_v1_email_campaigns__campaign_id__enqueue_next_post",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/email/campaigns/{campaign_id}/recipients/{recipient_id}/reconcile",
+      "operationId": "reconcile_email_send_api_v1_email_campaigns__campaign_id__recipients__recipient_id__reconcile_post",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/mailboxes/private-schedules/accounts",
+      "operationId": "connected_private_accounts_api_v1_mailboxes_private_schedules_accounts_get",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/mailboxes/{mailbox_id}/private-schedules",
+      "operationId": "create_private_schedule_api_v1_mailboxes__mailbox_id__private_schedules_post",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/mailboxes/{mailbox_id}/private-schedules",
+      "operationId": "get_private_schedules_api_v1_mailboxes__mailbox_id__private_schedules_get",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/mailboxes/{mailbox_id}/private-schedules/{job_id}/state",
+      "operationId": "change_private_schedule_api_v1_mailboxes__mailbox_id__private_schedules__job_id__state_post",
+      "responses": {
+        "200": {
+          "description": "Successful Response",
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          }
+        },
+        "422": {
+          "description": "Validation Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HTTPValidationError"
+              }
+            }
+          }
+        }
+      },
+      "behavior_status": "Not individually certified by schema inspection; see route matrix and regression logs"
+    }
+  ]
+}

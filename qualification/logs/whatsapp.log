@@ -1,0 +1,22 @@
+
+> forge-wa-engine@0.1.0 test
+> node --test test/*.test.js
+
+✔ relay URL maps to backend HTTPS (1.12327ms)
+✔ browser pairing keeps credentials out of account files (2.335975ms)
+✔ legacy password file is removed (0.881927ms)
+✔ remote relay requires TLS and rejects credentials and unexpected paths (0.310016ms)
+✔ repeated incoming delivery is filed once and retains its message identity (1.758496ms)
+✔ malformed incoming events cannot poison the history cursor (1.036089ms)
+✔ outgoing sends require a connected account and a valid direct number (0.891261ms)
+✔ a failed reconnect is scheduled again (1101.489167ms)
+✔ privacy IDs and group messages cannot impersonate direct phone numbers (0.702116ms)
+✔ missing provider acknowledgment is not a successful send (0.499121ms)
+ℹ tests 10
+ℹ suites 0
+ℹ pass 10
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1238.738527

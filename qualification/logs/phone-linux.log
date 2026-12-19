@@ -1,0 +1,36 @@
+
+Welcome to .NET 8.0!
+---------------------
+SDK Version: 8.0.428
+
+Telemetry
+---------
+The .NET tools collect usage data in order to help us improve your experience. It is collected by Microsoft and shared with the community. You can opt-out of telemetry by setting the DOTNET_CLI_TELEMETRY_OPTOUT environment variable to '1' or 'true' using your favorite shell.
+
+Read more about .NET CLI Tools telemetry: https://aka.ms/dotnet-cli-telemetry
+
+----------------
+Installed an ASP.NET Core HTTPS development certificate.
+To trust the certificate, view the instructions: https://aka.ms/dotnet-https-linux
+
+----------------
+Write your first app: https://aka.ms/dotnet-hello-world
+Find out what's new: https://aka.ms/dotnet-whats-new
+Explore documentation: https://aka.ms/dotnet-docs
+Report issues and find source on GitHub: https://github.com/dotnet/core
+Use 'dotnet --help' to see available commands or visit: https://aka.ms/dotnet-cli
+--------------------------------------------------------------------------------------
+  Determining projects to restore...
+  Restored /workspace/Ruleremoval/phone-engine/tests/PhoneEngine.Tests/PhoneEngine.Tests.csproj (in 4.38 sec).
+  Restored /workspace/Ruleremoval/phone-engine/src/PhoneEngine/PhoneEngine.csproj (in 4.39 sec).
+  PhoneEngine -> /workspace/Ruleremoval/phone-engine/src/PhoneEngine/bin/Release/net8.0-windows10.0.19041.0/PhoneEngine.dll
+  PhoneEngine.Tests -> /workspace/Ruleremoval/phone-engine/tests/PhoneEngine.Tests/bin/Release/net8.0-windows10.0.19041.0/PhoneEngine.Tests.dll
+Test run for /workspace/Ruleremoval/phone-engine/tests/PhoneEngine.Tests/bin/Release/net8.0-windows10.0.19041.0/PhoneEngine.Tests.dll (.NETCoreApp,Version=v8.0)
+VSTest version 17.11.2 (x64)
+
+Starting test execution, please wait...
+A total of 1 test files matched the specified pattern.
+Results File: /workspace/Ruleremoval/phone-engine/tests/PhoneEngine.Tests/TestResults/qualification.trx
+
+Passed!  - Failed:     0, Passed:   221, Skipped:     0, Total:   221, Duration: 877 ms - PhoneEngine.Tests.dll (net8.0)
+VSTEST_ARTIFACTS_DIRECTORY environment variable was not found, falling back to a user-private temporary directory. This is most likely caused by an outdated Microsoft.NET.Test.Sdk package reference in the test project.

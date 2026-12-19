@@ -1,0 +1,15 @@
+test_cancel_during_transcription_drops_intent (test_forge_voice.EarLifecycleTests.test_cancel_during_transcription_drops_intent) ... ok
+test_cancel_invalidates_queued_recording (test_forge_voice.EarLifecycleTests.test_cancel_invalidates_queued_recording) ... ok
+test_helper_http_and_event_contract (test_forge_voice.EarLifecycleTests.test_helper_http_and_event_contract) ... ok
+test_no_speech_releases_manual_recording (test_forge_voice.EarLifecycleTests.test_no_speech_releases_manual_recording) ... 09:20:58 [mic] no speech after click -- back to idle
+ok
+test_supported_crm_tools_are_available_online_and_offline (test_forge_voice.EarLifecycleTests.test_supported_crm_tools_are_available_online_and_offline) ... ok
+test_transcription_relay_and_local_fallback (test_forge_voice.EarLifecycleTests.test_transcription_relay_and_local_fallback) ... 09:20:58 [relay stt]  -- trying Groq directly
+ok
+test_worker_error_releases_busy_state (test_forge_voice.EarLifecycleTests.test_worker_error_releases_busy_state) ... 09:20:58 [worker] TimeoutError('speech timed out')
+ok
+
+----------------------------------------------------------------------
+Ran 7 tests in 0.522s
+
+OK
