@@ -395,3 +395,39 @@ def test_pre_dispatch_authorization_outage_is_not_an_unknown_send(monkeypatch):
         finally:
             current_organization_id.reset(token)
     asyncio.run(scenario())
+
+
+@pytest.mark.parametrize("change", ["disconnect", "reconnect", "revoked"])
+def test_bridge_changes_before_send_are_definitively_not_dispatched(monkeypatch, change):
+    from forge_backend.services.phone_engine import PhoneRouteUnavailable, phone_request
+    registry = bridge_registry.BridgeRegistry("phone")
+    monkeypatch.setattr(bridge_registry, "phone_bridges", registry)
+    relay = registry.manager_for("rep", "org")
+    original = SimpleNamespace(send_text=AsyncMock(), close=AsyncMock())
+    replacement = SimpleNamespace(send_text=AsyncMock(), close=AsyncMock())
+    relay._socket = original
+
+    async def authorize():
+        if change == "disconnect":
+            await relay.release(original)
+        elif change == "reconnect":
+            relay._socket = replacement
+        return change != "revoked"
+
+    monkeypatch.setattr(relay, "connection_authorized", authorize)
+
+    async def scenario():
+        token = current_organization_id.set("org")
+        try:
+            with pytest.raises(PhoneRouteUnavailable):
+                await phone_request("POST", "/send-sms", {"phone": "+12125550102"}, user_id="rep")
+            original.send_text.assert_not_awaited()
+            replacement.send_text.assert_not_awaited()
+            if change == "revoked":
+                original.close.assert_awaited_once_with(code=4401)
+            if change == "reconnect":
+                assert relay._socket is replacement
+                replacement.close.assert_not_awaited()
+        finally:
+            current_organization_id.reset(token)
+    asyncio.run(scenario())

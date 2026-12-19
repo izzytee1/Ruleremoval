@@ -10,7 +10,7 @@ from anyio import CancelScope
 from fastapi import HTTPException, WebSocket
 
 from forge_backend.core.tenant_context import current_organization_id, set_current_organization
-from forge_backend.services.phone_relay import PhoneRelayError, PhoneRelayManager, close_relay_socket
+from forge_backend.services.phone_relay import PhoneRelayError, PhoneRelayManager, PhoneRelayUnavailable, close_relay_socket
 from forge_backend.services.wa_relay import WaRelayManager
 
 log = logging.getLogger(__name__)
@@ -21,7 +21,7 @@ def _organization_id(value: str | None = None) -> str:
     return (value or current_organization_id.get() or "").strip()
 
 
-class BridgeAuthorizationUnavailable(PhoneRelayError):
+class BridgeAuthorizationUnavailable(PhoneRelayUnavailable):
     """Temporary authorization infrastructure failure; no command may dispatch."""
 
 
@@ -47,13 +47,13 @@ class _AuthenticatedRelay:
         socket = self._socket
         authorized = await self.connection_authorized()
         if self._socket is not socket:
-            raise PhoneRelayError("Bridge reconnected during authorization")
+            raise PhoneRelayUnavailable("Bridge reconnected during authorization")
         if not authorized:
             if socket is not None:
                 await self.release(socket)
                 registry(self.kind).discard_disconnected(self)
                 await close_relay_socket(socket, code=4401)
-            raise PhoneRelayError("Phone session expired or was revoked")
+            raise PhoneRelayUnavailable("Phone session expired or was revoked")
         return await super().send_command(*args, **kwargs)
 
     async def watch_connection(self, websocket: WebSocket) -> None:

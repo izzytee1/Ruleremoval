@@ -64,8 +64,8 @@ async def phone_request(
     shared_device: bool = False,
 ) -> dict[str, Any]:
     """Route only through a current authenticated relay in the request tenant."""
-    from forge_backend.services.bridge_registry import BridgeAuthorizationUnavailable, phone_bridges
-    from forge_backend.services.phone_relay import PhoneRelayError
+    from forge_backend.services.bridge_registry import phone_bridges
+    from forge_backend.services.phone_relay import PhoneRelayError, PhoneRelayUnavailable
 
     if not user_id:
         raise PhoneRouteUnavailable(NOT_CONNECTED)
@@ -119,9 +119,9 @@ async def phone_request(
             response = {**response, "_bridge_user_id": relay.owner_user_id,
                         "_bridge_connection_id": relay.connection_id}
         return response
-    except BridgeAuthorizationUnavailable as exc:
-        # The bridge failed closed before writing any command. No operation
-        # was submitted, so callers must not quarantine it as an unknown send.
+    except PhoneRelayUnavailable as exc:
+        # No socket write was attempted. Only this explicit pre-dispatch
+        # error may release a reservation without outcome reconciliation.
         raise PhoneRouteUnavailable(str(exc)) from exc
     except PhoneRelayError as exc:
         raise PhoneEngineError(str(exc)) from exc

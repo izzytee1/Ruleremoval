@@ -31,6 +31,10 @@ class PhoneRelayError(RuntimeError):
     pass
 
 
+class PhoneRelayUnavailable(PhoneRelayError):
+    """A command could not be dispatched; no socket write was attempted."""
+
+
 class PhoneRelayManager:
     # Names the bridge in errors surfaced to the UI; the WhatsApp relay
     # (wa_relay.py) reuses this whole manager under its own label.
@@ -132,7 +136,7 @@ class PhoneRelayManager:
     ) -> dict[str, Any]:
         socket = self._socket
         if socket is None:
-            raise PhoneRelayError(f"{self.label} is not connected")
+            raise PhoneRelayUnavailable(f"{self.label} is not connected")
         request_id = uuid.uuid4().hex
         future: asyncio.Future = asyncio.get_running_loop().create_future()
         self._pending[request_id] = future
