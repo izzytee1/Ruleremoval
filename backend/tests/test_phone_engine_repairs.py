@@ -105,7 +105,12 @@ def test_hangup_is_device_aware_end_to_end():
     host = source("Services/EngineHost.cs")
     assert "public Func<string?, string?, string?, string?, Task<object>>? HangupAsync { get; set; }" in command_router
     assert "public Func<string?, string?, string?, string?, Task<object>>? HangupAsync { get => _router.HangupAsync; set => _router.HangupAsync = value; }" in bridge
-    assert 'Get(payload, "deviceId") ?? Get(payload, "device")' in command_router
+    assert 'GetControlDeviceId(payload)' in command_router
+    assert 'var literal = Get(payload, "deviceId");' in command_router
+    assert 'if (literal is not null) return literal;' in command_router
+    assert 'var selector = Get(payload, "device");' in command_router
+    assert 'requested is not null && !connectedDeviceId.Equals(requested, StringComparison.Ordinal)' in host
+    assert 'deviceId[7..]' not in host
     assert "await HangupAsync(" in command_router
     assert "private async Task<object> HangupAsync(string? deviceId, string? dialAttemptId, string? expectedNumber, string? observedCallId)" in host
     assert "The requested phone does not hold the active HFP call." in host
