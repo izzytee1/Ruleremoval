@@ -165,8 +165,8 @@ def test_only_affected_pending_job_is_parked(engine):
 
 
 def test_cascade_restart_stops_before_provider_on_unresolved_reservation(monkeypatch):
-    """Retained Rule 23: an existing unresolved reservation blocks duplicate provider dispatch
-    and records an uncertain attempt."""
+    """Retained Rule 23 + Target 64: an existing unresolved reservation blocks duplicate
+    provider dispatch, records an uncertain attempt, and preserves send_uncertain on finish."""
     run = SimpleNamespace(id='run', lead_id='lead', state='calling', outcome=None, completed_at=None,
                           active_call_session_id=None, call_index=0, triggered_by_user_id='rep', acting_for_user_id=None)
     monkeypatch.setattr(auto_send_cascade, '_enabled_channels', AsyncMock(return_value=SimpleNamespace(enabled=True, call_enabled=True, sms_enabled=False, whatsapp_enabled=False, email_enabled=False)))
@@ -181,10 +181,12 @@ def test_cascade_restart_stops_before_provider_on_unresolved_reservation(monkeyp
     db = SimpleNamespace(add=attempts.append, commit=AsyncMock(), flush=AsyncMock(),
                          get=AsyncMock(return_value=SimpleNamespace(id='lead')),
                          scalar=AsyncMock(return_value='a1'))
-    result = asyncio.run(auto_send_cascade.advance_cascade(db, run, moment=MOMENT))
-    assert result['reason'] == 'send_outcome_uncertain' and run.outcome == 'send_uncertain' and run.state == 'done'
+    first = asyncio.run(auto_send_cascade.advance_cascade(db, run, moment=MOMENT))
+    assert first['reason'] == 'send_outcome_uncertain' and run.call_index == 1
     assert attempts[0].status == 'uncertain' and attempts[0].channel == 'call'
-    db.commit.assert_awaited_once()
+    second = asyncio.run(auto_send_cascade.advance_cascade(db, run, moment=MOMENT))
+    assert second['reason'] == 'no_more_mobiles' and run.state == 'done' and run.outcome == 'send_uncertain'
+    assert db.commit.await_count == 2
     provider.assert_not_awaited()
 
 def test_campaign_uncertainty_does_not_count_as_success(monkeypatch):
