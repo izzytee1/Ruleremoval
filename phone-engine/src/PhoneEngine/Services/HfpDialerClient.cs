@@ -111,11 +111,24 @@ public sealed class HfpDialerClient : IDisposable
     public async Task<(string State, string? Number, string? CallId, bool Outgoing)> ObserveCallAsync(CancellationToken ct)
     {
         var response = await SendAtAsync("AT+CLCC", ct, TimeSpan.FromSeconds(3), redact: true);
-        var lines = response.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-        if (!lines.Contains("OK", StringComparer.OrdinalIgnoreCase))
+        return ParseCallObservation(response);
+    }
+
+    internal static (string State, string? Number, string? CallId, bool Outgoing) ParseCallObservation(string response)
+    {
+        if (!EngineHost.IsHfpCommandConfirmed(response))
             return ("unknown", null, null, false);
-        var calls = lines.Where(line => line.StartsWith("+CLCC:", StringComparison.OrdinalIgnoreCase)).ToArray();
-        if (calls.Length == 0) return ("idle", null, null, false);
+        var lines = response.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        var calls = lines.Where(line => line.StartsWith("+CLCC", StringComparison.OrdinalIgnoreCase)).ToArray();
+        if (calls.Length == 0)
+        {
+            // Ring/caller-ID notifications mixed into a query with no
+            // correlated CLCC row are not reliable evidence of idle.
+            if (lines.Any(line => line.Equals("RING", StringComparison.OrdinalIgnoreCase)
+                || line.StartsWith("+CLIP:", StringComparison.OrdinalIgnoreCase)))
+                return ("unknown", null, null, false);
+            return ("idle", null, null, false);
+        }
         if (calls.Length != 1) return ("multiple", null, null, false);
         var row = Regex.Match(calls[0],
             @"^\+CLCC:\s*([1-9][0-9]{0,7})\s*,\s*([01])\s*,\s*([0-6])\s*,\s*0\s*,\s*[01](?:\s*,\s*""(\+?[0-9*#][0-9 ()*#-]{0,31})""\s*,\s*[0-9]+(?:\s*,.*)?)?\s*$",
@@ -130,8 +143,11 @@ public sealed class HfpDialerClient : IDisposable
             "4" or "5" => "ringing",
             _ => "unknown",
         };
-        return state == "unknown" ? ("unknown", null, null, false) :
-            (state, row.Groups[4].Success ? row.Groups[4].Value : null, row.Groups[1].Value, row.Groups[2].Value == "0");
+        var outgoing = row.Groups[2].Value == "0";
+        if (state == "unknown" || (state == "ringing" && outgoing) ||
+            ((state is "dialing" or "outgoing_ringing") && !outgoing))
+            return ("unknown", null, null, false);
+        return (state, row.Groups[4].Success ? row.Groups[4].Value : null, row.Groups[1].Value, outgoing);
     }
 
     public Task<string> AnswerAsync(CancellationToken ct)
