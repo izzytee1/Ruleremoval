@@ -37,16 +37,24 @@ public sealed class HfpDialerClient : IDisposable
             throw new InvalidOperationException("HFP RFCOMM service not found for selected device.");
         }
 
-        _socket = new StreamSocket();
-        await CoreProtocolUtil.WithTimeout(_socket.ConnectAsync(
-            service.ConnectionHostName,
-            service.ConnectionServiceName,
-            SocketProtectionLevel.BluetoothEncryptionAllowNullAuthentication).AsTask(ct), TimeSpan.FromSeconds(20), ct);
+        try
+        {
+            _socket = new StreamSocket();
+            await CoreProtocolUtil.WithTimeout(_socket.ConnectAsync(
+                service.ConnectionHostName,
+                service.ConnectionServiceName,
+                SocketProtectionLevel.BluetoothEncryptionAllowNullAuthentication).AsTask(ct), TimeSpan.FromSeconds(20), ct);
 
-        _writer = new DataWriter(_socket.OutputStream);
-        _reader = new DataReader(_socket.InputStream) { InputStreamOptions = InputStreamOptions.Partial };
-        _connectedDeviceId = device.Id;
-        _log.Info("HFP", $"HFP RFCOMM connected. ServiceId={service.ServiceId.Uuid}; Channel={service.ConnectionServiceName}");
+            _writer = new DataWriter(_socket.OutputStream);
+            _reader = new DataReader(_socket.InputStream) { InputStreamOptions = InputStreamOptions.Partial };
+            _connectedDeviceId = device.Id;
+            _log.Info("HFP", $"HFP RFCOMM connected. ServiceId={service.ServiceId.Uuid}; Channel={service.ConnectionServiceName}");
+        }
+        catch
+        {
+            DisconnectCore();
+            throw;
+        }
     }
 
     private async Task<Windows.Devices.Bluetooth.Rfcomm.RfcommDeviceService?> FindServiceAsync(DeviceRecord device, CancellationToken ct)
@@ -173,14 +181,23 @@ public sealed class HfpDialerClient : IDisposable
 
     private void DisconnectCore()
     {
-        _reader?.Dispose();
-        _writer?.DetachStream();
-        _writer?.Dispose();
-        _socket?.Dispose();
+        var reader = _reader;
+        var writer = _writer;
+        var socket = _socket;
         _reader = null;
         _writer = null;
         _socket = null;
         _connectedDeviceId = null;
+        try { reader?.Dispose(); }
+        finally
+        {
+            try
+            {
+                try { writer?.DetachStream(); }
+                finally { writer?.Dispose(); }
+            }
+            finally { socket?.Dispose(); }
+        }
     }
 
     private async Task<string> SendAtAsync(string command, CancellationToken ct, TimeSpan? receiveTimeout = null, bool redact = false)
@@ -188,14 +205,24 @@ public sealed class HfpDialerClient : IDisposable
         EnsureConnected();
         var line = command.EndsWith("\r", StringComparison.Ordinal) ? command : command + "\r";
         var bytes = Encoding.ASCII.GetBytes(line);
-        _writer!.WriteBytes(bytes);
-        await CoreProtocolUtil.WithTimeout(_writer.StoreAsync().AsTask(ct), TimeSpan.FromSeconds(5), ct);
-        await CoreProtocolUtil.WithTimeout(_writer.FlushAsync().AsTask(ct), TimeSpan.FromSeconds(5), ct);
-        _log.Info("HFP", redact ? $"TX: {command.Split('=')[0]} (details redacted)" : $"TX: {command}");
+        try
+        {
+            _writer!.WriteBytes(bytes);
+            await CoreProtocolUtil.WithTimeout(_writer.StoreAsync().AsTask(ct), TimeSpan.FromSeconds(5), ct);
+            await CoreProtocolUtil.WithTimeout(_writer.FlushAsync().AsTask(ct), TimeSpan.FromSeconds(5), ct);
+            _log.Info("HFP", redact ? $"TX: {command.Split('=')[0]} (details redacted)" : $"TX: {command}");
 
-        var response = await ReadAtResponseAsync(receiveTimeout ?? TimeSpan.FromSeconds(5), ct);
-        _log.Info("HFP", redact ? "RX: AT response details redacted" : $"RX: {response.Replace("\r", "\\r").Replace("\n", "\\n")}");
-        return response;
+            var response = await ReadAtResponseAsync(receiveTimeout ?? TimeSpan.FromSeconds(5), ct);
+            _log.Info("HFP", redact ? "RX: AT response details redacted" : $"RX: {response.Replace("\r", "\\r").Replace("\n", "\\n")}");
+            return response;
+        }
+        catch
+        {
+            // A broken write/read leaves command acceptance unknown. Drop the
+            // stream so a later independent command can reconnect; never replay.
+            DisconnectCore();
+            throw;
+        }
     }
 
     private async Task<string> ReadAtResponseAsync(TimeSpan timeout, CancellationToken ct)
