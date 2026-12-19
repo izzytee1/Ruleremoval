@@ -205,10 +205,14 @@ public sealed class EngineHost : IDisposable
         return new { ok = true, deviceCount = devices.Length, devices, roundRobinCursor };
     }
 
-    private Task<object> MessagesAsync(int limit)
+    private Task<object> MessagesAsync(int limit, string? deviceMode)
     {
+        // An explicit handset must be filtered before the recent-history limit.
+        // Unqualified reads retain the existing whole-bridge cache behavior.
+        var deviceId = string.IsNullOrEmpty(deviceMode) || deviceMode == "all" ? null :
+            deviceMode.StartsWith("device:", StringComparison.Ordinal) ? deviceMode["device:".Length..] : deviceMode;
         EngineMessage[] rows;
-        lock (_stateGate) rows = SortMessages(_messages).Take(limit).ToArray();
+        lock (_stateGate) rows = SelectMessageRows(_messages, limit, deviceId);
         return Task.FromResult<object>(new { ok = true, count = rows.Length, messages = rows.Select(ToBridgeMessage).ToArray() });
     }
 
@@ -314,7 +318,7 @@ public sealed class EngineHost : IDisposable
             }
 
             EngineMessage[] responseRows;
-            lock (_stateGate) responseRows = SortMessages(_messages).Take(limit).ToArray();
+            lock (_stateGate) responseRows = SelectMessageRows(_messages, limit, device.Id);
             return new { ok = true, device = device.Name, deviceId = device.Id, count = responseRows.Length, messages = responseRows.Select(ToBridgeMessage).ToArray() };
         }
         finally
@@ -716,6 +720,10 @@ public sealed class EngineHost : IDisposable
 
     private static IEnumerable<EngineMessage> DeduplicateMessages(IEnumerable<EngineMessage> messages)
         => SortMessages(messages.GroupBy(m => $"{m.DeviceId}|{m.Folder}|{m.Handle}", StringComparer.OrdinalIgnoreCase).Select(g => g.Last()));
+
+    internal static EngineMessage[] SelectMessageRows(IEnumerable<EngineMessage> messages, int limit, string? deviceId)
+        => SortMessages(deviceId is null ? messages : messages.Where(m => string.Equals(m.DeviceId, deviceId, StringComparison.Ordinal)))
+            .Take(limit).ToArray();
 
     private static IEnumerable<EngineMessage> SortMessages(IEnumerable<EngineMessage> messages)
         => messages.OrderByDescending(m => ParseTimestamp(m.Date) ?? DateTimeOffset.MinValue).ThenByDescending(m => m.Handle, StringComparer.OrdinalIgnoreCase);

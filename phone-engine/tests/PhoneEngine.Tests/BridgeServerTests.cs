@@ -41,7 +41,7 @@ public sealed class BridgeHarness : IDisposable
         Server.HealthAsync = () => Record("health", new { ok = true, service = "Phone Engine Bridge", authRequired = true });
         Server.DevicesAsync = () => Record("devices", new { ok = true, devices = new[] { new { id = "dev-1", name = "Test Phone" } } });
         Server.RefreshDevicesAsync = () => Record("refresh-devices", new { ok = true, devices = Array.Empty<object>() });
-        Server.MessagesAsync = limit => Record($"messages:{limit}", new { ok = true, count = 0 });
+        Server.MessagesAsync = (limit, device) => Record($"messages:{limit}:{device ?? "<null>"}", new { ok = true, count = 0 });
         Server.RefreshInboxAsync = (limit, device) => Record($"refresh-inbox:{limit}:{device ?? "<null>"}", new { ok = true });
         Server.ContactsAsync = () => Record("contacts", new { ok = true, contacts = Array.Empty<object>() });
         Server.RefreshContactsAsync = device => Record($"refresh-contacts:{device ?? "<null>"}", new { ok = true });
@@ -281,8 +281,16 @@ public class BridgeRoutingTests
         foreach (var (query, expected) in new[] { ("?limit=17", 17), ("?limit=0", 1), ("?limit=9999", 500), ("?limit=abc", 250), ("", 250) })
         {
             await harness.Client.SendAsync(harness.Authorized(HttpMethod.Get, "messages" + query));
-            Assert.Equal($"messages:{expected}", harness.Calls[^1]);
+            Assert.Equal($"messages:{expected}:<null>", harness.Calls[^1]);
         }
+    }
+
+    [Fact]
+    public async Task CachedMessagesForwardTheExactDeviceSelector()
+    {
+        using var harness = new BridgeHarness();
+        await harness.Client.SendAsync(harness.Authorized(HttpMethod.Get, "messages?limit=2&device=device:abc"));
+        Assert.Equal("messages:2:device:abc", harness.Calls[^1]);
     }
 
     [Fact]

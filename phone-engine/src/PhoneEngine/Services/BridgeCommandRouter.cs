@@ -16,7 +16,7 @@ public sealed class BridgeCommandRouter
     public Func<Task<object>>? HealthAsync { get; set; }
     public Func<Task<object>>? DevicesAsync { get; set; }
     public Func<Task<object>>? RefreshDevicesAsync { get; set; }
-    public Func<int, Task<object>>? MessagesAsync { get; set; }
+    public Func<int, string?, Task<object>>? MessagesAsync { get; set; }
     public Func<int, string?, Task<object>>? RefreshInboxAsync { get; set; }
     public Func<Task<object>>? ContactsAsync { get; set; }
     public Func<string?, Task<object>>? RefreshContactsAsync { get; set; }
@@ -62,7 +62,7 @@ public sealed class BridgeCommandRouter
                 "" or "health" => Ok(HealthAsync is null ? new { ok = true, service = "Phone Engine Bridge" } : await HealthAsync()),
                 "devices" => Ok(DevicesAsync is null ? Missing("Devices") : await DevicesAsync()),
                 "refresh-devices" => Ok(RefreshDevicesAsync is null ? Missing("Refresh devices") : await RefreshDevicesAsync()),
-                "messages" => Ok(MessagesAsync is null ? Missing("Messages") : await MessagesAsync(ParseInt(query.GetValueOrDefault("limit"), 250))),
+                "messages" => Ok(MessagesAsync is null ? Missing("Messages") : await MessagesAsync(ParseInt(query.GetValueOrDefault("limit"), 250), query.GetValueOrDefault("device"))),
                 "refresh-inbox" => Ok(RefreshInboxAsync is null ? Missing("Refresh inbox") : await RefreshInboxAsync(ParseInt(query.GetValueOrDefault("limit"), 250), query.GetValueOrDefault("device"))),
                 "diagnostics" => Ok(new { ok = true, entries = (_log?.Entries ?? Array.Empty<PhoneEngine.Models.DiagnosticLogEntry>()).TakeLast(Math.Clamp(ParseInt(query.GetValueOrDefault("limit"), 200), 1, 500)) }),
                 "contacts" => Ok(ContactsAsync is null ? Missing("Contacts") : await ContactsAsync()),

@@ -422,3 +422,23 @@ public class MessageHistoryStoreTests : IDisposable
         Assert.Equal("'; DELETE FROM message_history; --", loaded.Body);
     }
 }
+
+
+public class SelectedMessageCacheTests
+{
+    [Fact]
+    public void SelectedHandsetIsFilteredBeforeTheRecentLimit()
+    {
+        var rows = new[]
+        {
+            new EngineMessage { DeviceId = "other", Handle = "4", Date = "2026-12-18T15:00:00Z" },
+            new EngineMessage { DeviceId = "other", Handle = "3", Date = "2026-12-18T14:00:00Z" },
+            new EngineMessage { DeviceId = "selected-phone", Handle = "2", Date = "2026-12-18T13:00:00Z" },
+            new EngineMessage { DeviceId = "selected-phone", Handle = "1", Date = "2026-12-18T12:00:00Z" }
+        };
+        Assert.Equal(new[] { "2", "1" }, EngineHost.SelectMessageRows(rows, 2, "selected-phone").Select(row => row.Handle));
+        Assert.Equal(new[] { "4", "3" }, EngineHost.SelectMessageRows(rows, 2, null).Select(row => row.Handle));
+        Assert.Empty(EngineHost.SelectMessageRows(rows, 2, "missing"));
+        Assert.Empty(EngineHost.SelectMessageRows(rows, 2, ""));
+    }
+}

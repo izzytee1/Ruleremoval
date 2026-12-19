@@ -31,7 +31,7 @@ public sealed class BridgeServer : IDisposable
     public Func<Task<object>>? HealthAsync { get => _router.HealthAsync; set => _router.HealthAsync = value; }
     public Func<Task<object>>? DevicesAsync { get => _router.DevicesAsync; set => _router.DevicesAsync = value; }
     public Func<Task<object>>? RefreshDevicesAsync { get => _router.RefreshDevicesAsync; set => _router.RefreshDevicesAsync = value; }
-    public Func<int, Task<object>>? MessagesAsync { get => _router.MessagesAsync; set => _router.MessagesAsync = value; }
+    public Func<int, string?, Task<object>>? MessagesAsync { get => _router.MessagesAsync; set => _router.MessagesAsync = value; }
     public Func<int, string?, Task<object>>? RefreshInboxAsync { get => _router.RefreshInboxAsync; set => _router.RefreshInboxAsync = value; }
     public Func<Task<object>>? ContactsAsync { get => _router.ContactsAsync; set => _router.ContactsAsync = value; }
     public Func<string?, Task<object>>? RefreshContactsAsync { get => _router.RefreshContactsAsync; set => _router.RefreshContactsAsync = value; }
