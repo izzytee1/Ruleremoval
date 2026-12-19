@@ -2,6 +2,12 @@
 
 The caller serializes mutations using the CRM mailbox row lock. Never dispatch
 after a failed/uncertain append. This module does not send or log messages.
+
+The provider folder is an append-only revision ledger. Superseded revisions are
+compacted after a confirmed write so completed jobs cannot permanently exhaust
+the folder. Latest revisions, integrity signatures, and unknown-outcome
+(attempted/uncertain) payloads are retained. Per-record size and a high folder
+safety ceiling remain; they are resource bounds, not a campaign audience cap.
 """
 from contextlib import contextmanager
 from email import policy
@@ -21,8 +27,11 @@ from forge_backend.core.crypto import decrypt_secret
 from forge_backend.services.mail_fetch import CONNECT_TIMEOUT_SECONDS, PRIVATE_SCHEDULE_FOLDER
 from forge_backend.services.mailbox_access import is_company_mailbox
 
-_MAX_RECORDS = 200
 _MAX_BYTES = 192 * 1024
+_READ_PAGE = 50
+# Pathological-folder bound after compaction. Not a campaign group ceiling.
+_MAX_FOLDER_RECORDS = 5000
+_COMPACT_WHEN_COUNT_EXCEEDS = 40
 
 
 def _check(mailbox, user):
@@ -64,6 +73,46 @@ def _provider(mailbox, password):
                 pass
 
 
+def _folder_count(selected):
+    if (not selected or not isinstance(selected[0], bytes) or not selected[0].isdigit()):
+        raise HTTPException(409, "Private provider schedule folder needs maintenance")
+    count = int(selected[0])
+    if count > _MAX_FOLDER_RECORDS:
+        raise HTTPException(409, "Private provider schedule folder needs maintenance")
+    return count
+
+
+def _parse_record(mailbox, tenant, uid, blob):
+    if len(blob) > _MAX_BYTES:
+        raise HTTPException(409, "Private provider record exceeds safe read size")
+    msg = BytesParser(policy=policy.default).parsebytes(blob)
+    raw = msg.get_payload(decode=True)
+    signature = str(msg.get('X-Aurora-Schedule-Signature', '')).strip()
+    if not isinstance(raw, bytes) or not hmac.compare_digest(
+            signature.encode(), _signature(mailbox, tenant, raw).encode()):
+        raise HTTPException(409, "Private provider record failed integrity validation")
+    try:
+        row = json.loads(raw)
+        if (not isinstance(row, dict) or str(UUID(row['id'])) != row['id']
+                or row['id'] != str(msg.get('X-Aurora-Schedule-Id'))
+                or type(row['revision']) is not int or row['revision'] < 1
+                or not isinstance(row['payload'], dict)):
+            raise ValueError()
+    except (KeyError, TypeError, ValueError, AttributeError):
+        raise HTTPException(409, "Private provider record has an invalid format") from None
+    row = dict(row)
+    row["_uid"] = uid
+    return row
+
+
+def _fetch_uid(client, mailbox, tenant, uid):
+    status, data = client.uid('FETCH', uid, f'(BODY.PEEK[]<0.{_MAX_BYTES + 1}>)')
+    blobs = [x[1] for x in data or [] if isinstance(x, tuple) and isinstance(x[1], bytes)]
+    if status != 'OK' or len(blobs) != 1:
+        raise HTTPException(502, "Private provider record could not be read")
+    return _parse_record(mailbox, tenant, uid, blobs[0])
+
+
 def _records(client, mailbox, tenant, job_id=None, *, create=False):
     status, selected = client.select(PRIVATE_SCHEDULE_FOLDER, readonly=True)
     if status != "OK":
@@ -76,9 +125,7 @@ def _records(client, mailbox, tenant, job_id=None, *, create=False):
         status, selected = client.select(PRIVATE_SCHEDULE_FOLDER, readonly=True)
         if status != "OK":
             raise HTTPException(502, "Private schedule folder could not be opened")
-    if (not selected or not isinstance(selected[0], bytes) or not selected[0].isdigit()
-            or int(selected[0]) > _MAX_RECORDS):
-        raise HTTPException(409, "Private provider schedule folder needs maintenance")
+    folder_count = _folder_count(selected)
     criteria = ['HEADER', 'X-Aurora-Schedule', 'v1']
     if job_id is not None:
         criteria += ['HEADER', 'X-Aurora-Schedule-Id', job_id]
@@ -86,32 +133,17 @@ def _records(client, mailbox, tenant, job_id=None, *, create=False):
     if status != 'OK':
         raise HTTPException(502, "Private provider search failed")
     uids = b' '.join(x for x in data or [] if isinstance(x, bytes)).split()
-    if len(uids) > _MAX_RECORDS:
+    if len(uids) > _MAX_FOLDER_RECORDS:
         raise HTTPException(409, "Private provider schedule folder needs maintenance")
     rows = []
-    for uid in uids:
-        status, data = client.uid('FETCH', uid, f'(BODY.PEEK[]<0.{_MAX_BYTES + 1}>)')
-        blobs = [x[1] for x in data or [] if isinstance(x, tuple) and isinstance(x[1], bytes)]
-        if status != 'OK' or len(blobs) != 1:
-            raise HTTPException(502, "Private provider record could not be read")
-        if len(blobs[0]) > _MAX_BYTES:
-            raise HTTPException(409, "Private provider record exceeds safe read size")
-        msg = BytesParser(policy=policy.default).parsebytes(blobs[0])
-        raw = msg.get_payload(decode=True)
-        if not isinstance(raw, bytes) or not hmac.compare_digest(
-                str(msg.get('X-Aurora-Schedule-Signature', '')).encode(), _signature(mailbox, tenant, raw).encode()):
-            raise HTTPException(409, "Private provider record failed integrity validation")
-        try:
-            row = json.loads(raw)
-            if (not isinstance(row, dict) or str(UUID(row['id'])) != row['id']
-                    or row['id'] != str(msg.get('X-Aurora-Schedule-Id'))
-                    or type(row['revision']) is not int or row['revision'] < 1
-                    or not isinstance(row['payload'], dict)):
-                raise ValueError()
-        except (KeyError, TypeError, ValueError, AttributeError):
-            raise HTTPException(409, "Private provider record has an invalid format") from None
-        rows.append(row)
-    return rows, int(selected[0])
+    for index in range(0, len(uids), _READ_PAGE):
+        for uid in uids[index:index + _READ_PAGE]:
+            rows.append(_fetch_uid(client, mailbox, tenant, uid))
+    return rows, folder_count
+
+
+def _public_row(row):
+    return {key: value for key, value in row.items() if key != "_uid"}
 
 
 def _latest(rows):
@@ -129,26 +161,88 @@ def _latest(rows):
 
 def _read(mailbox, password, tenant, job_id=None):
     with _provider(mailbox, password) as client:
-        records, _ = _records(client, mailbox, tenant, job_id)
+        records, folder_count = _records(client, mailbox, tenant, job_id)
+        if folder_count > _COMPACT_WHEN_COUNT_EXCEEDS:
+            _compact_superseded(client, mailbox, tenant)
+            records, _ = _records(client, mailbox, tenant, job_id)
         rows = _latest(records)
-    return list(rows.values()) if job_id is None else rows.get(job_id)
+    cleaned = {key: _public_row(row) for key, row in rows.items()}
+    return list(cleaned.values()) if job_id is None else cleaned.get(job_id)
 
 
 def _required_remaining_records(payload):
-    """Leave room for each pending claim/result and for stopping active work."""
+    """Leave room for the next claim/result of active work and for stopping it.
+
+    Reservation is per active job, not per pending group. Group count is not a
+    sending quota; each group still writes its own claim and outcome revisions,
+    which compaction later reduces to the latest signed record.
+    """
     if payload["state"] not in {"scheduled", "paused"}:
         return 0
-    return 1 + 2 * sum(group["status"] == "pending" for group in payload["groups"])
+    pending = any(group.get("status") == "pending" for group in payload.get("groups") or [])
+    attempted = any(group.get("status") == "attempted" for group in payload.get("groups") or [])
+    return 1 + (2 if pending or attempted else 0)
+
+
+def _compact_superseded(client, mailbox, tenant):
+    """Drop superseded signed revisions. Never delete the latest revision of a job.
+
+    Compaction is best-effort after a confirmed write or a large read. A crash
+    leaves extra revisions; readers still select the highest revision and refuse
+    conflicting duplicates. Unknown-outcome payloads live on the latest revision.
+    """
+    try:
+        status, selected = client.select(PRIVATE_SCHEDULE_FOLDER, readonly=False)
+        if status != "OK":
+            return
+        _folder_count(selected)
+        status, data = client.uid('SEARCH', None, 'HEADER', 'X-Aurora-Schedule', 'v1')
+        if status != 'OK':
+            return
+        uids = b' '.join(x for x in data or [] if isinstance(x, bytes)).split()
+        rows = [_fetch_uid(client, mailbox, tenant, uid) for uid in uids]
+        latest = _latest(rows)
+        keep = {row["_uid"] for row in latest.values()}
+        deleted = False
+        for row in rows:
+            if row["_uid"] in keep:
+                continue
+            store_status, _ = client.uid('STORE', row["_uid"], '+FLAGS', r'(\Deleted)')
+            if store_status == 'OK':
+                deleted = True
+        if deleted:
+            client.expunge()
+    except HTTPException:
+        raise
+    except (OSError, imaplib.IMAP4.error, ValueError, TypeError):
+        return
+
+
+def _encode_record(mailbox, tenant, row):
+    raw = json.dumps(_public_row(row), separators=(',', ':'), allow_nan=False).encode()
+    msg = EmailMessage(policy=policy.SMTP)
+    msg['Subject'] = "Aurora private schedule record"
+    msg['X-Aurora-Schedule'] = 'v1'
+    msg['X-Aurora-Schedule-Id'] = row['id']
+    msg['X-Aurora-Schedule-Signature'] = _signature(mailbox, tenant, raw)
+    msg.set_content(raw, maintype='application', subtype='json', cte='base64')
+    encoded = msg.as_bytes()
+    if len(encoded) > _MAX_BYTES:
+        raise HTTPException(422, "Private schedule is too large for provider storage")
+    return encoded
 
 
 def _put(mailbox, password, tenant, job_id, payload, expected_revision):
     with _provider(mailbox, password) as client:
         rows, folder_count = _records(client, mailbox, tenant, create=True)
+        if folder_count > _COMPACT_WHEN_COUNT_EXCEEDS:
+            _compact_superseded(client, mailbox, tenant)
+            rows, folder_count = _records(client, mailbox, tenant, create=True)
         latest = _latest(rows)
         current = latest.get(job_id)
         if (current['revision'] if current else None) != expected_revision:
             raise HTTPException(409, "Private schedule changed; reload before proceeding")
-        if folder_count >= _MAX_RECORDS:
+        if folder_count >= _MAX_FOLDER_RECORDS:
             raise HTTPException(409, "Private provider schedule folder needs maintenance")
         old_payload = current["payload"] if current else None
         operating_states = {"scheduled", "paused"}
@@ -159,29 +253,26 @@ def _put(mailbox, password, tenant, job_id, payload, expected_revision):
             required = 1 + _required_remaining_records(payload)
             required += sum(_required_remaining_records(row["payload"])
                             for key, row in latest.items() if key != job_id)
-            if folder_count + required > _MAX_RECORDS:
+            if folder_count + required > _MAX_FOLDER_RECORDS:
                 raise HTTPException(409, "Private provider folder is too full to schedule or resume safely")
         claiming = old_payload is not None and (
             sum(group["status"] == "attempted" for group in payload["groups"])
             > sum(group["status"] == "attempted" for group in old_payload["groups"])
         )
-        if claiming and folder_count + 2 > _MAX_RECORDS:
+        if claiming and folder_count + 2 > _MAX_FOLDER_RECORDS:
             raise HTTPException(409, "Private provider folder has no room to safely record a send outcome")
         row = {'id': job_id, 'revision': (expected_revision or 0) + 1, 'payload': payload}
-        raw = json.dumps(row, separators=(',', ':'), allow_nan=False).encode()
-        msg = EmailMessage(policy=policy.SMTP)
-        msg['Subject'] = "Aurora private schedule record"
-        msg['X-Aurora-Schedule'] = 'v1'
-        msg['X-Aurora-Schedule-Id'] = job_id
-        msg['X-Aurora-Schedule-Signature'] = _signature(mailbox, tenant, raw)
-        msg.set_content(raw, maintype='application', subtype='json', cte='base64')
-        encoded = msg.as_bytes()
-        if len(encoded) > _MAX_BYTES:
-            raise HTTPException(422, "Private schedule is too large for provider storage")
+        encoded = _encode_record(mailbox, tenant, row)
         status, _ = client.append(PRIVATE_SCHEDULE_FOLDER, r'(\Seen)', None, encoded)
         if status != 'OK':
             raise HTTPException(502, "Private provider write could not be confirmed")
-        return row
+        try:
+            _compact_superseded(client, mailbox, tenant)
+        except HTTPException:
+            # The new revision is already confirmed. Extra historical records
+            # remain readable; dispatch still uses the latest signed revision.
+            pass
+        return _public_row(row)
 
 
 def _id(value):

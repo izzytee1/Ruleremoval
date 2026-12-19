@@ -25,6 +25,11 @@ from forge_backend.services.email_sent_evidence import require_provider_sent_evi
 router = APIRouter(prefix="/api/v1/email/campaigns")
 
 
+class EmailCampaignStateOut(BaseModel):
+    id: str
+    state: str
+
+
 class EmailCampaignIn(BaseModel):
     name: str = Field(min_length=1, max_length=160)
     owner_user_id: str
@@ -120,7 +125,7 @@ async def sender_and_mailbox(db: AsyncSession, campaign: EmailCampaign) -> tuple
     return sender, mailbox
 
 
-@router.post("")
+@router.post("", response_model=EmailCampaignStateOut)
 async def create_email_campaign(data: EmailCampaignIn, user: User = Depends(current_user), db: AsyncSession = Depends(db_session)):
     if data.max_delay_seconds < data.min_delay_seconds:
         raise HTTPException(422, "Invalid delay range")
@@ -157,7 +162,7 @@ async def create_email_campaign(data: EmailCampaignIn, user: User = Depends(curr
     return {"id": row.id, "state": row.state}
 
 
-@router.patch("/{campaign_id}")
+@router.patch("/{campaign_id}", response_model=EmailCampaignStateOut)
 async def edit_email_campaign(campaign_id: str, data: EmailCampaignEdit, user: User = Depends(current_user), db: AsyncSession = Depends(db_session)):
     row = await get_campaign(db, user, campaign_id, lock=True)
     if row.state != "draft":

@@ -31,6 +31,59 @@ from .dependencies import current_user
 router = APIRouter(prefix="/api/v1/cascade", tags=["cascade"])
 
 
+class CascadeUserSettingsOut(BaseModel):
+    user_id: str
+    default_call_enabled: bool | None = None
+    default_sms_enabled: bool | None = None
+    default_whatsapp_enabled: bool | None = None
+    default_email_enabled: bool | None = None
+    after_call_disposition_enabled: bool | None = None
+
+
+class CascadeLeadSettingsOut(BaseModel):
+    lead_id: str
+    enabled: bool
+    call_enabled: bool
+    sms_enabled: bool
+    whatsapp_enabled: bool
+    email_enabled: bool
+
+
+class CascadeAttemptOut(BaseModel):
+    channel: str
+    target: str
+    status: str
+    reason: str | None = None
+    attempted_at: str
+
+
+class CascadeRunOut(BaseModel):
+    id: str
+    lead_id: str
+    state: str
+    outcome: str | None = None
+    started_at: str
+    completed_at: str | None = None
+    attempts: list[CascadeAttemptOut]
+
+
+class CascadeReconcileOut(BaseModel):
+    id: str
+    status: str
+    sent_at: str | None = None
+
+
+class SenderIdentityOut(BaseModel):
+    id: str
+    email_address: str
+    display_name: str
+    is_primary: bool
+
+
+class OkOut(BaseModel):
+    ok: bool
+
+
 def user_settings_payload(row) -> dict:
     return {
         "user_id": row.user_id, "default_call_enabled": row.default_call_enabled,
@@ -56,12 +109,12 @@ class UserSettingsIn(BaseModel):
     after_call_disposition_enabled: bool | None = None
 
 
-@router.get("/settings/me")
+@router.get("/settings/me", response_model=CascadeUserSettingsOut, response_model_exclude_none=True)
 async def read_my_settings(user: User = Depends(current_user), db: AsyncSession = Depends(db_session)):
     return user_settings_payload(await get_or_create_user_settings(db, user.id))
 
 
-@router.put("/settings/me")
+@router.put("/settings/me", response_model=CascadeUserSettingsOut, response_model_exclude_none=True)
 async def write_my_settings(data: UserSettingsIn, user: User = Depends(current_user), db: AsyncSession = Depends(db_session)):
     changes = data.model_dump(exclude_none=True)
     return user_settings_payload(await update_user_settings(db, user.id, **changes))
@@ -75,13 +128,13 @@ class LeadSettingsIn(BaseModel):
     email_enabled: bool | None = None
 
 
-@router.get("/leads/{lead_id}/settings")
+@router.get("/leads/{lead_id}/settings", response_model=CascadeLeadSettingsOut)
 async def read_lead_settings(lead_id: str, user: User = Depends(current_user), db: AsyncSession = Depends(db_session)):
     lead = await require_visible_lead_id(db, user, lead_id)
     return lead_settings_payload(await get_or_create_lead_settings(db, lead))
 
 
-@router.put("/leads/{lead_id}/settings")
+@router.put("/leads/{lead_id}/settings", response_model=CascadeLeadSettingsOut)
 async def write_lead_settings(lead_id: str, data: LeadSettingsIn, user: User = Depends(current_user), db: AsyncSession = Depends(db_session)):
     lead = await require_visible_lead_id(db, user, lead_id)
     # Guarantees the settings row exists, so update_lead_settings below
@@ -92,7 +145,7 @@ async def write_lead_settings(lead_id: str, data: LeadSettingsIn, user: User = D
     return lead_settings_payload(row)
 
 
-@router.post("/leads/{lead_id}/start")
+@router.post("/leads/{lead_id}/start", response_model=CascadeRunOut)
 async def trigger_cascade(
     lead_id: str, user: User = Depends(current_user), db: AsyncSession = Depends(db_session),
     acting_for_user_id: str | None = Query(default=None),
@@ -110,7 +163,7 @@ async def trigger_cascade(
     return await cascade_state(db, run.id)
 
 
-@router.get("/runs/{run_id}")
+@router.get("/runs/{run_id}", response_model=CascadeRunOut)
 async def read_run(run_id: str, user: User = Depends(current_user), db: AsyncSession = Depends(db_session)):
     run = await db.get(CascadeRun, run_id)
     if not run:
@@ -119,7 +172,7 @@ async def read_run(run_id: str, user: User = Depends(current_user), db: AsyncSes
     return await cascade_state(db, run_id)
 
 
-@router.post("/runs/{run_id}/advance")
+@router.post("/runs/{run_id}/advance", response_model=CascadeRunOut)
 async def advance_run(run_id: str, user: User = Depends(current_user), db: AsyncSession = Depends(db_session)):
     """Steps the run once immediately, instead of waiting for the periodic
     scheduler — useful for ops/testing, harmless in production since the
@@ -138,7 +191,7 @@ async def advance_run(run_id: str, user: User = Depends(current_user), db: Async
     return await cascade_state(db, run_id)
 
 
-@router.post("/runs/{run_id}/attempts/{attempt_id}/reconcile-email")
+@router.post("/runs/{run_id}/attempts/{attempt_id}/reconcile-email", response_model=CascadeReconcileOut)
 async def reconcile_cascade_email(run_id: str, attempt_id: str, user: User = Depends(current_user),
                                   db: AsyncSession = Depends(db_session)):
     run = await db.scalar(select(CascadeRun).where(CascadeRun.id == run_id).with_for_update())
@@ -179,7 +232,7 @@ class SenderIdentityIn(BaseModel):
     is_primary: bool = False
 
 
-@router.get("/identities")
+@router.get("/identities", response_model=list[SenderIdentityOut])
 async def list_identities(user: User = Depends(current_user), db: AsyncSession = Depends(db_session), user_id: str | None = None):
     target = user.id
     if user_id and user_id != user.id:
@@ -188,7 +241,7 @@ async def list_identities(user: User = Depends(current_user), db: AsyncSession =
     return [{"id": r.id, "email_address": r.email_address, "display_name": r.display_name, "is_primary": r.is_primary} for r in rows]
 
 
-@router.post("/identities")
+@router.post("/identities", response_model=SenderIdentityOut)
 async def add_identity(data: SenderIdentityIn, user: User = Depends(current_user), db: AsyncSession = Depends(db_session), user_id: str | None = None):
     target = user.id
     if user_id and user_id != user.id:
@@ -205,7 +258,7 @@ async def add_identity(data: SenderIdentityIn, user: User = Depends(current_user
     return {"id": row.id, "email_address": row.email_address, "display_name": row.display_name, "is_primary": row.is_primary}
 
 
-@router.delete("/identities/{identity_id}")
+@router.delete("/identities/{identity_id}", response_model=OkOut)
 async def delete_identity(identity_id: str, user: User = Depends(current_user), db: AsyncSession = Depends(db_session)):
     row = await db.get(SenderIdentity, identity_id)
     if not row or row.user_id != user.id:

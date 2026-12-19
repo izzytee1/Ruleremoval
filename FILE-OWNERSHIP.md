@@ -22,9 +22,11 @@ Mail, email-campaign, provider, scanner (`backend/scanner_engine/`, `backend/tes
 
 Exclusive shared-file assignments added to `grok-repairs`: `backend/src/forge_backend/main.py`, `backend/src/forge_backend/services/inbound_sync.py`, `backend/tests/test_inbound_sync.py`, and `desktop-launcher/launch.py`.
 
+Previously unowned files assigned exclusively during the MASTER repair: `ui_router.py`, `voice_agent_router.py`, `lead_scoring_router.py`, `openapi_contracts.py`, `docs_ui.py`, and `docs_assets/` to `grok-repairs`; `key_pool_router.py` and `cascade_router.py` to `chatgpt-repairs`.
+
 Exclusive phone/campaign assignments added to `chatgpt-repairs`: `backend/src/forge_backend/services/campaign_engine.py`, `backend/src/forge_backend/api/router.py`, `backend/src/forge_backend/services/sending_policy.py`, and `backend/tests/test_routes_communications.py`.
 
-Remaining shared sources stay locked: `auto_send_cascade.py`, `ui_router.py`, migrations, and CI.
+Remaining shared sources stay locked: `auto_send_cascade.py`, migrations, and CI.
 
 ## grok-phone-repairs
 

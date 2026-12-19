@@ -56,6 +56,7 @@ MESSAGE_FETCH_LIMIT = 250
 MAIL_SYNC_TIMEOUT_SECONDS = 90.0
 INBOUND_FOLDERS = {"inbox", "received"}
 _MAILBOX_SYNC_LOCKS: dict[str, asyncio.Lock] = {}
+_MAILBOX_SYNC_USERS: dict[str, int] = {}
 
 
 def _mailbox_sync_lock(mailbox_id: str) -> asyncio.Lock:
@@ -63,7 +64,19 @@ def _mailbox_sync_lock(mailbox_id: str) -> asyncio.Lock:
     if lock is None:
         lock = asyncio.Lock()
         _MAILBOX_SYNC_LOCKS[mailbox_id] = lock
+    _MAILBOX_SYNC_USERS[mailbox_id] = _MAILBOX_SYNC_USERS.get(mailbox_id, 0) + 1
     return lock
+
+
+def _release_mailbox_sync_lock(mailbox_id: str, lock: asyncio.Lock) -> None:
+    remaining = _MAILBOX_SYNC_USERS.get(mailbox_id, 1) - 1
+    if remaining > 0:
+        _MAILBOX_SYNC_USERS[mailbox_id] = remaining
+        return
+    _MAILBOX_SYNC_USERS.pop(mailbox_id, None)
+    current = _MAILBOX_SYNC_LOCKS.get(mailbox_id)
+    if current is lock and not lock.locked():
+        _MAILBOX_SYNC_LOCKS.pop(mailbox_id, None)
 
 __all__ = [
     "store_phone_messages",
@@ -535,37 +548,40 @@ async def sync_inbound_email(db: AsyncSession, *, limit: int = MESSAGE_FETCH_LIM
         if not password:
             continue
         lock = _mailbox_sync_lock(mailbox.id)
-        if lock.locked():
-            skipped += 1
-            continue
-        async with lock:
-            try:
-                async with db.begin_nested():
-                    await asyncio.wait_for(
-                        sync_mailbox(db, mailbox, password),
-                        timeout=MAIL_SYNC_TIMEOUT_SECONDS,
-                    )
-                if mailbox.sync_state == "error" or mailbox.last_sync_error:
-                    mailbox.sync_state = "ok"
-                    mailbox.last_sync_error = None
-                synced += 1
-            except asyncio.CancelledError:
-                raise
-            except asyncio.TimeoutError:
-                mailbox.sync_state = "error"
-                mailbox.last_sync_error = "Mailbox sync timed out"
-                failed += 1
-                log.warning("inbound mail sync timed out for mailbox %s", mailbox.id)
-            except MailFetchError as exc:
-                mailbox.sync_state = "error"
-                mailbox.last_sync_error = str(exc)[:500]
-                failed += 1
-                log.warning("inbound mail sync failed for mailbox %s: %s", mailbox.id, exc)
-            except Exception:
-                mailbox.sync_state = "error"
-                mailbox.last_sync_error = "Unexpected mailbox sync error"
-                failed += 1
-                log.warning("inbound mail sync hit an unexpected error for mailbox %s", mailbox.id, exc_info=True)
+        try:
+            if lock.locked():
+                skipped += 1
+                continue
+            async with lock:
+                try:
+                    async with db.begin_nested():
+                        await asyncio.wait_for(
+                            sync_mailbox(db, mailbox, password),
+                            timeout=MAIL_SYNC_TIMEOUT_SECONDS,
+                        )
+                    if mailbox.sync_state == "error" or mailbox.last_sync_error:
+                        mailbox.sync_state = "ok"
+                        mailbox.last_sync_error = None
+                    synced += 1
+                except asyncio.CancelledError:
+                    raise
+                except asyncio.TimeoutError:
+                    mailbox.sync_state = "error"
+                    mailbox.last_sync_error = "Mailbox sync timed out"
+                    failed += 1
+                    log.warning("inbound mail sync timed out for mailbox %s", mailbox.id)
+                except MailFetchError as exc:
+                    mailbox.sync_state = "error"
+                    mailbox.last_sync_error = str(exc)[:500]
+                    failed += 1
+                    log.warning("inbound mail sync failed for mailbox %s: %s", mailbox.id, exc)
+                except Exception:
+                    mailbox.sync_state = "error"
+                    mailbox.last_sync_error = "Unexpected mailbox sync error"
+                    failed += 1
+                    log.warning("inbound mail sync hit an unexpected error for mailbox %s", mailbox.id, exc_info=True)
+        finally:
+            _release_mailbox_sync_lock(mailbox.id, lock)
     result = await process_mail_messages(db, limit=limit)
     summary = {"mailboxes_synced": synced, "mailboxes_failed": failed, **result}
     if skipped:

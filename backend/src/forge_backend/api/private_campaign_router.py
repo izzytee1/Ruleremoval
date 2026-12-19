@@ -39,6 +39,23 @@ class PrivateScheduleAction(BaseModel):
     action: str
 
 
+class PrivateAccountOut(BaseModel):
+    id: str
+    label: str
+
+
+class PrivateScheduleOut(BaseModel):
+    id: str
+    state: str
+    next_at: str | None = None
+    groups: int
+    attempted: int
+    accepted: int
+    partial: int
+    uncertain: int
+    failed: int
+
+
 async def _lead_targets(db: AsyncSession, user: User, group: PrivateScheduleGroup) -> dict:
     lead = await require_lead_access(db, user, group.lead_id)
     if lead is None:
@@ -61,7 +78,7 @@ async def _lead_targets(db: AsyncSession, user: User, group: PrivateScheduleGrou
     return {"lead_id": lead.id, "addresses": addresses}
 
 
-@router.get("/private-schedules/accounts")
+@router.get("/private-schedules/accounts", response_model=list[PrivateAccountOut])
 async def connected_private_accounts(response: Response, user: User = Depends(current_user),
                                      db: AsyncSession = Depends(db_session)):
     response.headers["Cache-Control"] = "no-store"
@@ -76,7 +93,7 @@ async def connected_private_accounts(response: Response, user: User = Depends(cu
     return [{"id": m.id, "label": m.display_name or m.email_address} for m in rows]
 
 
-@router.post("/{mailbox_id}/private-schedules")
+@router.post("/{mailbox_id}/private-schedules", response_model=PrivateScheduleOut)
 async def create_private_schedule(mailbox_id: str, data: PrivateScheduleIn, response: Response,
                                   user: User = Depends(current_user), db: AsyncSession = Depends(db_session)):
     response.headers["Cache-Control"] = "no-store"
@@ -117,7 +134,7 @@ async def create_private_schedule(mailbox_id: str, data: PrivateScheduleIn, resp
     return scheduled_view(record)
 
 
-@router.get("/{mailbox_id}/private-schedules")
+@router.get("/{mailbox_id}/private-schedules", response_model=list[PrivateScheduleOut])
 async def get_private_schedules(mailbox_id: str, response: Response,
                                 user: User = Depends(current_user), db: AsyncSession = Depends(db_session)):
     response.headers["Cache-Control"] = "no-store"
@@ -133,7 +150,7 @@ async def get_private_schedules(mailbox_id: str, response: Response,
     return result
 
 
-@router.post("/{mailbox_id}/private-schedules/{job_id}/state")
+@router.post("/{mailbox_id}/private-schedules/{job_id}/state", response_model=PrivateScheduleOut)
 async def change_private_schedule(mailbox_id: str, job_id: str, data: PrivateScheduleAction, response: Response,
                                   user: User = Depends(current_user), db: AsyncSession = Depends(db_session)):
     response.headers["Cache-Control"] = "no-store"

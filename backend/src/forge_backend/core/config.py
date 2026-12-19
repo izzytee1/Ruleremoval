@@ -11,7 +11,11 @@ DEFAULT_ENV_FILE = Path(__file__).resolve().parents[3] / ".env"
 # Explicitly empty means environment-only configuration (CI / secret manager).
 _config_file = os.environ.get("FORGE_CONFIG_FILE")
 ENV_FILE = DEFAULT_ENV_FILE if _config_file is None else (Path(_config_file) if _config_file else None)
-MAX_UPLOAD_BYTES = 48 * 1024 * 1024
+DEFAULT_UPLOAD_BYTES = 48 * 1024 * 1024
+# Absolute parser/resource ceiling. Operators may raise the configured budget
+# above the historical 48 MiB default for legitimate large statements; ZIP
+# member, depth, and expansion bounds remain in scanner intake.
+MAX_UPLOAD_BYTES = 256 * 1024 * 1024
 
 
 class Settings(BaseSettings):
@@ -28,7 +32,7 @@ class Settings(BaseSettings):
     allowed_origins: str = "http://127.0.0.1:5173,http://localhost:5173"
     timezone: str = "America/New_York"
     request_rate_limit_per_minute: int = 120
-    max_upload_bytes: int = MAX_UPLOAD_BYTES
+    max_upload_bytes: int = DEFAULT_UPLOAD_BYTES
     audit_retention_days: int = 365
     auth_backend: str = "crm"
     background_tasks_enabled: bool = True

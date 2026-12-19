@@ -18,6 +18,7 @@ from zlib import error as ZlibError
 MAX_ARCHIVE_MEMBERS = 1000
 MAX_ZIP_DEPTH = 3
 MAX_INTAKE_BYTES = 48 * 1024 * 1024
+ABSOLUTE_MAX_INTAKE_BYTES = 256 * 1024 * 1024
 READ_CHUNK_BYTES = 1024 * 1024
 IMAGE_SUFFIXES = (".png", ".jpg", ".jpeg", ".tif", ".tiff")
 OCR_REVIEW_STATUSES = frozenset({"recommended", "needs_ocr", "partial", "unavailable", "no_text", "timeout", "failed"})
@@ -42,7 +43,7 @@ def _safe_name(name: str) -> str:
 def unpack_inputs(inputs: list[tuple[str, bytes]], *, max_bytes: int = MAX_INTAKE_BYTES,
                   source_hashes: dict[str, str] | None = None) -> list[tuple[str, bytes]]:
     """Bound input, cumulative archive expansion (including nested ZIPs), and retained PDFs independently."""
-    max_bytes = min(max_bytes, MAX_INTAKE_BYTES)
+    max_bytes = min(max_bytes, ABSOLUTE_MAX_INTAKE_BYTES)
     if max_bytes <= 0 or sum(len(content) for _, content in inputs) > max_bytes:
         raise ScannerIntakeError("Scanner input exceeds the byte limit")
     output: list[tuple[str, bytes]] = []

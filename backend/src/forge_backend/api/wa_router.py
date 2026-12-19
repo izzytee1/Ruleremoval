@@ -3,7 +3,7 @@ import logging
 from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, WebSocket
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -23,6 +23,21 @@ class ProfileCheckIn(BaseModel):
     phone_number: str = Field(min_length=7, max_length=32)
 
 
+class WaEngineOut(BaseModel):
+    model_config = ConfigDict(extra="allow")
+    ok: bool | None = None
+    error: str | None = None
+    exists: bool | None = None
+    line_type: str | None = None
+    lead_id: str | None = None
+    profile: dict | None = None
+
+
+class WaInboundOut(BaseModel):
+    received: int
+    matched: int
+
+
 async def _call(method: str, path: str, *, payload: dict | None = None, user: User) -> dict:
     """On the caller's own authenticated WhatsApp connection."""
     try:
@@ -32,19 +47,19 @@ async def _call(method: str, path: str, *, payload: dict | None = None, user: Us
         raise HTTPException(status_code=503, detail=str(exc)) from exc
 
 
-@router.get("/health")
+@router.get("/health", response_model=WaEngineOut, response_model_exclude_none=True)
 async def wa_health(user: User = Depends(current_user)):
     return await _call("GET", "/health", user=user)
 
 
-@router.get("/qr")
+@router.get("/qr", response_model=WaEngineOut, response_model_exclude_none=True)
 async def wa_qr(user: User = Depends(current_user)):
     # This QR belongs to the signed-in user's own authenticated bridge.
     log.info("WhatsApp QR requested by user_id=%s", user.id)
     return await _call("GET", "/qr", user=user)
 
 
-@router.post("/logout")
+@router.post("/logout", response_model=WaEngineOut, response_model_exclude_none=True)
 async def wa_logout(user: User = Depends(current_user)):
     # Forces the bridge to drop its WhatsApp session and start clean, so a
     # stuck "linked" state (the bridge hasn't noticed the phone unlinked it)
@@ -54,7 +69,7 @@ async def wa_logout(user: User = Depends(current_user)):
     return await _call("POST", "/logout", user=user)
 
 
-@router.post("/profile-check")
+@router.post("/profile-check", response_model=WaEngineOut, response_model_exclude_none=True)
 async def wa_profile_check(data: ProfileCheckIn, user: User = Depends(current_user), db: AsyncSession = Depends(db_session)):
     """Check a number against the linked WhatsApp account and return only
     profile fields that account can see. This is read-only; it never messages
@@ -86,7 +101,7 @@ async def wa_profile_check(data: ProfileCheckIn, user: User = Depends(current_us
     return result
 
 
-@router.post("/refresh-inbound")
+@router.post("/refresh-inbound", response_model=WaInboundOut)
 async def wa_refresh_inbound(user: User = Depends(current_user), db: AsyncSession = Depends(db_session)):
     """Manual trigger for the same WhatsApp inbound sync the background
     inbound poller now also runs every cycle (services/inbound_sync.py) --

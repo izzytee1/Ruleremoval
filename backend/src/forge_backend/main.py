@@ -1,17 +1,25 @@
 import asyncio
 import logging
+import secrets
 from contextlib import asynccontextmanager, suppress
 from datetime import datetime, timezone
+from pathlib import Path
 
 from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.openapi.docs import get_swagger_ui_html
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
+from fastapi.routing import APIRoute
+from pydantic import BaseModel
 from sqlalchemy import and_, or_, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from forge_backend.api.auth_router import router as auth_router
+from forge_backend.api.dependencies import current_user, identity_user, owner_only
+from forge_backend.api.openapi_contracts import apply_openapi_contracts
+from forge_backend.docs_ui import SWAGGER_CSS
 from forge_backend.api.account_settings import router as account_settings_router
 from forge_backend.api.router import router
 from forge_backend.api.phone_router import router as phone_router
@@ -264,7 +272,136 @@ async def lifespan(_app: FastAPI):
         _app.state.background_task_names = []
 
 
-app = FastAPI(title="Forge CRM Backend", version="0.9.1", docs_url="/docs", redoc_url=None, lifespan=lifespan)
+app = FastAPI(title="Forge CRM Backend", version="0.9.1", docs_url=None, redoc_url=None, lifespan=lifespan)
+
+_DOCS_ASSETS = Path(__file__).resolve().parent / "docs_assets"
+_PUBLIC_UNQUOTA_PATHS = {"/health", "/ready", "/openapi.json", "/docs"}
+_AUTH_CALLS = {current_user, identity_user, owner_only}
+
+
+class HealthOut(BaseModel):
+    status: str
+    service: str
+    version: str
+
+
+class ReadyOut(HealthOut):
+    database: str
+
+
+class ErrorDetail(BaseModel):
+    detail: str | list | dict
+
+
+def _dependant_requires_auth(dependant) -> bool:
+    stack = [dependant]
+    while stack:
+        current = stack.pop()
+        if getattr(current, "call", None) in _AUTH_CALLS:
+            return True
+        stack.extend(getattr(current, "dependencies", []) or [])
+    return False
+
+
+def _iter_route_contexts():
+    for route in app.routes:
+        if isinstance(route, APIRoute):
+            yield route.path, route.methods or [], route.dependant
+            continue
+        contexts = getattr(route, "effective_route_contexts", None)
+        if contexts is None:
+            continue
+        for context in contexts():
+            if getattr(context, "dependant", None) is None:
+                continue
+            yield context.path, context.methods or [], context.dependant
+
+
+def _custom_openapi():
+    if app.openapi_schema:
+        return app.openapi_schema
+    schema = FastAPI.openapi(app)
+    components = schema.setdefault("components", {})
+    components.setdefault("schemas", {})
+    components["schemas"]["ErrorDetail"] = {
+        "title": "ErrorDetail",
+        "type": "object",
+        "properties": {"detail": {"description": "Error detail returned by the API"}},
+        "required": ["detail"],
+    }
+    components["securitySchemes"] = {
+        "HTTPBearer": {
+            "type": "http",
+            "scheme": "bearer",
+            "bearerFormat": "JWT",
+            "description": "Signed CRM session token in the Authorization header.",
+        },
+        "SessionCookie": {
+            "type": "apiKey",
+            "in": "cookie",
+            "name": settings.session_cookie_name,
+            "description": "HttpOnly CRM session cookie issued by /api/v1/auth/login.",
+        },
+    }
+    auth_paths = {
+        (path, method.lower())
+        for path, methods, dependant in _iter_route_contexts()
+        if _dependant_requires_auth(dependant)
+        for method in methods
+    }
+    for path, operations in schema.get("paths", {}).items():
+        for method, operation in operations.items():
+            if method not in {"get", "post", "put", "patch", "delete", "options", "head"}:
+                continue
+            responses = operation.setdefault("responses", {})
+            if (path, method) in auth_paths or (
+                path.startswith("/api/v1/") and path not in {
+                    "/api/v1/auth/login", "/api/v1/auth/logout",
+                    "/api/v1/auth/bridge/start", "/api/v1/auth/bridge/poll",
+                    "/api/v1/email/tracking/{token}.gif",
+                }
+            ):
+                operation["security"] = [{"HTTPBearer": []}, {"SessionCookie": []}]
+                responses.setdefault("401", {
+                    "description": "Sign in required or session expired",
+                    "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorDetail"}}},
+                })
+                responses.setdefault("403", {
+                    "description": "Authenticated but not permitted for this organization or action",
+                    "content": {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorDetail"}}},
+                })
+    apply_openapi_contracts(schema)
+    app.openapi_schema = schema
+    return schema
+
+
+app.openapi = _custom_openapi
+
+
+@app.get("/docs", include_in_schema=False)
+async def swagger_docs(request: Request) -> HTMLResponse:
+    nonce = getattr(request.state, "csp_nonce", secrets.token_urlsafe(16))
+    html = get_swagger_ui_html(
+        openapi_url="/openapi.json",
+        title=f"{app.title} docs",
+        swagger_js_url="/docs/assets/swagger-ui-bundle.js",
+        swagger_css_url="/docs/assets/swagger-ui.css",
+        swagger_favicon_url="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
+    )
+    body = html.body.decode("utf-8").replace("<script>", f'<script nonce="{nonce}">')
+    return HTMLResponse(body)
+
+
+@app.get("/docs/assets/{asset_name}", include_in_schema=False)
+async def swagger_assets(asset_name: str):
+    if asset_name == "swagger-ui.css":
+        return HTMLResponse(SWAGGER_CSS, media_type="text/css")
+    if asset_name != "swagger-ui-bundle.js":
+        raise HTTPException(404, "Documentation asset not found")
+    path = _DOCS_ASSETS / asset_name
+    if not path.is_file():
+        raise HTTPException(404, "Documentation asset not found")
+    return FileResponse(path, media_type="application/javascript")
 
 
 @app.exception_handler(RequestValidationError)
@@ -279,12 +416,12 @@ async def validation_error_without_raw_input(_request: Request, exc: RequestVali
     return JSONResponse(status_code=422, content={"detail": jsonable_encoder(errors)})
 
 
-@app.get("/health")
+@app.get("/health", response_model=HealthOut)
 async def health():
     return {"status": "ok", "service": "forge-crm-backend", "version": "0.9.1"}
 
 
-@app.get("/ready")
+@app.get("/ready", response_model=ReadyOut)
 async def ready(db: AsyncSession = Depends(db_session)):
     await db.execute(text("select 1"))
     return {"status": "ready", "service": "forge-crm-backend", "database": "reachable", "version": "0.9.1"}
@@ -301,21 +438,32 @@ async def security_guard(request, call_next):
         request.scope["path"] = request.scope["path"][len(prefix):]
         if request.scope.get("raw_path") is not None:
             request.scope["raw_path"] = request.scope["raw_path"][len(prefix):]
+    path = request.url.path
+    request.state.csp_nonce = secrets.token_urlsafe(16)
     try:
-        enforce_rate_limit(request)
+        # Rule 25 keeps bounded request security. Target 70 removed the
+        # independent global quota as a business restriction, while the
+        # historical disposition retained abuse safeguards. Health, readiness
+        # and documentation stay reachable so operational checks are not
+        # denied by ordinary shared-client traffic.
+        if path not in _PUBLIC_UNQUOTA_PATHS and not path.startswith("/docs/"):
+            enforce_rate_limit(request)
         enforce_json_content_type(request)
     except HTTPException as exc:
         return JSONResponse(status_code=exc.status_code, content={"detail": exc.detail})
     response = await call_next(request)
-    if request.url.path.startswith(("/api/v1/mailboxes", "/api/v1/ui/email", "/api/v1/communications/email")):
+    if path.startswith(("/api/v1/mailboxes", "/api/v1/ui/email", "/api/v1/communications/email")):
         response.headers["Cache-Control"] = "no-store"
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["X-Frame-Options"] = "SAMEORIGIN"
     response.headers["Referrer-Policy"] = "no-referrer"
     response.headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()"
+    script_src = "'self'"
+    if path == "/docs" or path.startswith("/docs/"):
+        script_src = f"'self' 'nonce-{request.state.csp_nonce}'"
     response.headers["Content-Security-Policy"] = (
         "default-src 'self'; "
-        "script-src 'self'; "
+        f"script-src {script_src}; "
         "style-src 'self' 'unsafe-inline'; "
         "font-src 'self' data:; "
         "img-src 'self' data: blob:; "

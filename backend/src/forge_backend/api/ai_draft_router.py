@@ -17,6 +17,30 @@ from .dependencies import current_user
 router = APIRouter(prefix="/api/v1/ai-drafts", tags=["ai-drafts"])
 
 
+class DraftModeOut(BaseModel):
+    user_id: str
+    mode: str | None = None
+
+
+class DraftPreviewOut(BaseModel):
+    body: str
+    subject: str
+
+
+class DraftOut(BaseModel):
+    id: str
+    lead_id: str
+    channel: str
+    inbound_excerpt: str | None = None
+    draft_body: str | None = None
+    final_body: str | None = None
+    provider: str | None = None
+    status: str
+    recommended_action: str | None = None
+    created_at: str
+    resolved_at: str | None = None
+
+
 def draft_payload(draft: AiDraft) -> dict:
     return {
         "id": draft.id, "lead_id": draft.lead_id, "channel": draft.channel,
@@ -27,7 +51,7 @@ def draft_payload(draft: AiDraft) -> dict:
     }
 
 
-@router.get("/settings/me")
+@router.get("/settings/me", response_model=DraftModeOut, response_model_exclude_none=True)
 async def read_my_mode(user: User = Depends(current_user), db: AsyncSession = Depends(db_session)):
     row = await get_or_create_settings(db, user.id)
     return {"user_id": row.user_id, "mode": row.mode}
@@ -44,7 +68,7 @@ class ModeIn(BaseModel):
         return value
 
 
-@router.put("/settings/{user_id}")
+@router.put("/settings/{user_id}", response_model=DraftModeOut, response_model_exclude_none=True)
 async def write_mode(user_id: str, data: ModeIn, actor: User = Depends(current_user), db: AsyncSession = Depends(db_session)):
     try:
         row = await set_mode(db, actor, user_id, data.mode)
@@ -69,7 +93,7 @@ class PreviewIn(BaseModel):
     channel: str = Field(min_length=1, max_length=20)
     prompt: str = Field(min_length=1, max_length=12000)
 
-@router.post("/preview")
+@router.post("/preview", response_model=DraftPreviewOut)
 async def preview(data: PreviewIn, user: User = Depends(current_user), db: AsyncSession = Depends(db_session)):
     try:
         body = await generate_preview(db, requested_by=user, channel=data.channel, prompt=data.prompt)
@@ -80,7 +104,7 @@ async def preview(data: PreviewIn, user: User = Depends(current_user), db: Async
     return {"body": body, "subject": ""}
 
 
-@router.post("/generate")
+@router.post("/generate", response_model=DraftOut)
 async def create_draft(data: GenerateDraftIn, user: User = Depends(current_user), db: AsyncSession = Depends(db_session)):
     lead = await db.get(Lead, data.lead_id)
     if not lead:
@@ -94,7 +118,7 @@ async def create_draft(data: GenerateDraftIn, user: User = Depends(current_user)
     return draft_payload(draft)
 
 
-@router.get("/pending")
+@router.get("/pending", response_model=list[DraftOut])
 async def list_pending(user: User = Depends(current_user), db: AsyncSession = Depends(db_session), limit: int = Query(default=50, ge=1, le=200)):
     query = select(AiDraft, Lead).join(Lead, Lead.id == AiDraft.lead_id).where(AiDraft.status == "pending")
     query = query.where(lead_scope(user))
@@ -114,7 +138,7 @@ class ResolveDraftIn(BaseModel):
         return value
 
 
-@router.post("/{draft_id}/resolve")
+@router.post("/{draft_id}/resolve", response_model=DraftOut)
 async def resolve(draft_id: str, data: ResolveDraftIn, user: User = Depends(current_user), db: AsyncSession = Depends(db_session)):
     draft = await db.get(AiDraft, draft_id)
     if not draft:
