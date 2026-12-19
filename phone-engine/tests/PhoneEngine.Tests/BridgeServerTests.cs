@@ -431,6 +431,29 @@ public class BridgeMutationTests
         Assert.Equal("call:+12125550111:device:dev-2", harness.Calls[^1]);
     }
 
+    [Theory]
+    [InlineData("device:dev-7")]
+    [InlineData("all")]
+    [InlineData("")]
+    public async Task LiteralDeviceIdentityIsNotTreatedAsARoutingMode(string id)
+    {
+        using var harness = new BridgeHarness();
+        await harness.Client.SendAsync(harness.Authorized(HttpMethod.Post, "hangup", new { deviceId = id }));
+        Assert.Equal("hangup:" + id, harness.Calls[^1]);
+        await harness.Client.SendAsync(harness.Authorized(HttpMethod.Post, "hold", new { deviceId = id }));
+        Assert.Equal("hold:" + id, harness.Calls[^1]);
+    }
+
+    [Fact]
+    public async Task LegacyControlDeviceSelectorDecodesOnlyOnePrefix()
+    {
+        using var harness = new BridgeHarness();
+        await harness.Client.SendAsync(harness.Authorized(HttpMethod.Post, "hangup", new { device = "device:device:dev-7" }));
+        Assert.Equal("hangup:device:dev-7", harness.Calls[^1]);
+        await harness.Client.SendAsync(harness.Authorized(HttpMethod.Post, "hold", new { device = "device:" }));
+        Assert.Equal("hold:", harness.Calls[^1]);
+    }
+
     [Fact]
     public async Task HangupForwardsTheNamedDeviceSoAnotherPhonesCallIsNotEnded()
     {
