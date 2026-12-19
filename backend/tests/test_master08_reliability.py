@@ -165,20 +165,27 @@ def test_only_affected_pending_job_is_parked(engine):
 
 
 def test_cascade_restart_stops_before_provider_on_unresolved_reservation(monkeypatch):
-    run = SimpleNamespace(id='run', lead_id='lead', state='calling', outcome=None, completed_at=None, active_call_session_id=None, call_index=0, triggered_by_user_id='rep', acting_for_user_id=None)
-    monkeypatch.setattr(auto_send_cascade, 'unresolved_outbound_send', AsyncMock(return_value=SimpleNamespace(channel='call')))
-    monkeypatch.setattr(auto_send_cascade, '_enabled_channels', AsyncMock(return_value=SimpleNamespace(enabled=True, call_enabled=True)))
+    """Retained Rule 23: an existing unresolved reservation blocks duplicate provider dispatch
+    and records an uncertain attempt."""
+    run = SimpleNamespace(id='run', lead_id='lead', state='calling', outcome=None, completed_at=None,
+                          active_call_session_id=None, call_index=0, triggered_by_user_id='rep', acting_for_user_id=None)
+    monkeypatch.setattr(auto_send_cascade, '_enabled_channels', AsyncMock(return_value=SimpleNamespace(enabled=True, call_enabled=True, sms_enabled=False, whatsapp_enabled=False, email_enabled=False)))
     monkeypatch.setattr(auto_send_cascade, 'authorize_cascade', AsyncMock(return_value=SimpleNamespace(id='rep')))
+    monkeypatch.setattr(auto_send_cascade, 'mobile_numbers_for_lead', AsyncMock(return_value=['+12125550100']))
+    monkeypatch.setattr(auto_send_cascade, 'campaign_block_reason', AsyncMock(return_value=None))
+    monkeypatch.setattr(auto_send_cascade, '_reserve_step', AsyncMock(return_value=False))
+    monkeypatch.setattr(auto_send_cascade, 'unresolved_outbound_send', AsyncMock(return_value=SimpleNamespace(channel='call')))
     provider = AsyncMock(side_effect=AssertionError('must not dispatch'))
     monkeypatch.setattr(auto_send_cascade, 'phone_request', provider)
     attempts = []
-    db = SimpleNamespace(add=attempts.append, commit=AsyncMock(), get=AsyncMock(return_value=SimpleNamespace(id='lead')))
+    db = SimpleNamespace(add=attempts.append, commit=AsyncMock(), flush=AsyncMock(),
+                         get=AsyncMock(return_value=SimpleNamespace(id='lead')),
+                         scalar=AsyncMock(return_value='a1'))
     result = asyncio.run(auto_send_cascade.advance_cascade(db, run, moment=MOMENT))
     assert result['reason'] == 'send_outcome_uncertain' and run.outcome == 'send_uncertain' and run.state == 'done'
     assert attempts[0].status == 'uncertain' and attempts[0].channel == 'call'
     db.commit.assert_awaited_once()
     provider.assert_not_awaited()
-
 
 def test_campaign_uncertainty_does_not_count_as_success(monkeypatch):
     campaign = SimpleNamespace(state='running',paused_at=None)
