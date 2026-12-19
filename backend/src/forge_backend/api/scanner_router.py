@@ -36,15 +36,15 @@ def now() -> datetime:
 
 class ScanJobStateOut(BaseModel):
     id: str
-    status: str
-    total_files: int
-    pdf_files: int
-    application_files: int
-    statement_files: int
-    ocr_files: int
-    failures: int
-    warnings: int
-    companies_found: int
+    status: str | None = None
+    total_files: int | None = None
+    pdf_files: int | None = None
+    application_files: int | None = None
+    statement_files: int | None = None
+    ocr_files: int | None = None
+    failures: int | None = None
+    warnings: int | None = None
+    companies_found: int | None = None
     settings_json: dict | None = None
     error_text: str | None = None
     created_at: datetime | None = None

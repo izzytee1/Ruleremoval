@@ -218,7 +218,7 @@ async def approve_bridge(connection_id: str, user: User = Depends(current_user))
     return {"ok": True}
 
 
-@router.post("/bridge/poll", response_model=BridgePollOut)
+@router.post("/bridge/poll", response_model=BridgePollOut, response_model_exclude_none=True)
 async def poll_bridge(data: BridgePollIn, response: Response):
     response.headers["Cache-Control"] = "no-store"
     return bridge_pairing.poll(data.id, data.secret)

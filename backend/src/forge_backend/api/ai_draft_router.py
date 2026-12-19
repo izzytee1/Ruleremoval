@@ -19,7 +19,7 @@ router = APIRouter(prefix="/api/v1/ai-drafts", tags=["ai-drafts"])
 
 class DraftModeOut(BaseModel):
     user_id: str
-    mode: str
+    mode: str | None = None
 
 
 class DraftPreviewOut(BaseModel):
@@ -51,7 +51,7 @@ def draft_payload(draft: AiDraft) -> dict:
     }
 
 
-@router.get("/settings/me", response_model=DraftModeOut)
+@router.get("/settings/me", response_model=DraftModeOut, response_model_exclude_none=True)
 async def read_my_mode(user: User = Depends(current_user), db: AsyncSession = Depends(db_session)):
     row = await get_or_create_settings(db, user.id)
     return {"user_id": row.user_id, "mode": row.mode}
@@ -68,7 +68,7 @@ class ModeIn(BaseModel):
         return value
 
 
-@router.put("/settings/{user_id}", response_model=DraftModeOut)
+@router.put("/settings/{user_id}", response_model=DraftModeOut, response_model_exclude_none=True)
 async def write_mode(user_id: str, data: ModeIn, actor: User = Depends(current_user), db: AsyncSession = Depends(db_session)):
     try:
         row = await set_mode(db, actor, user_id, data.mode)

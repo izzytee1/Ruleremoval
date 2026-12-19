@@ -210,9 +210,9 @@ def test_rejected_requests_still_carry_cors_headers(monkeypatch):
     monkeypatch.setattr(settings, "request_rate_limit_per_minute", 1)
     origin = settings.origin_list[0]
     with TestClient(app) as client:
-        first = client.get("/health", headers={"Origin": origin})
-        assert first.status_code == 200
-        blocked = client.get("/health", headers={"Origin": origin})
+            first = client.get("/api/v1/auth/me", headers={"Origin": origin})
+            assert first.status_code == 401
+            blocked = client.get("/api/v1/auth/me", headers={"Origin": origin})
     assert blocked.status_code == 429
     assert blocked.headers.get("access-control-allow-origin") == origin
     request_security._hits.clear()

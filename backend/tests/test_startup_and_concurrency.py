@@ -98,9 +98,9 @@ def test_parallel_clients_share_one_bucket_and_the_ceiling_holds_exactly(monkeyp
     monkeypatch.setattr(settings, "request_rate_limit_per_minute", 25)
     with TestClient(app) as client:
         with ThreadPoolExecutor(max_workers=8) as pool:
-            responses = list(pool.map(lambda _: client.get("/health"), range(60)))
+                responses = list(pool.map(lambda _: client.get("/api/v1/auth/me"), range(60)))
     codes = [response.status_code for response in responses]
-    assert codes.count(200) == 25
+    assert codes.count(401) == 25
     assert codes.count(429) == 35
     assert all(response.json()["detail"] == "Request rate limit exceeded"
                for response in responses if response.status_code == 429)

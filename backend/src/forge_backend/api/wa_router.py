@@ -47,19 +47,19 @@ async def _call(method: str, path: str, *, payload: dict | None = None, user: Us
         raise HTTPException(status_code=503, detail=str(exc)) from exc
 
 
-@router.get("/health", response_model=WaEngineOut)
+@router.get("/health", response_model=WaEngineOut, response_model_exclude_none=True)
 async def wa_health(user: User = Depends(current_user)):
     return await _call("GET", "/health", user=user)
 
 
-@router.get("/qr", response_model=WaEngineOut)
+@router.get("/qr", response_model=WaEngineOut, response_model_exclude_none=True)
 async def wa_qr(user: User = Depends(current_user)):
     # This QR belongs to the signed-in user's own authenticated bridge.
     log.info("WhatsApp QR requested by user_id=%s", user.id)
     return await _call("GET", "/qr", user=user)
 
 
-@router.post("/logout", response_model=WaEngineOut)
+@router.post("/logout", response_model=WaEngineOut, response_model_exclude_none=True)
 async def wa_logout(user: User = Depends(current_user)):
     # Forces the bridge to drop its WhatsApp session and start clean, so a
     # stuck "linked" state (the bridge hasn't noticed the phone unlinked it)
@@ -69,7 +69,7 @@ async def wa_logout(user: User = Depends(current_user)):
     return await _call("POST", "/logout", user=user)
 
 
-@router.post("/profile-check", response_model=WaEngineOut)
+@router.post("/profile-check", response_model=WaEngineOut, response_model_exclude_none=True)
 async def wa_profile_check(data: ProfileCheckIn, user: User = Depends(current_user), db: AsyncSession = Depends(db_session)):
     """Check a number against the linked WhatsApp account and return only
     profile fields that account can see. This is read-only; it never messages

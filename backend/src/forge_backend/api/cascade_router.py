@@ -33,11 +33,11 @@ router = APIRouter(prefix="/api/v1/cascade", tags=["cascade"])
 
 class CascadeUserSettingsOut(BaseModel):
     user_id: str
-    default_call_enabled: bool
-    default_sms_enabled: bool
-    default_whatsapp_enabled: bool
-    default_email_enabled: bool
-    after_call_disposition_enabled: bool
+    default_call_enabled: bool | None = None
+    default_sms_enabled: bool | None = None
+    default_whatsapp_enabled: bool | None = None
+    default_email_enabled: bool | None = None
+    after_call_disposition_enabled: bool | None = None
 
 
 class CascadeLeadSettingsOut(BaseModel):
@@ -109,12 +109,12 @@ class UserSettingsIn(BaseModel):
     after_call_disposition_enabled: bool | None = None
 
 
-@router.get("/settings/me", response_model=CascadeUserSettingsOut)
+@router.get("/settings/me", response_model=CascadeUserSettingsOut, response_model_exclude_none=True)
 async def read_my_settings(user: User = Depends(current_user), db: AsyncSession = Depends(db_session)):
     return user_settings_payload(await get_or_create_user_settings(db, user.id))
 
 
-@router.put("/settings/me", response_model=CascadeUserSettingsOut)
+@router.put("/settings/me", response_model=CascadeUserSettingsOut, response_model_exclude_none=True)
 async def write_my_settings(data: UserSettingsIn, user: User = Depends(current_user), db: AsyncSession = Depends(db_session)):
     changes = data.model_dump(exclude_none=True)
     return user_settings_payload(await update_user_settings(db, user.id, **changes))
