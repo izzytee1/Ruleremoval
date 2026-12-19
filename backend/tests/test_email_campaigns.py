@@ -473,6 +473,7 @@ def test_refused_group_switches_sender_without_resending_or_crossing_leads(api, 
         Mailbox(id="personal", owner_user_id=owner, email_address="person@example.test", display_name="Personal",
                 enabled=True, smtp_host="smtp.example.com", password_encrypted=encrypt_secret("synthetic-password")),
         LeadContactIdentity(id="ei2", lead_id="lead1", kind="email", normalized_value="second@example.com", display_value="Second@example.com"),
+        LeadContactIdentity(id="ei3", lead_id="lead1", kind="email", normalized_value="blocked@example.com", display_value="Blocked@example.com"),
         Lead(id="lead2", external_id="L-2", owner_user_id=owner, company_name="Other Co", contact_name="Other Person"),
         LeadContactIdentity(id="ei4", lead_id="lead2", kind="email", normalized_value="other@example.com", display_value="Other@example.com"),
     )
@@ -489,9 +490,11 @@ def test_refused_group_switches_sender_without_resending_or_crossing_leads(api, 
     added = api.client.post(f"{BASE}/{campaign_id}/recipients/bulk", json={"recipients": [
         {"lead_id": "lead1", "email_address": "second@example.com"},
         {"lead_id": "lead1", "email_address": "jane@example.com"},
+        {"lead_id": "lead1", "email_address": "blocked@example.com"},
         {"lead_id": "lead2", "email_address": "other@example.com"},
     ]})
-    assert added.json()["accepted"] == 3
+    assert added.json()["accepted"] == 4
+    api.db.seed(EmailOptOut(email_address="blocked@example.com", source="late-unsubscribe"))
 
     async def due_same_lead_first(session):
         from datetime import datetime, timedelta, timezone
@@ -522,6 +525,7 @@ def test_refused_group_switches_sender_without_resending_or_crossing_leads(api, 
     assert first.json()["reason"] == "smtp_rejected"
     assert calls[0]["sender_address"] == "sender@scottdaleinvestments.com"
     assert calls[0]["to"] == "jane@example.com" and calls[0]["bcc"] == "second@example.com"
+    assert "blocked@example.com" not in (calls[0]["bcc"] or "")
     assert "other@example.com" not in (calls[0]["bcc"] or "")
     api.db.run(lambda session: make_recipients_due(session, campaign_id))
     second = api.client.post(f"{BASE}/{campaign_id}/enqueue-next")
@@ -529,14 +533,17 @@ def test_refused_group_switches_sender_without_resending_or_crossing_leads(api, 
     assert second.json()["accepted"] is True
     assert calls[1]["sender_address"] == "second@scottdaleinvestments.com"
     assert calls[1]["to"] == "other@example.com" and calls[1]["bcc"] is None
-    third = api.client.post(f"{BASE}/{campaign_id}/enqueue-next")
-    assert third.json().get("accepted") is not True
-    assert len(calls) == 2
-    rows = api.all(select(EmailCampaignRecipient).where(EmailCampaignRecipient.campaign_id == campaign_id))
-    by_address = {row.email_address: row.status for row in rows}
-    assert by_address == {"jane@example.com": "failed", "second@example.com": "failed", "other@example.com": "accepted"}
     reservations = api.all(select(OutboundReservation).where(OutboundReservation.parent_id == campaign_id))
     assert len(reservations) == 3
     assert all(row.state == "recorded" for row in reservations)
+    third = api.client.post(f"{BASE}/{campaign_id}/enqueue-next")
+    assert third.json().get("accepted") is not True
+    assert len(calls) == 2
+    assert len(api.all(select(OutboundReservation).where(OutboundReservation.parent_id == campaign_id))) == 3
+    rows = api.all(select(EmailCampaignRecipient).where(EmailCampaignRecipient.campaign_id == campaign_id))
+    assert {row.email_address: row.status for row in rows} == {
+        "jane@example.com": "failed", "second@example.com": "failed",
+        "blocked@example.com": "skipped", "other@example.com": "accepted",
+    }
     campaign = api.scalar(select(EmailCampaign).where(EmailCampaign.id == campaign_id))
     assert campaign.routing_index == 2 and campaign.state == "completed"

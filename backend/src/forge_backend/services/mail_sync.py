@@ -6,7 +6,7 @@ from datetime import datetime, timezone
 from email.utils import parsedate_to_datetime
 from typing import Any
 
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from forge_backend.models import MailFolder, MailMessage, Mailbox
@@ -227,21 +227,55 @@ async def upsert_message(
     return row, created
 
 
-async def retain_company_snapshot(db: AsyncSession, mailbox: Mailbox, present: dict[str, set[str]]) -> None:
-    """Drop stored company mail that a completed provider snapshot no longer lists.
+LOCAL_DRAFT_UID_PREFIX = "local-draft-"
+LOCAL_DRAFT_FOLDER_PREFIX = "local-drafts-"
+SNAPSHOT_DELETE_CHUNK = 500
 
-    Call this only after every selectable folder has been read. A failed or
-    partial fetch must roll the surrounding savepoint back instead.
+
+def _local_draft_uid(remote_uid: str) -> bool:
+    return str(remote_uid or "").startswith(LOCAL_DRAFT_UID_PREFIX)
+
+
+def _local_draft_folder(folder: MailFolder) -> bool:
+    return str(folder.remote_name or "").startswith(LOCAL_DRAFT_FOLDER_PREFIX)
+
+
+async def retain_company_snapshot(
+    db: AsyncSession,
+    mailbox: Mailbox,
+    present: dict[str, set[str]],
+    withheld_names: set[str] | None = None,
+) -> None:
+    """Drop provider mail a completed snapshot no longer lists.
+
+    CRM-only drafts (`local-draft-*` rows and `local-drafts-*` folders) stay,
+    including when they live in a provider folder. Folders that were listed but
+    not read, such as \\Noselect, are left untouched. Deletes are chunked so a
+    large mailbox never becomes one unbounded NOT IN list. A failed fetch must
+    roll back the surrounding savepoint instead of calling this.
     """
     require_company_storage(mailbox)
+    withheld = withheld_names or set()
     folders = (await db.scalars(select(MailFolder).where(MailFolder.mailbox_id == mailbox.id))).all()
     for folder in folders:
+        if _local_draft_folder(folder) or folder.remote_name in withheld:
+            continue
         uids = present.get(folder.id)
-        query = select(MailMessage).where(MailMessage.folder_id == folder.id)
-        if uids:
-            query = query.where(MailMessage.remote_uid.not_in(sorted(uids)))
-        for message in (await db.scalars(query)).all():
-            await db.delete(message)
-        if uids is None:
+        rows = (await db.execute(
+            select(MailMessage.id, MailMessage.remote_uid).where(MailMessage.folder_id == folder.id)
+        )).all()
+        kept_local = False
+        stale_ids = []
+        for message_id, remote_uid in rows:
+            if _local_draft_uid(remote_uid):
+                kept_local = True
+                continue
+            if uids is not None and remote_uid in uids:
+                continue
+            stale_ids.append(message_id)
+        for offset in range(0, len(stale_ids), SNAPSHOT_DELETE_CHUNK):
+            chunk = stale_ids[offset:offset + SNAPSHOT_DELETE_CHUNK]
+            await db.execute(delete(MailMessage).where(MailMessage.id.in_(chunk)))
+        if uids is None and not kept_local:
             await db.flush()
             await db.delete(folder)

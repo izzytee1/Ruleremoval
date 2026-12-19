@@ -601,7 +601,7 @@ def test_work_sync_streams_every_batch_to_storage(monkeypatch):
 
     mailbox = Mailbox(id="work", owner_user_id=owner, email_address="rep@scottdaleinvestments.com",
                       imap_host="imap.example.test", imap_port=993)
-    def batches(*args):
+    def batches(*args, **kwargs):
         for i in range(6):
             yield {"folder": "INBOX", "uid_validity": "100", "messages": [
                 {"remote_uid": f"100:{n}"} for n in range(i * 100 + 1, (i + 1) * 100 + 1)]}
