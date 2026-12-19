@@ -53,7 +53,17 @@ from forge_backend.services.wa_engine import WaEngineError, wa_request
 log = logging.getLogger(__name__)
 
 MESSAGE_FETCH_LIMIT = 250
+MAIL_SYNC_TIMEOUT_SECONDS = 90.0
 INBOUND_FOLDERS = {"inbox", "received"}
+_MAILBOX_SYNC_LOCKS: dict[str, asyncio.Lock] = {}
+
+
+def _mailbox_sync_lock(mailbox_id: str) -> asyncio.Lock:
+    lock = _MAILBOX_SYNC_LOCKS.get(mailbox_id)
+    if lock is None:
+        lock = asyncio.Lock()
+        _MAILBOX_SYNC_LOCKS[mailbox_id] = lock
+    return lock
 
 __all__ = [
     "store_phone_messages",
@@ -300,8 +310,10 @@ async def _pull_from_phone_bridges(fetch) -> tuple[list[dict], str | None]:
     return items, "; ".join(dict.fromkeys(errors)) if errors else None
 
 
-async def _refresh_connected_phones(route: dict, path: str, *, limit: int | None = None) -> str | None:
-    """Refresh each connected phone on this bridge, not only its selection."""
+async def _refresh_connected_phones_with_ids(
+    route: dict, path: str, *, limit: int | None = None,
+) -> tuple[list[str], str | None]:
+    """Refresh each connected phone on this bridge and return the handsets that refreshed."""
     inventory = await phone_request("GET", "/devices", **route)
     rows = inventory.get("devices")
     if inventory.get("ok") is not True or not isinstance(rows, list):
@@ -309,6 +321,7 @@ async def _refresh_connected_phones(route: dict, path: str, *, limit: int | None
     device_ids = [device_id for row in rows if isinstance(row, dict)
                   and str(row.get("bluetoothConnectionStatus") or row.get("BluetoothConnectionStatus") or "").strip().lower() == "connected"
                   if isinstance(device_id := row.get("id") or row.get("Id"), str) and device_id]
+    refreshed: list[str] = []
     failures = 0
     attempted = 0
     for device_id in dict.fromkeys(device_ids):
@@ -318,7 +331,9 @@ async def _refresh_connected_phones(route: dict, path: str, *, limit: int | None
             query["limit"] = limit
         try:
             result = await phone_request("POST", path, None, query, **route)
-            if result.get("ok") is not True:
+            if result.get("ok") is True:
+                refreshed.append(device_id)
+            else:
                 failures += 1
         except PhoneEngineError:
             failures += 1
@@ -326,9 +341,14 @@ async def _refresh_connected_phones(route: dict, path: str, *, limit: int | None
         raise PhoneEngineError("No connected handset is available to refresh history")
     if failures == attempted:
         raise PhoneEngineError("Connected phones could not refresh their history")
-    if failures:
-        return "Some connected phones could not refresh their history"
-    return None
+    warning = "Some connected phones could not refresh their history" if failures else None
+    return refreshed, warning
+
+
+async def _refresh_connected_phones(route: dict, path: str, *, limit: int | None = None) -> str | None:
+    """Refresh each connected phone on this bridge, not only its selection."""
+    _, warning = await _refresh_connected_phones_with_ids(route, path, limit=limit)
+    return warning
 
 
 async def sync_inbound_calls(db: AsyncSession, *, limit: int = MESSAGE_FETCH_LIMIT) -> dict:
@@ -383,12 +403,28 @@ async def process_phone_messages(db: AsyncSession, *, limit: int = MESSAGE_FETCH
 
 
 async def sync_inbound_sms(db: AsyncSession, *, limit: int = MESSAGE_FETCH_LIMIT) -> dict:
-    """Pull texts off the connected phones, then file them against leads."""
+    """Pull texts per connected handset so one busy phone cannot crowd out others, then file against leads."""
     async def fetch(route: dict) -> tuple[list[dict], str | None]:
-        warning = await _refresh_connected_phones(route, "/refresh-inbox", limit=limit)
-        listing = await phone_request("GET", "/messages", None, {"limit": limit}, **route)
-        return [{**item, "_authenticated_bridge_user": route.get("user_id")}
-                for item in phone_history_rows(listing, "messages")], warning
+        refreshed_ids, warning = await _refresh_connected_phones_with_ids(route, "/refresh-inbox", limit=limit)
+        rows: list[dict] = []
+        list_errors: list[str] = []
+        for device_id in refreshed_ids:
+            query = {"limit": limit, "device": "device:" + device_id}
+            try:
+                listing = await phone_request("GET", "/messages", None, query, **route)
+                handset_rows = phone_history_rows(listing, "messages")
+            except PhoneEngineError as exc:
+                list_errors.append(str(exc))
+                continue
+            for item in handset_rows:
+                item_device = _value(item, "deviceId", "DeviceId")
+                if item_device and item_device != device_id:
+                    continue
+                rows.append({**item, "_authenticated_bridge_user": route.get("user_id")})
+        if list_errors and len(list_errors) == len(refreshed_ids):
+            raise PhoneEngineError("; ".join(dict.fromkeys(list_errors)))
+        warnings = [w for w in (warning, *list_errors) if w]
+        return rows, ("; ".join(dict.fromkeys(warnings)) if warnings else None)
 
     messages, error = await _pull_from_phone_bridges(fetch)
     stored = await store_phone_messages(db, messages)
@@ -480,7 +516,7 @@ async def process_mail_messages(db: AsyncSession, *, limit: int = MESSAGE_FETCH_
 
 
 async def sync_inbound_email(db: AsyncSession, *, limit: int = MESSAGE_FETCH_LIMIT) -> dict:
-    """Refresh every connected mailbox, then file what arrived against leads."""
+    """Refresh every connected company mailbox with per-mailbox isolation, then file arrivals against leads."""
     mailboxes = (await db.scalars(
         select(Mailbox).where(
             Mailbox.enabled.is_(True),
@@ -488,22 +524,50 @@ async def sync_inbound_email(db: AsyncSession, *, limit: int = MESSAGE_FETCH_LIM
             Mailbox.send_only.is_(False),
             Mailbox.imap_host != "",
             Mailbox.password_encrypted != "",
-        )
+        ).order_by(Mailbox.id)
     )).all()
-    synced, failed = 0, 0
+    synced, failed, skipped = 0, 0, 0
     for mailbox in mailboxes:
         password = decrypt_secret(mailbox.password_encrypted)
         if not password:
             continue
-        try:
-            await sync_mailbox(db, mailbox, password)
-            synced += 1
-        except MailFetchError as exc:
-            mailbox.sync_state = "error"
-            mailbox.last_sync_error = str(exc)
-            failed += 1
+        lock = _mailbox_sync_lock(mailbox.id)
+        if lock.locked():
+            skipped += 1
+            continue
+        async with lock:
+            try:
+                async with db.begin_nested():
+                    await asyncio.wait_for(
+                        sync_mailbox(db, mailbox, password),
+                        timeout=MAIL_SYNC_TIMEOUT_SECONDS,
+                    )
+                if mailbox.sync_state == "error" or mailbox.last_sync_error:
+                    mailbox.sync_state = "ok"
+                    mailbox.last_sync_error = None
+                synced += 1
+            except asyncio.CancelledError:
+                raise
+            except asyncio.TimeoutError:
+                mailbox.sync_state = "error"
+                mailbox.last_sync_error = "Mailbox sync timed out"
+                failed += 1
+                log.warning("inbound mail sync timed out for mailbox %s", mailbox.id)
+            except MailFetchError as exc:
+                mailbox.sync_state = "error"
+                mailbox.last_sync_error = str(exc)[:500]
+                failed += 1
+                log.warning("inbound mail sync failed for mailbox %s: %s", mailbox.id, exc)
+            except Exception:
+                mailbox.sync_state = "error"
+                mailbox.last_sync_error = "Unexpected mailbox sync error"
+                failed += 1
+                log.warning("inbound mail sync hit an unexpected error for mailbox %s", mailbox.id, exc_info=True)
     result = await process_mail_messages(db, limit=limit)
-    return {"mailboxes_synced": synced, "mailboxes_failed": failed, **result}
+    summary = {"mailboxes_synced": synced, "mailboxes_failed": failed, **result}
+    if skipped:
+        summary["mailboxes_skipped"] = skipped
+    return summary
 
 
 async def sync_inbound_whatsapp(db: AsyncSession, *, actor_user_id: str | None = None) -> dict:
