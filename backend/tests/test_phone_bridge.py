@@ -45,7 +45,12 @@ def test_every_phone_read_route_maps_to_engine(client, monkeypatch, method, path
 
     async def fake_phone_request(engine_method, engine_path, payload=None, query=None, **routing):
         calls.append((engine_method, engine_path, payload, query))
-        assert routing == {"user_id": "test-user"}
+        expected_route = {"user_id": "test-user"}
+        if query and query.get("device") == "device:abc":
+            expected_route["shared_device"] = True
+            assert routing == expected_route
+            return {"ok": True, "route": engine_path, "deviceId": "abc", "messages": []}
+        assert routing == expected_route
         return {"ok": True, "route": engine_path}
 
     monkeypatch.setattr(phone_router, "phone_request", fake_phone_request)

@@ -37,16 +37,24 @@ public sealed class HfpDialerClient : IDisposable
             throw new InvalidOperationException("HFP RFCOMM service not found for selected device.");
         }
 
-        _socket = new StreamSocket();
-        await CoreProtocolUtil.WithTimeout(_socket.ConnectAsync(
-            service.ConnectionHostName,
-            service.ConnectionServiceName,
-            SocketProtectionLevel.BluetoothEncryptionAllowNullAuthentication).AsTask(ct), TimeSpan.FromSeconds(20), ct);
+        try
+        {
+            _socket = new StreamSocket();
+            await CoreProtocolUtil.WithTimeout(_socket.ConnectAsync(
+                service.ConnectionHostName,
+                service.ConnectionServiceName,
+                SocketProtectionLevel.BluetoothEncryptionAllowNullAuthentication).AsTask(ct), TimeSpan.FromSeconds(20), ct);
 
-        _writer = new DataWriter(_socket.OutputStream);
-        _reader = new DataReader(_socket.InputStream) { InputStreamOptions = InputStreamOptions.Partial };
-        _connectedDeviceId = device.Id;
-        _log.Info("HFP", $"HFP RFCOMM connected. ServiceId={service.ServiceId.Uuid}; Channel={service.ConnectionServiceName}");
+            _writer = new DataWriter(_socket.OutputStream);
+            _reader = new DataReader(_socket.InputStream) { InputStreamOptions = InputStreamOptions.Partial };
+            _connectedDeviceId = device.Id;
+            _log.Info("HFP", $"HFP RFCOMM connected. ServiceId={service.ServiceId.Uuid}; Channel={service.ConnectionServiceName}");
+        }
+        catch
+        {
+            DisconnectCore();
+            throw;
+        }
     }
 
     private async Task<Windows.Devices.Bluetooth.Rfcomm.RfcommDeviceService?> FindServiceAsync(DeviceRecord device, CancellationToken ct)
@@ -103,11 +111,24 @@ public sealed class HfpDialerClient : IDisposable
     public async Task<(string State, string? Number, string? CallId, bool Outgoing)> ObserveCallAsync(CancellationToken ct)
     {
         var response = await SendAtAsync("AT+CLCC", ct, TimeSpan.FromSeconds(3), redact: true);
-        var lines = response.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-        if (!lines.Contains("OK", StringComparer.OrdinalIgnoreCase))
+        return ParseCallObservation(response);
+    }
+
+    internal static (string State, string? Number, string? CallId, bool Outgoing) ParseCallObservation(string response)
+    {
+        if (!EngineHost.IsHfpCommandConfirmed(response))
             return ("unknown", null, null, false);
-        var calls = lines.Where(line => line.StartsWith("+CLCC:", StringComparison.OrdinalIgnoreCase)).ToArray();
-        if (calls.Length == 0) return ("idle", null, null, false);
+        var lines = response.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        var calls = lines.Where(line => line.StartsWith("+CLCC", StringComparison.OrdinalIgnoreCase)).ToArray();
+        if (calls.Length == 0)
+        {
+            // Ring/caller-ID notifications mixed into a query with no
+            // correlated CLCC row are not reliable evidence of idle.
+            if (lines.Any(line => line.Equals("RING", StringComparison.OrdinalIgnoreCase)
+                || line.StartsWith("+CLIP:", StringComparison.OrdinalIgnoreCase)))
+                return ("unknown", null, null, false);
+            return ("idle", null, null, false);
+        }
         if (calls.Length != 1) return ("multiple", null, null, false);
         var row = Regex.Match(calls[0],
             @"^\+CLCC:\s*([1-9][0-9]{0,7})\s*,\s*([01])\s*,\s*([0-6])\s*,\s*0\s*,\s*[01](?:\s*,\s*""(\+?[0-9*#][0-9 ()*#-]{0,31})""\s*,\s*[0-9]+(?:\s*,.*)?)?\s*$",
@@ -122,8 +143,11 @@ public sealed class HfpDialerClient : IDisposable
             "4" or "5" => "ringing",
             _ => "unknown",
         };
-        return state == "unknown" ? ("unknown", null, null, false) :
-            (state, row.Groups[4].Success ? row.Groups[4].Value : null, row.Groups[1].Value, row.Groups[2].Value == "0");
+        var outgoing = row.Groups[2].Value == "0";
+        if (state == "unknown" || (state == "ringing" && outgoing) ||
+            ((state is "dialing" or "outgoing_ringing") && !outgoing))
+            return ("unknown", null, null, false);
+        return (state, row.Groups[4].Success ? row.Groups[4].Value : null, row.Groups[1].Value, outgoing);
     }
 
     public Task<string> AnswerAsync(CancellationToken ct)
@@ -173,14 +197,23 @@ public sealed class HfpDialerClient : IDisposable
 
     private void DisconnectCore()
     {
-        _reader?.Dispose();
-        _writer?.DetachStream();
-        _writer?.Dispose();
-        _socket?.Dispose();
+        var reader = _reader;
+        var writer = _writer;
+        var socket = _socket;
         _reader = null;
         _writer = null;
         _socket = null;
         _connectedDeviceId = null;
+        try { reader?.Dispose(); }
+        finally
+        {
+            try
+            {
+                try { writer?.DetachStream(); }
+                finally { writer?.Dispose(); }
+            }
+            finally { socket?.Dispose(); }
+        }
     }
 
     private async Task<string> SendAtAsync(string command, CancellationToken ct, TimeSpan? receiveTimeout = null, bool redact = false)
@@ -188,14 +221,24 @@ public sealed class HfpDialerClient : IDisposable
         EnsureConnected();
         var line = command.EndsWith("\r", StringComparison.Ordinal) ? command : command + "\r";
         var bytes = Encoding.ASCII.GetBytes(line);
-        _writer!.WriteBytes(bytes);
-        await CoreProtocolUtil.WithTimeout(_writer.StoreAsync().AsTask(ct), TimeSpan.FromSeconds(5), ct);
-        await CoreProtocolUtil.WithTimeout(_writer.FlushAsync().AsTask(ct), TimeSpan.FromSeconds(5), ct);
-        _log.Info("HFP", redact ? $"TX: {command.Split('=')[0]} (details redacted)" : $"TX: {command}");
+        try
+        {
+            _writer!.WriteBytes(bytes);
+            await CoreProtocolUtil.WithTimeout(_writer.StoreAsync().AsTask(ct), TimeSpan.FromSeconds(5), ct);
+            await CoreProtocolUtil.WithTimeout(_writer.FlushAsync().AsTask(ct), TimeSpan.FromSeconds(5), ct);
+            _log.Info("HFP", redact ? $"TX: {command.Split('=')[0]} (details redacted)" : $"TX: {command}");
 
-        var response = await ReadAtResponseAsync(receiveTimeout ?? TimeSpan.FromSeconds(5), ct);
-        _log.Info("HFP", redact ? "RX: AT response details redacted" : $"RX: {response.Replace("\r", "\\r").Replace("\n", "\\n")}");
-        return response;
+            var response = await ReadAtResponseAsync(receiveTimeout ?? TimeSpan.FromSeconds(5), ct);
+            _log.Info("HFP", redact ? "RX: AT response details redacted" : $"RX: {response.Replace("\r", "\\r").Replace("\n", "\\n")}");
+            return response;
+        }
+        catch
+        {
+            // A broken write/read leaves command acceptance unknown. Drop the
+            // stream so a later independent command can reconnect; never replay.
+            DisconnectCore();
+            throw;
+        }
     }
 
     private async Task<string> ReadAtResponseAsync(TimeSpan timeout, CancellationToken ct)

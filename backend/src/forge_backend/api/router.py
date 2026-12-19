@@ -1543,6 +1543,46 @@ async def observe_communication_call(call_id: str, user: User = Depends(current_
     return {"id": call_id, "state": state, "handset_state": handset_state}
 
 
+def _native_call_phone_key(value: object) -> str:
+    if not isinstance(value, str) or not value.strip():
+        return ""
+    normalized = normalize_phone(value)
+    digits = "".join(ch for ch in normalized if ch.isdigit())
+    return digits[1:] if len(digits) == 11 and digits.startswith("1") else digits
+
+
+def _native_call_control_payload(call: CallSession, extra: dict | None = None) -> dict:
+    """Bind hangup/hold/DTMF to the stored handset call, including answered
+    incoming calls that have a native_call_id and no outbound dial attempt."""
+    payload = {"deviceId": call.device_id}
+    if extra:
+        payload.update(extra)
+    # Outbound dial attempts and answered incoming calls both store a native
+    # identity. Legacy rows that only have a device keep the previous payload.
+    native_call_id = getattr(call, "native_call_id", None)
+    native_dial_attempt_id = getattr(call, "native_dial_attempt_id", None)
+    if native_dial_attempt_id or native_call_id:
+        if call.remote_number:
+            payload["expectedNumber"] = call.remote_number
+        if native_call_id:
+            payload["observedCallId"] = native_call_id
+        if native_dial_attempt_id:
+            payload["dialAttemptId"] = native_dial_attempt_id
+    return payload
+
+
+def _native_call_control_confirmed(call: CallSession, engine: dict) -> bool:
+    native_call_id = getattr(call, "native_call_id", None)
+    native_dial_attempt_id = getattr(call, "native_dial_attempt_id", None)
+    if native_call_id and str(engine.get("observedCallId") or "") != native_call_id:
+        return False
+    if call.remote_number and (native_call_id or native_dial_attempt_id):
+        observed = engine.get("number")
+        if observed not in (None, "") and _native_call_phone_key(observed) != _native_call_phone_key(call.remote_number):
+            return False
+    return True
+
+
 @router.post("/communications/calls/{call_id}/end")
 async def communication_call_end(call_id: str, user: User = Depends(current_user), db: AsyncSession = Depends(db_session)):
     call = await db.scalar(select(CallSession).where(CallSession.id == call_id).with_for_update().execution_options(populate_existing=True))
@@ -1556,16 +1596,14 @@ async def communication_call_end(call_id: str, user: User = Depends(current_user
     try:
         # Naming the device keeps a hangup from ending a call that a different
         # phone is carrying when several phones are routed at once.
-        payload = {"deviceId": call.device_id}
-        if call.native_dial_attempt_id:
-            payload.update(dialAttemptId=call.native_dial_attempt_id,
-                           expectedNumber=call.remote_number, observedCallId=call.native_call_id)
+        payload = _native_call_control_payload(call)
         engine = await phone_request("POST", "/hangup", payload, **call_control_route(call))
     except PhoneEngineError as exc:
         raise HTTPException(503, str(exc)) from exc
     if (engine.get("ok") is not True or
             (call.native_bridge_connection_id and engine.get("deviceId") != call.device_id) or
-            (call.native_dial_attempt_id and engine.get("dialAttemptId") != call.native_dial_attempt_id)):
+            (getattr(call, "native_dial_attempt_id", None) and engine.get("dialAttemptId") != call.native_dial_attempt_id) or
+            not _native_call_control_confirmed(call, engine)):
         raise HTTPException(502, engine.get("error") or "Call hangup could not be confirmed for this attempt")
     now = utcnow()
     call.state = "ended"
@@ -1588,10 +1626,11 @@ async def communication_call_hold(call_id: str, user: User = Depends(current_use
     try:
         # same device guard as hangup: naming the device keeps this from
         # toggling hold on a call a different phone is carrying.
-        engine = await phone_request("POST", "/hold", {"deviceId": call.device_id}, **call_control_route(call))
+        engine = await phone_request("POST", "/hold", _native_call_control_payload(call), **call_control_route(call))
     except PhoneEngineError as exc:
         raise HTTPException(503, str(exc)) from exc
-    if engine.get("ok") is not True or engine.get("deviceId") != call.device_id:
+    if (engine.get("ok") is not True or engine.get("deviceId") != call.device_id
+            or not _native_call_control_confirmed(call, engine)):
         raise HTTPException(502, engine.get("error") or "Call hold failed")
     return {"call_id": call.id, "held": bool(engine.get("held")), "engine": engine}
 
@@ -1618,10 +1657,11 @@ async def communication_call_dtmf(call_id: str, data: CallDtmfIn, user: User = D
     try:
         # same device guard as hold/hangup: naming the device keeps the tone
         # from being sent down a call a different phone is carrying.
-        engine = await phone_request("POST", "/dtmf", {"deviceId": call.device_id, "digit": data.digit}, **call_control_route(call))
+        engine = await phone_request("POST", "/dtmf", _native_call_control_payload(call, {"digit": data.digit}), **call_control_route(call))
     except PhoneEngineError as exc:
         raise HTTPException(503, str(exc)) from exc
-    if engine.get("ok") is not True or engine.get("deviceId") != call.device_id:
+    if (engine.get("ok") is not True or engine.get("deviceId") != call.device_id
+            or not _native_call_control_confirmed(call, engine)):
         raise HTTPException(502, engine.get("error") or "Call DTMF failed")
     return {"ok": True}
 

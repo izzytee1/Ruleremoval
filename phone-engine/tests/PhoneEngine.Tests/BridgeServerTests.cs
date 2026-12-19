@@ -41,17 +41,19 @@ public sealed class BridgeHarness : IDisposable
         Server.HealthAsync = () => Record("health", new { ok = true, service = "Phone Engine Bridge", authRequired = true });
         Server.DevicesAsync = () => Record("devices", new { ok = true, devices = new[] { new { id = "dev-1", name = "Test Phone" } } });
         Server.RefreshDevicesAsync = () => Record("refresh-devices", new { ok = true, devices = Array.Empty<object>() });
-        Server.MessagesAsync = limit => Record($"messages:{limit}", new { ok = true, count = 0 });
+        Server.MessagesAsync = (limit, device) => Record($"messages:{limit}:{device ?? "<null>"}", new { ok = true, count = 0 });
         Server.RefreshInboxAsync = (limit, device) => Record($"refresh-inbox:{limit}:{device ?? "<null>"}", new { ok = true });
         Server.ContactsAsync = () => Record("contacts", new { ok = true, contacts = Array.Empty<object>() });
         Server.RefreshContactsAsync = device => Record($"refresh-contacts:{device ?? "<null>"}", new { ok = true });
-        Server.CallsAsync = () => Record("calls", new { ok = true, calls = Array.Empty<object>() });
+        Server.CallsAsync = device => Record($"calls:{device ?? "<null>"}", new { ok = true, calls = Array.Empty<object>() });
         Server.RefreshCallsAsync = device => Record($"refresh-calls:{device ?? "<null>"}", new { ok = true });
         Server.SendSmsAsync = (phone, message, device) => Record($"send-sms:{phone}:{message}:{device}", new { ok = true });
         Server.CallAsync = (phone, device) => Record($"call:{phone}:{device}", new { ok = true });
+        Server.AnswerAsync = (device, number, callId) => Record($"answer:{device ?? "<null>"}:{number ?? "<null>"}:{callId ?? "<null>"}", new { ok = true });
+        Server.DeclineAsync = (device, number, callId) => Record($"decline:{device ?? "<null>"}:{number ?? "<null>"}:{callId ?? "<null>"}", new { ok = true });
         Server.HangupAsync = (device, attempt, number, callId) => Record($"hangup:{device ?? "<null>"}" + (attempt is null ? "" : $":{attempt}:{number}:{callId}"), new { ok = true });
-        Server.HoldAsync = device => Record($"hold:{device ?? "<null>"}", new { ok = true });
-        Server.DtmfAsync = (digit, device) => Record($"dtmf:{digit}:{device}", new { ok = true });
+        Server.HoldAsync = (device, number, callId) => Record($"hold:{device ?? "<null>"}" + (number is null && callId is null ? "" : $":{number}:{callId}"), new { ok = true });
+        Server.DtmfAsync = (digit, device, number, callId) => Record($"dtmf:{digit}:{device}" + (number is null && callId is null ? "" : $":{number}:{callId}"), new { ok = true });
     }
 
     private Task<object> Record(string call, object result)
@@ -237,7 +239,16 @@ public class BridgeRoutingTests
             Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         }
 
-        Assert.Equal(new[] { "devices", "contacts", "calls" }, harness.Calls);
+        Assert.Equal(new[] { "devices", "contacts", "calls:<null>" }, harness.Calls);
+    }
+
+    [Fact]
+    public async Task CallHistoryReadForwardsTheNamedHandset()
+    {
+        using var harness = new BridgeHarness();
+        var response = await harness.Client.SendAsync(harness.Authorized(HttpMethod.Get, "calls?device=device:handset-b"));
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal("calls:device:handset-b", harness.Calls[^1]);
     }
 
     [Fact]
@@ -281,8 +292,16 @@ public class BridgeRoutingTests
         foreach (var (query, expected) in new[] { ("?limit=17", 17), ("?limit=0", 1), ("?limit=9999", 500), ("?limit=abc", 250), ("", 250) })
         {
             await harness.Client.SendAsync(harness.Authorized(HttpMethod.Get, "messages" + query));
-            Assert.Equal($"messages:{expected}", harness.Calls[^1]);
+            Assert.Equal($"messages:{expected}:<null>", harness.Calls[^1]);
         }
+    }
+
+    [Fact]
+    public async Task CachedMessagesForwardTheExactDeviceSelector()
+    {
+        using var harness = new BridgeHarness();
+        await harness.Client.SendAsync(harness.Authorized(HttpMethod.Get, "messages?limit=2&device=device:abc"));
+        Assert.Equal("messages:2:device:abc", harness.Calls[^1]);
     }
 
     [Fact]
@@ -423,6 +442,29 @@ public class BridgeMutationTests
         Assert.Equal("call:+12125550111:device:dev-2", harness.Calls[^1]);
     }
 
+    [Theory]
+    [InlineData("device:dev-7")]
+    [InlineData("all")]
+    [InlineData("")]
+    public async Task LiteralDeviceIdentityIsNotTreatedAsARoutingMode(string id)
+    {
+        using var harness = new BridgeHarness();
+        await harness.Client.SendAsync(harness.Authorized(HttpMethod.Post, "hangup", new { deviceId = id }));
+        Assert.Equal("hangup:" + id, harness.Calls[^1]);
+        await harness.Client.SendAsync(harness.Authorized(HttpMethod.Post, "hold", new { deviceId = id }));
+        Assert.Equal("hold:" + id, harness.Calls[^1]);
+    }
+
+    [Fact]
+    public async Task LegacyControlDeviceSelectorDecodesOnlyOnePrefix()
+    {
+        using var harness = new BridgeHarness();
+        await harness.Client.SendAsync(harness.Authorized(HttpMethod.Post, "hangup", new { device = "device:device:dev-7" }));
+        Assert.Equal("hangup:device:dev-7", harness.Calls[^1]);
+        await harness.Client.SendAsync(harness.Authorized(HttpMethod.Post, "hold", new { device = "device:" }));
+        Assert.Equal("hold:", harness.Calls[^1]);
+    }
+
     [Fact]
     public async Task HangupForwardsTheNamedDeviceSoAnotherPhonesCallIsNotEnded()
     {
@@ -437,6 +479,22 @@ public class BridgeMutationTests
             deviceId = "dev-8", dialAttemptId = "attempt-1", expectedNumber = "+12125550100", observedCallId = "2"
         }));
         Assert.Equal("hangup:dev-8:attempt-1:+12125550100:2", harness.Calls[^1]);
+    }
+
+    [Fact]
+    public async Task AnswerAndDeclineForwardTheNamedCallerAndNativeCall()
+    {
+        using var harness = new BridgeHarness();
+        await harness.Client.SendAsync(harness.Authorized(HttpMethod.Post, "answer", new { deviceId = "dev-7" }));
+        Assert.Equal("answer:dev-7:<null>:<null>", harness.Calls[^1]);
+        await harness.Client.SendAsync(harness.Authorized(HttpMethod.Post, "answer", new {
+            deviceId = "dev-8", expectedNumber = "+12125550100", observedCallId = "4"
+        }));
+        Assert.Equal("answer:dev-8:+12125550100:4", harness.Calls[^1]);
+        await harness.Client.SendAsync(harness.Authorized(HttpMethod.Post, "decline", new {
+            deviceId = "dev-8", phone = "+12125550100", callId = "4"
+        }));
+        Assert.Equal("decline:dev-8:+12125550100:4", harness.Calls[^1]);
     }
 
     [Fact]
@@ -457,6 +515,14 @@ public class BridgeMutationTests
 
         await harness.Client.SendAsync(harness.Authorized(HttpMethod.Post, "hold", new { device = "dev-8" }));
         Assert.Equal("hold:dev-8", harness.Calls[^1]);
+        await harness.Client.SendAsync(harness.Authorized(HttpMethod.Post, "hold", new {
+            deviceId = "dev-8", expectedNumber = "+12125550100", observedCallId = "4"
+        }));
+        Assert.Equal("hold:dev-8:+12125550100:4", harness.Calls[^1]);
+        await harness.Client.SendAsync(harness.Authorized(HttpMethod.Post, "dtmf", new {
+            deviceId = "dev-8", digit = "5", phone = "+12125550100", callId = "4"
+        }));
+        Assert.Equal("dtmf:5:dev-8:+12125550100:4", harness.Calls[^1]);
     }
 
     [Fact]

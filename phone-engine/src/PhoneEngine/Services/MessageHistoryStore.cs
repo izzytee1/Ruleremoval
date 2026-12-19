@@ -46,12 +46,32 @@ CREATE TABLE IF NOT EXISTS message_history (
     }
 
     public void Upsert(IEnumerable<EngineMessage> messages)
+        => Reconcile(messages, Array.Empty<EngineMessage>());
+
+    public void Delete(IEnumerable<EngineMessage> messages)
+        => Reconcile(Array.Empty<EngineMessage>(), messages);
+
+    // A locally accepted SMS is evidence until its native sent-history row
+    // is durably stored. Remove provisional rows and write confirmed rows
+    // together, so a failure or restart cannot leave neither copy.
+    public void Reconcile(IEnumerable<EngineMessage> messages, IEnumerable<EngineMessage> reconciled)
     {
         var rows = messages.ToArray();
-        if (rows.Length == 0) return;
+        var removals = reconciled.ToArray();
+        if (rows.Length == 0 && removals.Length == 0) return;
         using var connection = new SqliteConnection($"Data Source={DatabasePath}");
         connection.Open();
         using var transaction = connection.BeginTransaction();
+        foreach (var message in removals)
+        {
+            using var command = connection.CreateCommand();
+            command.Transaction = transaction;
+            command.CommandText = "DELETE FROM message_history WHERE device_id=$deviceId AND folder=$folder AND handle=$handle";
+            command.Parameters.AddWithValue("$deviceId", message.DeviceId);
+            command.Parameters.AddWithValue("$folder", message.Folder);
+            command.Parameters.AddWithValue("$handle", message.Handle);
+            command.ExecuteNonQuery();
+        }
         foreach (var message in rows)
         {
             using var command = connection.CreateCommand();
@@ -89,21 +109,48 @@ ON CONFLICT(device_id, folder, handle) DO UPDATE SET
             command.ExecuteNonQuery();
         }
         transaction.Commit();
-        _log.Info("MESSAGES", $"Saved {rows.Length} message row(s) to persistent history.");
+        _log.Info("MESSAGES", $"Saved {rows.Length} message row(s) to persistent history; removed {removals.Length} reconciled row(s).");
     }
 
-    public IReadOnlyList<EngineMessage> Load(int limit = 2000)
+    internal HashSet<(string Folder, string Handle)> KnownMessageKeys(string deviceId)
+    {
+        var keys = new HashSet<(string Folder, string Handle)>();
+        using var connection = new SqliteConnection($"Data Source={DatabasePath}");
+        connection.Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = "SELECT folder, handle FROM message_history WHERE device_id = $deviceId";
+        command.Parameters.AddWithValue("$deviceId", deviceId);
+        using var reader = command.ExecuteReader();
+        while (reader.Read())
+            keys.Add((reader.GetString(0), reader.GetString(1)));
+        return keys;
+    }
+
+    public IReadOnlyList<EngineMessage> Load(int limit = 2000, string? deviceId = null)
+        => ReadHistory(Math.Clamp(limit, 1, 10000), deviceId, pendingOnly: false);
+
+    // Reconciliation is not a display read. A provisional message must
+    // remain eligible after it falls outside the recent-history window.
+    internal IReadOnlyList<EngineMessage> LoadPendingSent(string deviceId)
+        => ReadHistory(-1, deviceId, pendingOnly: true);
+
+    private IReadOnlyList<EngineMessage> ReadHistory(int limit, string? deviceId, bool pendingOnly)
     {
         var messages = new List<EngineMessage>();
         using var connection = new SqliteConnection($"Data Source={DatabasePath}");
         connection.Open();
+        connection.CreateFunction<string?, long>("phone_timestamp", value => EngineHost.ParseTimestamp(value ?? string.Empty)?.UtcDateTime.Ticks ?? long.MinValue);
         using var command = connection.CreateCommand();
         command.CommandText = @"
 SELECT device_id,device_name,folder,handle,type,status,from_value,to_value,date_value,subject,body,raw_bmessage,parsed_json
 FROM message_history
-ORDER BY date_value DESC, updated_at DESC
+WHERE ($deviceId IS NULL OR device_id = $deviceId)
+AND ($pendingOnly = 0 OR (folder = 'Sent' AND handle LIKE 'local-sent-map-%'))
+ORDER BY phone_timestamp(date_value) DESC, date_value DESC, updated_at DESC
 LIMIT $limit";
-        command.Parameters.AddWithValue("$limit", Math.Clamp(limit, 1, 10000));
+        command.Parameters.AddWithValue("$deviceId", (object?)deviceId ?? DBNull.Value);
+        command.Parameters.AddWithValue("$pendingOnly", pendingOnly ? 1 : 0);
+        command.Parameters.AddWithValue("$limit", limit);
         using var reader = command.ExecuteReader();
         while (reader.Read())
         {
@@ -139,23 +186,4 @@ LIMIT $limit";
         return messages;
     }
 
-    public void Delete(IEnumerable<EngineMessage> messages)
-    {
-        var rows = messages.ToArray();
-        if (rows.Length == 0) return;
-        using var connection = new SqliteConnection($"Data Source={DatabasePath}");
-        connection.Open();
-        using var transaction = connection.BeginTransaction();
-        foreach (var message in rows)
-        {
-            using var command = connection.CreateCommand();
-            command.Transaction = transaction;
-            command.CommandText = "DELETE FROM message_history WHERE device_id=$deviceId AND folder=$folder AND handle=$handle";
-            command.Parameters.AddWithValue("$deviceId", message.DeviceId);
-            command.Parameters.AddWithValue("$folder", message.Folder);
-            command.Parameters.AddWithValue("$handle", message.Handle);
-            command.ExecuteNonQuery();
-        }
-        transaction.Commit();
-    }
 }

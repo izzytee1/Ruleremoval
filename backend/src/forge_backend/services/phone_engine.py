@@ -13,6 +13,10 @@ class PhoneRouteUnavailable(PhoneEngineError):
     """Routing failed before dispatch; the provider was not invoked."""
 
 
+class PhoneDeviceUnavailable(PhoneRouteUnavailable):
+    """The exact requested handset is absent or its identity is ambiguous."""
+
+
 def require_phone_acknowledgment(result: dict[str, Any], operation: str) -> dict[str, Any]:
     """A transport response is not proof of provider acceptance."""
     if result.get("ok") is not True or result.get("error") or (
@@ -24,13 +28,15 @@ def require_phone_acknowledgment(result: dict[str, Any], operation: str) -> dict
 
 def validate_phone_response(method: str, path: str, result: dict[str, Any], *, device_id: str | None = None) -> dict[str, Any]:
     operation = path.split("?", 1)[0].strip("/")
-    if method.upper() == "POST" and operation in {"call", "send-sms", "answer", "decline"}:
+    if method.upper() == "POST" and operation in {"call", "send-sms", "answer", "decline", "hangup", "hold", "dtmf"}:
         if result.get("outcomeUnknown") is True:
             raise PhoneEngineError("Phone operation outcome unknown; do not automatically retry")
         # Explicit rejections are handled by existing callers. Missing or
         # contradictory success acknowledgments must never become successes.
         if result.get("ok") is not False:
             require_phone_acknowledgment(result, operation)
+            if operation == "hold" and type(result.get("held")) is not bool:
+                raise PhoneEngineError("Phone did not confirm whether the call is held")
             if device_id and result.get("deviceId") != device_id:
                 raise PhoneEngineError("Phone operation outcome unknown; the requested handset did not acknowledge")
     return result
@@ -38,17 +44,30 @@ def validate_phone_response(method: str, path: str, result: dict[str, Any], *, d
 NOT_CONNECTED = "Your phone isn't connected — open the phone engine on your PC"
 
 
-def _target_device(payload: dict[str, Any] | None, query: dict[str, Any] | None) -> str | None:
+_ROUTING_MODES = {"selected", "all", "roundrobin", "round-robin"}
+
+
+def _exact_phone_selectors(payload: dict[str, Any] | None, query: dict[str, Any] | None) -> list[str]:
+    exact = []
     for source in (payload or {}, query or {}):
-        device = source.get("deviceId") or source.get("device")
-        mode = source.get("deviceMode")
-        if isinstance(mode, str) and mode.startswith("device:"):
-            device = mode.removeprefix("device:")
-        if isinstance(device, str) and device.startswith("device:"):
-            device = device.removeprefix("device:")
-        if isinstance(device, str) and device and device.lower() not in {"selected", "all", "roundrobin", "round-robin"}:
-            return device
-    return None
+        for field in ("deviceMode", "deviceId", "device"):
+            value = source.get(field)
+            if not isinstance(value, str):
+                continue
+            # deviceId is a literal identity, never a selection mode.
+            # The other fields accept one device: prefix, like the native router.
+            if field == "deviceId":
+                exact.append(value)
+            elif value.lower().startswith("device:"):
+                exact.append(value[7:])
+            elif value.strip() and value.lower() not in _ROUTING_MODES:
+                exact.append(value)
+    return exact
+
+
+def target_phone_device(payload: dict[str, Any] | None, query: dict[str, Any] | None) -> str | None:
+    exact = _exact_phone_selectors(payload, query)
+    return exact[0] if exact else None
 
 
 async def phone_request(
@@ -59,11 +78,24 @@ async def phone_request(
 ) -> dict[str, Any]:
     """Route only through a current authenticated relay in the request tenant."""
     from forge_backend.services.bridge_registry import phone_bridges
-    from forge_backend.services.phone_relay import PhoneRelayError
+    from forge_backend.services.phone_relay import PhoneRelayError, PhoneRelayUnavailable
 
     if not user_id:
         raise PhoneRouteUnavailable(NOT_CONNECTED)
-    device_id = _target_device(payload, query)
+    exact = _exact_phone_selectors(payload, query)
+    if any(not value.strip() for value in exact) or len(set(exact)) > 1:
+        raise PhoneDeviceUnavailable("The requested phone identity is missing or conflicting")
+    device_id = exact[0] if exact else None
+    operation = path.split("?", 1)[0].strip("/")
+    # Use the SAME identity on the relay and the native command, even when
+    # a caller uses a raw deviceMode or deviceId rather than device:<id>.
+    # Otherwise a bridge hosting multiple phones could act on its default
+    # phone and only fail the acknowledgment check after the operation.
+    if device_id is not None and method.upper() == "POST":
+        if operation in {"call", "send-sms"}:
+            payload = {**(payload or {}), "deviceMode": "device:" + device_id}
+        elif operation in {"answer", "decline", "hangup", "hold", "dtmf"}:
+            payload = {**(payload or {}), "deviceId": device_id}
     relay = None
     # Shared work routing is explicit and requires an exact handset, never an
     # arbitrary connection or default sender. The caller is still authenticated
@@ -85,7 +117,7 @@ async def phone_request(
         except PhoneEngineError as exc:
             raise PhoneRouteUnavailable(str(exc)) from exc
         if len(devices) != 1:
-            raise PhoneRouteUnavailable("The requested phone is unavailable or ambiguous")
+            raise PhoneDeviceUnavailable("The requested phone is unavailable or ambiguous")
         owner = devices[0].get("owner_user_id")
         if not owner or (owner != user_id and not shared_device):
             raise PhoneRouteUnavailable("The requested phone is not associated with this user")
@@ -107,5 +139,9 @@ async def phone_request(
             response = {**response, "_bridge_user_id": relay.owner_user_id,
                         "_bridge_connection_id": relay.connection_id}
         return response
+    except PhoneRelayUnavailable as exc:
+        # No socket write was attempted. Only this explicit pre-dispatch
+        # error may release a reservation without outcome reconciliation.
+        raise PhoneRouteUnavailable(str(exc)) from exc
     except PhoneRelayError as exc:
         raise PhoneEngineError(str(exc)) from exc

@@ -139,6 +139,43 @@ def test_a_hangup_the_engine_refuses_becomes_a_bad_gateway(api):
     assert api.scalar(select(CallSession)).state == "active"
 
 
+def test_ending_an_answered_incoming_call_correlates_the_native_call_without_a_dial_attempt(api):
+    api.db.seed(CallSession(id="call-1", user_id=owner, device_id="dev-1", remote_number="+12125550100",
+                            state="active", native_call_id="4", native_dial_attempt_id=None))
+    api.engine_result["value"] = {"ok": True, "deviceId": "dev-1", "observedCallId": "4", "number": "+12125550100"}
+
+    response = api.client.post("/api/v1/communications/calls/call-1/end")
+    assert response.status_code == 200 and response.json()["state"] == "ended"
+
+    hangup = next(entry for entry in api.engine_calls if entry["path"] == "/hangup")
+    assert hangup["payload"] == {"deviceId": "dev-1", "expectedNumber": "+12125550100", "observedCallId": "4"}
+    assert "dialAttemptId" not in hangup["payload"]
+
+
+def test_ending_an_outbound_call_keeps_the_dial_attempt_correlation(api):
+    api.db.seed(CallSession(id="call-1", user_id=owner, device_id="dev-1", remote_number="+12125550100",
+                            state="active", native_call_id="2", native_dial_attempt_id="attempt-1"))
+    api.engine_result["value"] = {"ok": True, "deviceId": "dev-1", "dialAttemptId": "attempt-1",
+                                  "observedCallId": "2", "number": "+12125550100"}
+
+    response = api.client.post("/api/v1/communications/calls/call-1/end")
+    assert response.status_code == 200
+
+    hangup = next(entry for entry in api.engine_calls if entry["path"] == "/hangup")
+    assert hangup["payload"] == {"deviceId": "dev-1", "expectedNumber": "+12125550100",
+                                 "observedCallId": "2", "dialAttemptId": "attempt-1"}
+
+
+def test_ending_an_incoming_call_refuses_a_mismatched_native_call(api):
+    api.db.seed(CallSession(id="call-1", user_id=owner, device_id="dev-1", remote_number="+12125550100",
+                            state="active", native_call_id="4"))
+    api.engine_result["value"] = {"ok": True, "deviceId": "dev-1", "observedCallId": "9", "number": "+12125550100"}
+
+    response = api.client.post("/api/v1/communications/calls/call-1/end")
+    assert response.status_code == 502
+    assert api.scalar(select(CallSession)).state == "active"
+
+
 # --------------------------------------------------------------------------
 # Hold
 # --------------------------------------------------------------------------
@@ -177,6 +214,28 @@ def test_a_hold_the_engine_refuses_becomes_a_bad_gateway(api):
     response = api.client.post("/api/v1/communications/calls/call-1/hold")
     assert response.status_code == 502
     assert api.scalar(select(CallSession)).state == "active"
+
+
+def test_holding_an_answered_incoming_call_correlates_the_native_call(api):
+    api.db.seed(CallSession(id="call-1", user_id=owner, device_id="dev-1", remote_number="+12125550100",
+                            state="active", native_call_id="4"))
+    api.engine_result["value"] = {"ok": True, "held": True, "status": "On Hold", "deviceId": "dev-1",
+                                  "observedCallId": "4", "number": "+12125550100"}
+
+    response = api.client.post("/api/v1/communications/calls/call-1/hold")
+    assert response.status_code == 200 and response.json()["held"] is True
+
+    hold = next(entry for entry in api.engine_calls if entry["path"] == "/hold")
+    assert hold["payload"] == {"deviceId": "dev-1", "expectedNumber": "+12125550100", "observedCallId": "4"}
+
+
+def test_holding_an_incoming_call_refuses_a_mismatched_native_call(api):
+    api.db.seed(CallSession(id="call-1", user_id=owner, device_id="dev-1", remote_number="+12125550100",
+                            state="active", native_call_id="4"))
+    api.engine_result["value"] = {"ok": True, "held": True, "deviceId": "dev-1", "observedCallId": "9"}
+
+    response = api.client.post("/api/v1/communications/calls/call-1/hold")
+    assert response.status_code == 502
 
 
 # --------------------------------------------------------------------------
@@ -226,6 +285,28 @@ def test_a_dtmf_the_engine_refuses_becomes_a_bad_gateway(api):
     response = api.client.post("/api/v1/communications/calls/call-1/dtmf", json={"digit": "1"})
     assert response.status_code == 502
     assert response.json()["detail"] == "No active call"
+
+
+def test_dtmf_on_an_answered_incoming_call_correlates_the_native_call(api):
+    api.db.seed(CallSession(id="call-1", user_id=owner, device_id="dev-1", remote_number="+12125550100",
+                            state="active", native_call_id="4"))
+    api.engine_result["value"] = {"ok": True, "status": "DTMF Accepted", "deviceId": "dev-1",
+                                  "observedCallId": "4", "number": "+12125550100"}
+
+    response = api.client.post("/api/v1/communications/calls/call-1/dtmf", json={"digit": "5"})
+    assert response.status_code == 200
+
+    dtmf = next(entry for entry in api.engine_calls if entry["path"] == "/dtmf")
+    assert dtmf["payload"] == {"deviceId": "dev-1", "digit": "5", "expectedNumber": "+12125550100", "observedCallId": "4"}
+
+
+def test_dtmf_on_an_incoming_call_refuses_a_mismatched_native_call(api):
+    api.db.seed(CallSession(id="call-1", user_id=owner, device_id="dev-1", remote_number="+12125550100",
+                            state="active", native_call_id="4"))
+    api.engine_result["value"] = {"ok": True, "deviceId": "dev-1", "observedCallId": "9"}
+
+    response = api.client.post("/api/v1/communications/calls/call-1/dtmf", json={"digit": "5"})
+    assert response.status_code == 502
 
 
 def test_an_answered_disposition_moves_the_lead_to_engaging(api):

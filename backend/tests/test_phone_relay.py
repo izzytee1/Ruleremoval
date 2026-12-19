@@ -297,3 +297,39 @@ def test_phone_request_round_trips_through_the_real_endpoint(client, signed_sess
         assert response.json() == {"ok": True, "devices": []}
     finally:
         app.dependency_overrides.clear()
+
+
+@pytest.mark.parametrize("method,path,query,expected_query", [
+    ("GET", "/messages", {"limit": 50}, {"limit": "50"}),
+    ("POST", "/refresh-inbox", {"limit": 500, "device": None}, {"limit": "500", "device": None}),
+    ("GET", "/calls", None, {}),
+])
+def test_phone_query_matches_native_string_dictionary(monkeypatch, method, path, query, expected_query):
+    # RelayClient.RelayCommand.Query deserializes a Dictionary<string,string?>.
+    # A JSON number fails deserialization before the native reply ID is read.
+    from forge_backend.services.phone_engine import phone_request
+
+    async def scenario():
+        registry = bridge_registry.BridgeRegistry("phone")
+        monkeypatch.setattr(bridge_registry, "phone_bridges", registry)
+        tenant = bridge_registry.current_organization_id.set("test-org")
+        try:
+            manager = registry.manager_for("rep", "test-org")
+            async def authorize():
+                return True
+            monkeypatch.setattr(manager, "connection_authorized", authorize)
+            socket = FakeWebSocket()
+            received = []
+            async def capture(raw):
+                frame = json.loads(raw)
+                received.append(frame)
+                await manager.dispatch_incoming(json.dumps({"id": frame["id"], "status": 200, "body": {"ok": True}}))
+            socket.send_text = capture
+            await manager.accept(socket)
+            assert await phone_request(method, path, query=query, user_id="rep") == {"ok": True}
+            assert received[0]["query"] == expected_query
+            assert received[0]["body"] == {}
+            await manager.release(socket)
+        finally:
+            bridge_registry.current_organization_id.reset(tenant)
+    asyncio.run(scenario())
