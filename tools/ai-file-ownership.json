@@ -7,17 +7,20 @@
       "backend/src/forge_backend/api/live_router.py",
       "backend/src/forge_backend/api/phone_router.py",
       "backend/src/forge_backend/api/reps_router.py",
+      "backend/src/forge_backend/api/router.py",
       "backend/src/forge_backend/api/wa_router.py",
       "backend/src/forge_backend/core/config.py",
       "backend/src/forge_backend/services/account_management.py",
       "backend/src/forge_backend/services/aurora_phone_inventory.py",
       "backend/src/forge_backend/services/bridge_pairing.py",
       "backend/src/forge_backend/services/bridge_registry.py",
+      "backend/src/forge_backend/services/campaign_engine.py",
       "backend/src/forge_backend/services/crm_sessions.py",
       "backend/src/forge_backend/services/live_events.py",
       "backend/src/forge_backend/services/phone_engine.py",
       "backend/src/forge_backend/services/phone_history_identity.py",
       "backend/src/forge_backend/services/phone_relay.py",
+      "backend/src/forge_backend/services/sending_policy.py",
       "backend/src/forge_backend/services/wa_engine.py",
       "backend/src/forge_backend/services/wa_relay.py",
       "backend/src/forge_backend/services/whatsapp_enrichment.py",
@@ -31,6 +34,7 @@
       "backend/tests/test_phone_engine_repairs.py",
       "backend/tests/test_phone_relay.py",
       "backend/tests/test_rep_bridges_and_controls.py",
+      "backend/tests/test_routes_communications.py",
       "backend/tests/test_sms_sent_evidence.py",
       "backend/tests/test_startup_and_concurrency.py",
       "backend/tests/test_strict_services.py",
@@ -48,12 +52,14 @@
       "backend/src/forge_backend/api/email_campaign_router.py",
       "backend/src/forge_backend/api/private_campaign_router.py",
       "backend/src/forge_backend/api/scanner_router.py",
+      "backend/src/forge_backend/main.py",
       "backend/src/forge_backend/models/scanner_entities.py",
       "backend/src/forge_backend/services/auto_reply_drafts.py",
       "backend/src/forge_backend/services/email_campaign_engine.py",
       "backend/src/forge_backend/services/email_sent_evidence.py",
       "backend/src/forge_backend/services/email_tracking.py",
       "backend/src/forge_backend/services/email_transport.py",
+      "backend/src/forge_backend/services/inbound_sync.py",
       "backend/src/forge_backend/services/mail_autoconnect.py",
       "backend/src/forge_backend/services/mail_deliverability.py",
       "backend/src/forge_backend/services/mail_fetch.py",
@@ -72,6 +78,7 @@
       "backend/tests/test_aurora_email_setup.py",
       "backend/tests/test_auto_send_cascade.py",
       "backend/tests/test_email_campaigns.py",
+      "backend/tests/test_inbound_sync.py",
       "backend/tests/test_invalid_email.py",
       "backend/tests/test_iphonelink17_database.py",
       "backend/tests/test_lead_scoring.py",
@@ -94,7 +101,8 @@
       "backend/tests/test_smtp_diagnostics.py",
       "backend/tests/test_sol01_contacts.py",
       "backend/tests/test_team_phone_scanner_access.py",
-      "backend/tests/test_voice_command.py"
+      "backend/tests/test_voice_command.py",
+      "desktop-launcher/launch.py"
     ],
     "prefixes": [
       "backend/scanner_engine/",
@@ -103,12 +111,7 @@
     ]
   },
   "grok-phone-repairs": {
-    "exact": [
-      "backend/src/forge_backend/api/router.py",
-      "backend/src/forge_backend/services/sending_policy.py",
-      "backend/tests/test_routes_communications.py",
-      "desktop-launcher/launch.py"
-    ],
+    "exact": [],
     "prefixes": []
   }
 }
