@@ -78,16 +78,16 @@ public sealed class BridgeCommandRouter
                     Get(payload, "phone") ?? Get(payload, "number") ?? string.Empty,
                     Get(payload, "deviceMode") ?? Get(payload, "device") ?? "selected")),
                 "answer" => await RouteMutationAsync(method, readBodyAsync, async payload => AnswerAsync is null ? Missing("Answer") : await AnswerAsync(
-                    Get(payload, "deviceId") ?? Get(payload, "device"))),
+                    GetControlDeviceId(payload))),
                 "decline" => await RouteMutationAsync(method, readBodyAsync, async payload => DeclineAsync is null ? Missing("Decline") : await DeclineAsync(
-                    Get(payload, "deviceId") ?? Get(payload, "device"))),
+                    GetControlDeviceId(payload))),
                 "hangup" => await RouteMutationAsync(method, readBodyAsync, async payload => HangupAsync is null ? Missing("Hangup") : await HangupAsync(
-                    Get(payload, "deviceId") ?? Get(payload, "device"), Get(payload, "dialAttemptId"),
+                    GetControlDeviceId(payload), Get(payload, "dialAttemptId"),
                     Get(payload, "expectedNumber"), Get(payload, "observedCallId"))),
                 "hold" => await RouteMutationAsync(method, readBodyAsync, async payload => HoldAsync is null ? Missing("Hold") : await HoldAsync(
-                    Get(payload, "deviceId") ?? Get(payload, "device"))),
+                    GetControlDeviceId(payload))),
                 "dtmf" => await RouteMutationAsync(method, readBodyAsync, async payload => DtmfAsync is null ? Missing("DTMF") : await DtmfAsync(
-                    Get(payload, "digit") ?? string.Empty, Get(payload, "deviceId") ?? Get(payload, "device"))),
+                    Get(payload, "digit") ?? string.Empty, GetControlDeviceId(payload))),
                 _ => Ok(new { ok = false, error = "Unknown endpoint.", endpoints = Endpoints() })
             };
         }
@@ -112,6 +112,16 @@ public sealed class BridgeCommandRouter
     private static BridgeCommandResult Ok(object body) => new(200, body);
 
     private static object Missing(string name) => new { ok = false, error = $"{name} handler not configured." };
+
+    private static string? GetControlDeviceId(Dictionary<string, JsonElement> payload)
+    {
+        // deviceId is already an exact native identity. Only the older
+        // device selector alias accepts a device: prefix.
+        var literal = Get(payload, "deviceId");
+        if (literal is not null) return literal;
+        var selector = Get(payload, "device");
+        return selector?.StartsWith("device:", StringComparison.OrdinalIgnoreCase) == true ? selector[7..] : selector;
+    }
 
     public static string? Get(Dictionary<string, JsonElement> payload, string name)
     {
