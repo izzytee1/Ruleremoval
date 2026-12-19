@@ -12,7 +12,7 @@ from forge_backend.core.crypto import decrypt_secret
 from forge_backend.core.database import as_utc
 from forge_backend.models import ActivityEvent, EmailCampaign, EmailCampaignRecipient, LeadContactIdentity, Mailbox, MessageTemplate
 from forge_backend.services.campaign_engine import schedule_next_pending
-from forge_backend.services.email_transport import EmailPartialDelivery, EmailRecipientsRefused, EmailRejected, EmailTransportError, configured, send_email
+from forge_backend.services.email_transport import EmailNotTransmitted, EmailPartialDelivery, EmailRecipientsRefused, EmailRejected, EmailTransportError, configured, send_email
 from forge_backend.services.lead_identity import campaign_block_reason, mark_email_invalid, mark_outbound_attempt, normalize_email
 from forge_backend.services.outbound_reservations import UNCERTAIN_REASON, operation_key, record_outbound_send, reserve_outbound_group, park_uncertain_campaign_jobs
 
@@ -115,12 +115,23 @@ async def enqueue_next_email_recipient(db: AsyncSession, campaign: EmailCampaign
             continue
         ready.append(item)
     planned_message_id = make_msgid(domain=mailbox.email_address.rsplit("@", 1)[-1])
-    keys = await reserve_outbound_group(db, jobs=[(operation_key("campaign", item.id, "email"), item.id) for item in ready],
+    attempt_keys = {}
+    jobs = []
+    for item in ready:
+        attempt = item.attempt_count + 1
+        # The first attempt keeps the historical key. A definite pre-transmission
+        # failure records that key, so a later attempt must use a new step.
+        step = "" if attempt == 1 else str(attempt)
+        key = operation_key("campaign", item.id, "email", step=step)
+        attempt_keys[item.id] = key
+        jobs.append((key, item.id))
+    keys = await reserve_outbound_group(db, jobs=jobs,
         channel="email", scope="campaign", parent_id=campaign.id, sender_user_id=sender.id,
         sender_mailbox_id=mailbox.id, provider_message_id=planned_message_id)
     reserved = []
     for item in ready:
-        if operation_key("campaign", item.id, "email") not in keys:
+        key = attempt_keys[item.id]
+        if key not in keys:
             item.status = "uncertain"
             item.failure_reason = UNCERTAIN_REASON
             item.scheduled_for = None
@@ -135,6 +146,12 @@ async def enqueue_next_email_recipient(db: AsyncSession, campaign: EmailCampaign
     if not ready:
         await schedule_next_pending(db, campaign, moment, recipient_model=EmailCampaignRecipient)
         return {"sent": False, "reason": "recipient_suppressed" if suppressed_count else "no_eligible_recipient"}
+
+    def advance_sender() -> None:
+        # A finished attempt, including a refusal or an uncertain outcome, uses the next
+        # pool mailbox for a later job. The job itself stays parked and is not resent.
+        campaign.routing_index += 1
+
     primary = ready[0]
     bcc = ", ".join(item.email_address for item in ready[1:]) or None
     refused_addresses = set()
@@ -158,18 +175,31 @@ async def enqueue_next_email_recipient(db: AsyncSession, campaign: EmailCampaign
             item.scheduled_for = None
             if item.email_address.casefold() in invalid:
                 await mark_email_invalid(db, item.email_address, "SMTP mailbox not found")
-            await record_outbound_send(db, key=operation_key("campaign", item.id, "email"))
+            await record_outbound_send(db, key=attempt_keys[item.id])
         db.add(ActivityEvent(actor_user_id=sender.id, event_type="email_campaign_failed",
             summary="Campaign recipients refused", lead_id=lead.external_id,
             metadata_json={"campaign_id": campaign.id, "recipient_ids": [item.id for item in ready]}))
+        advance_sender()
         await schedule_next_pending(db, campaign, moment, recipient_model=EmailCampaignRecipient)
         return {"sent": False, "reason": "recipient_refused", "recipient_id": primary.id}
+    except EmailNotTransmitted as exc:
+        for item in ready:
+            item.status = "pending"
+            item.failure_reason = str(exc)[:500]
+            item.message_id = None
+            item.sent_at = None
+            item.accepted_at = None
+            await record_outbound_send(db, key=attempt_keys[item.id])
+        advance_sender()
+        await schedule_next_pending(db, campaign, moment, recipient_model=EmailCampaignRecipient)
+        return {"sent": False, "accepted": False, "reason": "not_transmitted", "recipient_id": primary.id}
     except EmailRejected as exc:
         for item in ready:
             item.status = "failed"
             item.failure_reason = str(exc)[:500]
             item.scheduled_for = None
-            await record_outbound_send(db, key=operation_key("campaign", item.id, "email"))
+            await record_outbound_send(db, key=attempt_keys[item.id])
+        advance_sender()
         await schedule_next_pending(db, campaign, moment, recipient_model=EmailCampaignRecipient)
         return {"sent": False, "reason": "smtp_rejected", "recipient_id": primary.id}
     except EmailTransportError:
@@ -177,6 +207,7 @@ async def enqueue_next_email_recipient(db: AsyncSession, campaign: EmailCampaign
             item.status = "uncertain"
             item.failure_reason = UNCERTAIN_REASON
             item.scheduled_for = None
+        advance_sender()
         await schedule_next_pending(db, campaign, moment, recipient_model=EmailCampaignRecipient)
         return {"sent": False, "reason": "send_outcome_uncertain", "recipient_id": primary.id}
     accepted, failed = [], []
@@ -188,7 +219,7 @@ async def enqueue_next_email_recipient(db: AsyncSession, campaign: EmailCampaign
             item.scheduled_for = None
             if item.email_address.casefold() in invalid_addresses:
                 await mark_email_invalid(db, item.email_address, "SMTP mailbox not found")
-            await record_outbound_send(db, key=operation_key("campaign", item.id, "email"))
+            await record_outbound_send(db, key=attempt_keys[item.id])
             failed.append(item.id)
             continue
         accepted.append(item.id)
@@ -199,13 +230,13 @@ async def enqueue_next_email_recipient(db: AsyncSession, campaign: EmailCampaign
         item.failure_reason = None
         item.sender_user_id = sender.id
         item.sender_mailbox_id = mailbox.id
-        await record_outbound_send(db, key=operation_key("campaign", item.id, "email"))
+        await record_outbound_send(db, key=attempt_keys[item.id])
     if accepted:
         await mark_outbound_attempt(db, lead, sender.id, "email", mailbox_id=mailbox.id)
     db.add(ActivityEvent(actor_user_id=sender.id, event_type="email_campaign_accepted" if accepted else "email_campaign_failed",
         summary="Campaign email partially accepted" if failed and accepted else "Mail server accepted campaign email" if accepted else "Campaign recipients refused",
         lead_id=lead.external_id, metadata_json={"campaign_id": campaign.id, "recipient_ids": accepted, "failed_recipient_ids": failed, "message_id": message_id, "mailbox_id": mailbox.id}))
-    campaign.routing_index += 1
+    advance_sender()
     await schedule_next_pending(db, campaign, moment, recipient_model=EmailCampaignRecipient)
     return {"sent": False, "accepted": bool(accepted), "recipient_id": primary.id, "grouped_recipient_ids": accepted,
             "failed_recipient_ids": failed, "message_id": message_id}

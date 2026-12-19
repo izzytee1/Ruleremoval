@@ -61,6 +61,36 @@ class TestSmtpDiagnostics(unittest.TestCase):
         m,l=self.failure(smtplib.SMTPServerDisconnected('provider-secret-string'))
         self.assertIn('acceptance could not be confirmed',m)
         self.assertIn('Check before retrying',m)
+        self.assertNotIn('rejected', m.lower())
+
+    def test_connection_timeout_is_not_acceptance_or_rejection(self):
+        with patch.object(t.smtplib, 'SMTP_SSL', side_effect=TimeoutError('timed out')), self.assertLogs('uvicorn.error', level='WARNING') as capture:
+            with self.assertRaises(t.EmailNotTransmitted) as caught:
+                t.send_email(**self.config)
+        message = str(caught.exception)
+        self.assertIn('Could not open the outgoing mail connection', message)
+        self.assertIn('Check before retrying', message)
+        self.assertNotIn('rejected', message.lower())
+        self.assertIn('stage=CONNECTION', capture.output[0])
+
+    def test_authentication_timeout_is_not_a_login_rejection(self):
+        m, l = self.failure(TimeoutError('timed out'), at='login', cls=t.EmailNotTransmitted)
+        self.assertIn('could not be verified', m)
+        self.assertIn('Check before retrying', m)
+        self.assertNotIn('rejected', m.lower())
+        self.assertIn('stage=AUTHENTICATION', l)
+
+    def test_attachment_stays_on_the_message_and_bcc_stays_off_it(self):
+        connection, client = self.client()
+        client.send_message.return_value = {}
+        config = dict(self.config, bcc='hidden@example.test', attachments=[('notes.txt', 'text/plain', b'synthetic file')])
+        with patch.object(t.smtplib, 'SMTP_SSL', return_value=connection):
+            t.send_email(**config)
+        mail = client.send_message.call_args.args[0]
+        self.assertIsNone(mail['Bcc'])
+        attachment = next(part for part in mail.iter_attachments())
+        self.assertEqual(attachment.get_filename(), 'notes.txt')
+        self.assertEqual(attachment.get_payload(decode=True), b'synthetic file')
 
     def test_success_and_headers(self):
         connection,client=self.client()
@@ -70,5 +100,19 @@ class TestSmtpDiagnostics(unittest.TestCase):
         mail=client.send_message.call_args.args[0]
         self.assertEqual(mid,mail['Message-ID'])
         self.assertTrue(all(mail[key] for key in ('From','To','Subject','Date','Message-ID')))
+        self.assertIsNone(mail['Bcc'])
+
+    def test_quoted_display_name_and_envelope_only_bcc(self):
+        connection, client = self.client()
+        client.send_message.return_value = {}
+        config = dict(self.config, sender_name='Doe, Jane', cc='Copy@example.test', bcc='Hidden@example.test, recipient@example.test')
+        with patch.object(t.smtplib, 'SMTP_SSL', return_value=connection):
+            t.send_email(**config)
+        mail = client.send_message.call_args.args[0]
+        recipients = client.send_message.call_args.kwargs['to_addrs']
+        self.assertEqual(str(mail['From']), '"Doe, Jane" <sender@example.test>')
+        self.assertIsNone(mail['Bcc'])
+        self.assertNotIn('hidden@example.test', mail.as_string().lower())
+        self.assertEqual(recipients, ['recipient@example.test', 'Copy@example.test', 'Hidden@example.test'])
 
 if __name__=='__main__': unittest.main(verbosity=2)

@@ -19,12 +19,13 @@ from email import message_from_bytes
 from email.header import decode_header, make_header
 from email.utils import getaddresses
 
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.concurrency import run_in_threadpool
 
 from forge_backend.core.bounce_detection import parse_bounce
 from forge_backend.models import Mailbox
-from forge_backend.services.mail_sync import upsert_folder, upsert_message
+from forge_backend.services.mail_sync import retain_company_snapshot, upsert_folder, upsert_message
 from forge_backend.services.mailbox_access import is_company_mailbox
 
 CONNECT_TIMEOUT_SECONDS = 20
@@ -237,10 +238,35 @@ def _uid_validity(client) -> str:
     raise MailFetchError("Mail folder did not provide a valid UIDVALIDITY")
 
 
+def _confirm_uid_validity(client, validity: str) -> None:
+    """A second read must not call response() again; imaplib pops that value.
+
+    NOOP asks the server whether the selected folder's UIDVALIDITY changed.
+    If the server does not repeat it, the snapshot keeps the value from SELECT.
+    """
+    noop = getattr(client, "noop", None)
+    if noop is None:
+        return
+    try:
+        noop()
+    except (OSError, imaplib.IMAP4.error) as exc:
+        raise MailFetchError("Mail synchronization failed") from exc
+    latest = getattr(client, "untagged_responses", {}).get("UIDVALIDITY")
+    if not latest:
+        return
+    value = latest[-1]
+    if not (isinstance(value, bytes) and value.isdigit() and 0 < int(value) <= 4294967295):
+        raise MailFetchError("Mail folder did not provide a valid UIDVALIDITY")
+    if value.decode("ascii") != validity:
+        raise MailFetchError("Mail folder UIDVALIDITY changed during sync")
+    client.untagged_responses.pop("UIDVALIDITY", None)
+
+
 def _fetch_folder_batches(
     host: str, port: int, username: str, password: str,
     *, max_per_folder: int | None = None,
     offset_per_folder: int = 0,
+    unselectable: list[str] | None = None,
 ):
     """One UID snapshot per folder, streamed in bounded batches."""
     if (max_per_folder is not None and max_per_folder < 0) or offset_per_folder < 0:
@@ -257,16 +283,24 @@ def _fetch_folder_batches(
             raise MailFetchError("Email login was refused") from exc
 
         status, folder_lines = client.list()
-        if status != "OK":
+        if status != "OK" or folder_lines is None:
             raise MailFetchError("Could not list mail folders")
 
-        for line in folder_lines or []:
+        for line in folder_lines:
+            if line is None or not str(line.decode(errors="replace") if isinstance(line, bytes) else line).strip():
+                raise MailFetchError("Mail folder list was incomplete")
             name = _folder_name_from_list_line(line)
-            if not name or name == PRIVATE_SCHEDULE_FOLDER:
+            if not name:
+                raise MailFetchError("Mail folder list was incomplete")
+            if name == PRIVATE_SCHEDULE_FOLDER:
+                if unselectable is not None:
+                    unselectable.append(name)
                 continue
             match = _LIST_LINE.fullmatch(line.decode(errors="replace") if isinstance(line, bytes) else str(line))
             flags = match.group("flags").lower().split() if match else []
             if "\\noselect" in flags:
+                if unselectable is not None:
+                    unselectable.append(name)
                 continue
             quoted_name = '"' + name.replace('\\', '\\\\').replace('"', '\\"') + '"'
             status, _select_info = client.select(quoted_name, readonly=True)
@@ -274,14 +308,17 @@ def _fetch_folder_batches(
                 raise MailFetchError("Could not select mail folder")
             validity = _uid_validity(client)
             status, search_data = client.uid("SEARCH", None, "ALL")
-            if status != "OK":
+            if status != "OK" or not search_data:
                 raise MailFetchError("Could not search mail folder")
-            all_uids = search_data[0].split() if search_data and search_data[0] else []
+            raw_uids = search_data[0]
+            # imaplib uses None when the server reports an empty SEARCH.
+            all_uids = [] if raw_uids in (None, b"") else raw_uids.split()
             end = max(0, len(all_uids) - offset_per_folder)
             start = 0 if max_per_folder is None else max(0, end - max_per_folder)
             uids = all_uids[start:end]
             special_use = next((flag for flag in flags if flag in {"\\sent", "\\drafts", "\\trash", "\\junk", "\\archive", "\\all"}), None)
             for index in range(0, max(1, len(uids)), SYNC_BATCH_SIZE):
+                _confirm_uid_validity(client, validity)
                 batch = uids[index:index + SYNC_BATCH_SIZE]
                 messages = []
                 for uid in batch:
@@ -290,12 +327,12 @@ def _fetch_folder_batches(
                     status, fetch_data = client.uid("FETCH", uid, "(UID FLAGS BODY.PEEK[])")
                     if status != "OK":
                         raise MailFetchError("Could not fetch mail message")
-                    # A message can disappear between SEARCH and FETCH. In that
-                    # case the server returns OK without a message literal.
+                    # A UID that SEARCH returned but FETCH did not is an incomplete
+                    # snapshot. Do not treat it as deleted.
                     raw = next((item[1] for item in fetch_data or [] if isinstance(item, tuple)
                                 and len(item) == 2 and isinstance(item[1], bytes)), None)
                     if raw is None:
-                        continue
+                        raise MailFetchError("Mail snapshot was incomplete")
                     # Some providers also surface the dedicated queue in All Mail.
                     schedule_headers = BytesHeaderParser().parsebytes(raw)
                     if (str(schedule_headers.get("X-Aurora-Schedule", "")) == "v1"
@@ -338,10 +375,18 @@ def list_and_fetch(host: str, port: int, username: str, password: str, *,
 async def sync_mailbox(db: AsyncSession, mailbox: Mailbox, password: str) -> dict:
     if not is_company_mailbox(mailbox.email_address):
         raise MailFetchError("Private mail is provider-backed and cannot be synchronized to Aurora")
+    if mailbox.send_only:
+        raise MailFetchError("Send-only mailboxes are not synchronized")
+    locked = await db.scalar(select(Mailbox.id).where(Mailbox.id == mailbox.id).with_for_update())
+    if locked is None:
+        raise MailFetchError("Mailbox is no longer available")
+    unselectable: list[str] = []
     batches = _fetch_folder_batches(mailbox.imap_host, mailbox.imap_port,
-                                    mailbox.login_username or mailbox.email_address, password)
+                                    mailbox.login_username or mailbox.email_address, password,
+                                    unselectable=unselectable)
     imported = 0
     folders = set()
+    present: dict[str, set[str]] = {}
     try:
         # A failed provider fetch must not commit an incomplete sync as success.
         async with db.begin_nested():
@@ -350,11 +395,14 @@ async def sync_mailbox(db: AsyncSession, mailbox: Mailbox, password: str) -> dic
                 folder = await upsert_folder(db, mailbox, name, folder_data.get("uid_validity"), folder_data.get("special_use"))
                 folders.add(name)
                 await db.flush()
+                seen = present.setdefault(folder.id, set())
                 for payload in folder_data["messages"]:
                     _row, created = await upsert_message(db, mailbox, folder, payload)
+                    seen.add(str(payload["remote_uid"]))
                     if created:
                         imported += 1
                 await db.flush()
+            await retain_company_snapshot(db, mailbox, present, withheld_names=set(unselectable))
     finally:
         await run_in_threadpool(batches.close)
     mailbox.sync_state = "connected"

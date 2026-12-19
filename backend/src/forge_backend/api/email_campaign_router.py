@@ -18,7 +18,7 @@ from forge_backend.services.email_campaign_engine import enqueue_next_email_reci
 from forge_backend.services.campaign_review import audience_snapshot, require_campaign_recipients, reject_partial_commit, campaign_job_replay
 from forge_backend.services.email_transport import configured
 from forge_backend.models.outbound_entities import OutboundReservation
-from forge_backend.services.outbound_reservations import operation_key, organization_for, record_outbound_send, unresolved_outbound_send, park_uncertain_campaign_jobs
+from forge_backend.services.outbound_reservations import organization_for, record_outbound_send, unresolved_outbound_send, park_uncertain_campaign_jobs
 from forge_backend.services.sending_policy import record_send
 from forge_backend.services.email_sent_evidence import require_provider_sent_evidence
 
@@ -372,6 +372,24 @@ async def enqueue_email_campaign(campaign_id: str, user: User = Depends(current_
     return result
 
 
+async def accepted_envelope_addresses(db: AsyncSession, campaign_id: str, message_id: str) -> set[str]:
+    """Addresses SMTP accepted for this reserved message. Not read from BCC headers."""
+    rows = (await db.execute(
+        select(EmailCampaignRecipient.email_address)
+        .join(OutboundReservation, OutboundReservation.item_id == EmailCampaignRecipient.id)
+        .where(
+            EmailCampaignRecipient.campaign_id == campaign_id,
+            EmailCampaignRecipient.status.in_(("accepted", "sent", "uncertain")),
+            OutboundReservation.organization_id == organization_for(db),
+            OutboundReservation.scope == "campaign",
+            OutboundReservation.parent_id == campaign_id,
+            OutboundReservation.channel == "email",
+            OutboundReservation.provider_message_id == message_id,
+        )
+    )).all()
+    return {normalize_email(address) for (address,) in rows if address}
+
+
 @router.post("/{campaign_id}/recipients/{recipient_id}/reconcile")
 async def reconcile_email_send(campaign_id: str, recipient_id: str, data: EmailReconciliationIn,
                                user: User = Depends(current_user), db: AsyncSession = Depends(db_session)):
@@ -384,11 +402,14 @@ async def reconcile_email_send(campaign_id: str, recipient_id: str, data: EmailR
     if recipient.status == "accepted":
         if data.confirmed_status != "sent":
             raise HTTPException(409, "An accepted result requires provider evidence to be marked sent")
-        reservation = await db.get(OutboundReservation,
-            (organization_for(db), operation_key("campaign", recipient_id, "email")))
-        if (reservation is not None and (reservation.state != "recorded" or reservation.scope != "campaign"
-                or reservation.channel != "email" or reservation.parent_id != campaign_id)):
-            reservation = None
+        reservation = await db.scalar(select(OutboundReservation).where(
+            OutboundReservation.organization_id == organization_for(db),
+            OutboundReservation.scope == "campaign",
+            OutboundReservation.parent_id == campaign_id,
+            OutboundReservation.item_id == recipient_id,
+            OutboundReservation.channel == "email",
+            OutboundReservation.provider_message_id == recipient.message_id,
+            OutboundReservation.state == "recorded"))
     else:
         reservation = await unresolved_outbound_send(db, scope="campaign", parent_id=campaign_id, item_id=recipient_id)
     if reservation is None or reservation.item_id != recipient.id:
@@ -405,7 +426,8 @@ async def reconcile_email_send(campaign_id: str, recipient_id: str, data: EmailR
             raise HTTPException(409, "Provider message ID does not match the reserved message")
         sent_at = await require_provider_sent_evidence(
             db, user, mailbox_id=mailbox_id, message_id=envelope_id,
-            recipient_address=recipient.email_address, reserved_at=reservation.created_at)
+            recipient_address=recipient.email_address, reserved_at=reservation.created_at,
+            envelope_addresses=await accepted_envelope_addresses(db, campaign_id, envelope_id))
         recipient.sender_user_id = sender_id
         recipient.sender_mailbox_id = mailbox_id
         recipient.message_id = envelope_id
@@ -417,7 +439,12 @@ async def reconcile_email_send(campaign_id: str, recipient_id: str, data: EmailR
             destination=recipient.email_address, lead=lead, mailbox_id=mailbox_id, is_blast=True, moment=sent_at)
     recipient.status = data.confirmed_status
     recipient.failure_reason = None if data.confirmed_status == "sent" else "Failure confirmed by CRM member"
-    await record_outbound_send(db, key=reservation.operation_key)
+    # Acceptance already recorded the reservation. Confirming Sent-folder evidence
+    # must not require a second reserved->recorded transition, and must not send again.
+    if reservation.state == "reserved":
+        await record_outbound_send(db, key=reservation.operation_key)
+    elif reservation.state != "recorded":
+        raise HTTPException(409, "Matching send reservation is unavailable")
     event(db, user, "reconciled", campaign, recipient_id=recipient.id, confirmed_status=data.confirmed_status)
     await db.commit()
     return {"id": recipient.id, "status": recipient.status}

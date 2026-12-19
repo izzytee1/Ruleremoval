@@ -6,7 +6,7 @@ from datetime import datetime, timezone
 from email.utils import parsedate_to_datetime
 from typing import Any
 
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from forge_backend.models import MailFolder, MailMessage, Mailbox
@@ -186,6 +186,23 @@ async def upsert_message(
     message_id = payload.get("message_id")
     prior_copy = None
     if row is None and message_id:
+        new_validity, new_sep, _new_uid = remote_uid.partition(":")
+        # Only a validity-prefixed UID can be a renumber of an older generation.
+        # Bare UIDs, including copies stored in another folder, stay independent.
+        if new_sep and new_validity.isdigit():
+            same_folder = (await db.scalars(select(MailMessage).where(
+                MailMessage.folder_id == folder.id,
+                MailMessage.message_id == message_id,
+            ))).all()
+            rebound = [item for item in same_folder if not _local_draft_uid(item.remote_uid)]
+            # Rebind the one matching message only when its validity prefix
+            # changed, so two copies in the same generation are not collapsed.
+            if len(rebound) == 1:
+                old_validity, old_sep, _old_uid = str(rebound[0].remote_uid).partition(":")
+                if old_sep and old_validity.isdigit() and old_validity != new_validity:
+                    row = rebound[0]
+                    row.remote_uid = remote_uid
+    if row is None and message_id:
         # A Message-ID can exist in more than one IMAP folder at once. Moving
         # the existing row loses the original folder's copy and makes it jump
         # between folders on every sync. Keep each folder/UID independently.
@@ -225,3 +242,71 @@ async def upsert_message(
     row.received_at = parse_mail_timestamp(payload.get("received_at"))
     row.bounce_json = payload.get("bounce")
     return row, created
+
+
+LOCAL_DRAFT_UID_PREFIX = "local-draft-"
+LOCAL_DRAFT_FOLDER_PREFIX = "local-drafts-"
+SNAPSHOT_DELETE_CHUNK = 500
+
+
+def _local_draft_uid(remote_uid: str) -> bool:
+    return str(remote_uid or "").startswith(LOCAL_DRAFT_UID_PREFIX)
+
+
+def _local_draft_folder(folder: MailFolder) -> bool:
+    return str(folder.remote_name or "").startswith(LOCAL_DRAFT_FOLDER_PREFIX)
+
+
+def _uid_validity_prefix(remote_uid: str) -> str | None:
+    validity, sep, _uid = str(remote_uid or "").partition(":")
+    if not sep or not validity.isdigit():
+        return None
+    return validity
+
+
+async def retain_company_snapshot(
+    db: AsyncSession,
+    mailbox: Mailbox,
+    present: dict[str, set[str]],
+    withheld_names: set[str] | None = None,
+) -> None:
+    """Drop provider mail a completed snapshot no longer lists.
+
+    CRM-only drafts (`local-draft-*` rows and `local-drafts-*` folders) stay,
+    including when they live in a provider folder. Folders that were listed but
+    not read, such as \\Noselect, are left untouched. Deletes are chunked so a
+    large mailbox never becomes one unbounded NOT IN list. A failed fetch must
+    roll back the surrounding savepoint instead of calling this.
+    """
+    require_company_storage(mailbox)
+    withheld = withheld_names or set()
+    folders = (await db.scalars(select(MailFolder).where(MailFolder.mailbox_id == mailbox.id))).all()
+    for folder in folders:
+        if _local_draft_folder(folder) or folder.remote_name in withheld:
+            continue
+        uids = present.get(folder.id)
+        rows = (await db.execute(
+            select(MailMessage.id, MailMessage.remote_uid).where(MailMessage.folder_id == folder.id)
+        )).all()
+        kept_local = False
+        stale_ids = []
+        for message_id, remote_uid in rows:
+            if _local_draft_uid(remote_uid):
+                kept_local = True
+                continue
+            # A new UIDVALIDITY generation invalidates old UIDs. Rows that were
+            # not uniquely rebound still hold CRM state the new snapshot cannot
+            # prove is gone, so they stay. Same-generation absence is a real delete.
+            prefix = _uid_validity_prefix(remote_uid)
+            if (uids is not None and prefix is not None and folder.uid_validity
+                    and prefix != str(folder.uid_validity)):
+                continue
+            if uids is not None and remote_uid in uids:
+                continue
+            stale_ids.append(message_id)
+        for offset in range(0, len(stale_ids), SNAPSHOT_DELETE_CHUNK):
+            chunk = stale_ids[offset:offset + SNAPSHOT_DELETE_CHUNK]
+            await db.execute(delete(MailMessage).where(MailMessage.id.in_(chunk)))
+        if uids is None and not kept_local:
+            await db.flush()
+            await db.delete(folder)

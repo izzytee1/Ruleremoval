@@ -5,7 +5,7 @@ import re
 import smtplib
 import ssl
 from email.message import EmailMessage
-from email.utils import formatdate, getaddresses, make_msgid
+from email.utils import formataddr, formatdate, getaddresses, make_msgid
 from pathlib import Path
 from typing import Callable, Iterable
 from uuid import uuid4
@@ -56,6 +56,13 @@ class EmailTransportError(RuntimeError):
 
 class EmailRejected(EmailTransportError):
     """Definitive non-acceptance, not an ambiguous transport loss."""
+
+
+class EmailNotTransmitted(EmailRejected):
+    """The SMTP conversation stopped before the message could be accepted.
+
+    A later attempt is safe. This must not be treated as an uncertain delivery.
+    """
 
 
 class EmailRecipientsRefused(EmailRejected):
@@ -143,7 +150,7 @@ def send_email(
         raise EmailRejected("Production email delivery requires TLS")
     try:
         message = EmailMessage()
-        message["From"] = f"{sender_name} <{sender_address}>"
+        message["From"] = formataddr((sender_name or "", sender_address))
         message["To"] = to
         if cc:
             message["Cc"] = cc
@@ -201,8 +208,8 @@ def send_email(
                 raise EmailRejected(_diagnostic("DATA", "Mail server rejected the message", error.smtp_code, error.smtp_error)) from None
             if stage == "message":
                 raise EmailTransportError(_diagnostic("MESSAGE", "Email acceptance could not be confirmed. Check before retrying.")) from None
-            problem = "Outgoing mail login could not be verified." if stage == "authentication" else "Could not open the outgoing mail connection."
-            raise EmailRejected(_diagnostic(stage.upper(), problem)) from None
+            problem = "Outgoing mail login could not be verified. Check before retrying." if stage == "authentication" else "Could not open the outgoing mail connection. Check before retrying."
+            raise EmailNotTransmitted(_diagnostic(stage.upper(), problem)) from None
     if sent_copy is not None:
         sent_copy(message)
     return message["Message-ID"] or ""
