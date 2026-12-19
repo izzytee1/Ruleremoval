@@ -301,18 +301,18 @@ public sealed class EngineHost : IDisposable
                 });
             }
 
-            EngineMessage[] reconciled;
-            lock (_stateGate)
-            {
-                reconciled = _messages.Where(existing => IsReconciledProvisional(existing, fresh)).ToArray();
-            }
+            // Accepted evidence may be older than the startup cache. Match
+            // it from the persistent store, scoped to this exact handset.
+            var reconciled = _history.LoadPendingSent(device.Id)
+                .Where(existing => IsReconciledProvisional(existing, fresh)).ToArray();
             _history.Reconcile(fresh, reconciled);
 
             lock (_stateGate)
             {
                 foreach (var confirmed in reconciled)
                     _deviceSendCounts[confirmed.DeviceId] = _deviceSendCounts.GetValueOrDefault(confirmed.DeviceId) + 1;
-                var keep = _messages.Where(existing => !reconciled.Contains(existing)).ToList();
+                var reconciledKeys = reconciled.Select(row => (row.DeviceId, row.Folder, row.Handle)).ToHashSet();
+                var keep = _messages.Where(existing => !reconciledKeys.Contains((existing.DeviceId, existing.Folder, existing.Handle))).ToList();
                 keep.AddRange(fresh);
                 _messages.Clear();
                 _messages.AddRange(DeduplicateMessages(keep));
@@ -751,7 +751,7 @@ public sealed class EngineHost : IDisposable
     private static IEnumerable<EngineMessage> SortMessages(IEnumerable<EngineMessage> messages)
         => messages.OrderByDescending(m => ParseTimestamp(m.Date) ?? DateTimeOffset.MinValue).ThenByDescending(m => m.Handle, StringComparer.OrdinalIgnoreCase);
 
-    private static bool IsReconciledProvisional(EngineMessage existing, IReadOnlyList<EngineMessage> fresh)
+    internal static bool IsReconciledProvisional(EngineMessage existing, IReadOnlyList<EngineMessage> fresh)
     {
         const string prefix = "local-sent-map-";
         if (!existing.Handle.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)) return false;

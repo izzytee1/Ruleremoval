@@ -113,6 +113,14 @@ ON CONFLICT(device_id, folder, handle) DO UPDATE SET
     }
 
     public IReadOnlyList<EngineMessage> Load(int limit = 2000, string? deviceId = null)
+        => ReadHistory(Math.Clamp(limit, 1, 10000), deviceId, pendingOnly: false);
+
+    // Reconciliation is not a display read. A provisional message must
+    // remain eligible after it falls outside the recent-history window.
+    internal IReadOnlyList<EngineMessage> LoadPendingSent(string deviceId)
+        => ReadHistory(-1, deviceId, pendingOnly: true);
+
+    private IReadOnlyList<EngineMessage> ReadHistory(int limit, string? deviceId, bool pendingOnly)
     {
         var messages = new List<EngineMessage>();
         using var connection = new SqliteConnection($"Data Source={DatabasePath}");
@@ -123,10 +131,12 @@ ON CONFLICT(device_id, folder, handle) DO UPDATE SET
 SELECT device_id,device_name,folder,handle,type,status,from_value,to_value,date_value,subject,body,raw_bmessage,parsed_json
 FROM message_history
 WHERE ($deviceId IS NULL OR device_id = $deviceId)
+AND ($pendingOnly = 0 OR (folder = 'Sent' AND handle LIKE 'local-sent-map-%'))
 ORDER BY phone_timestamp(date_value) DESC, date_value DESC, updated_at DESC
 LIMIT $limit";
         command.Parameters.AddWithValue("$deviceId", (object?)deviceId ?? DBNull.Value);
-        command.Parameters.AddWithValue("$limit", Math.Clamp(limit, 1, 10000));
+        command.Parameters.AddWithValue("$pendingOnly", pendingOnly ? 1 : 0);
+        command.Parameters.AddWithValue("$limit", limit);
         using var reader = command.ExecuteReader();
         while (reader.Read())
         {

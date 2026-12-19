@@ -359,6 +359,26 @@ public class MessageHistoryStoreTests : IDisposable
     }
 
     [Fact]
+    public void OldAcceptedEvidenceRemainsEligibleBeyondStartupHistoryWindow()
+    {
+        var old = Message("local-sent-map-native-1", folder: "Sent", date: "2026-09-01T00:00:00Z");
+        var other = Message("local-sent-map-native-1", folder: "Sent", device: "other", date: "2026-09-01T00:00:00Z");
+        var unmapped = Message("local-sent-unmapped", folder: "Sent", date: "2026-09-01T00:00:00Z");
+        _store.Upsert(new[] { old, other, unmapped });
+        _store.Upsert(Enumerable.Range(0, 2001).Select(i => Message("new-" + i, date: "2026-12-18T00:00:00Z")));
+        var reopened = new MessageHistoryStore(new DiagnosticLogger(), _folder);
+        Assert.DoesNotContain(reopened.Load(), row => row.Handle == old.Handle);
+        var confirmed = Message("native-1", folder: "Sent", date: "2026-12-18T00:01:00Z");
+        var candidates = reopened.LoadPendingSent("dev-1");
+        Assert.Equal(old.Handle, Assert.Single(candidates).Handle);
+        var reconciled = candidates.Where(row => EngineHost.IsReconciledProvisional(row, new[] { confirmed })).ToArray();
+        Assert.Single(reconciled);
+        reopened.Reconcile(new[] { confirmed }, reconciled);
+        Assert.Empty(reopened.LoadPendingSent("dev-1"));
+        Assert.Single(reopened.LoadPendingSent("other"));
+    }
+
+    [Fact]
     public void ReconciliationRollsBackProvisionalDeletionWhenConfirmedInsertFails()
     {
         var provisional = Message("local-sent-1", folder: "Sent");
