@@ -1,55 +1,42 @@
 # Exclusive file ownership
 
-The machine-readable [tools/ai-file-ownership.json](tools/ai-file-ownership.json) is the exact allowlist. A path belongs to one branch only. The checker denies a file when another branch's exact path or prefix also matches.
+The machine-readable [tools/ai-file-ownership.json](tools/ai-file-ownership.json) is the exact allowlist. A path may belong to only one branch. The checker denies a file that another branch's exact path or prefix also matches. `phone-engine/` and `backend/tests/test_chatgpt_` stay on `chatgpt-repairs`. `backend/tests/test_grok_` stays on `grok-repairs`. `grok-phone-repairs` has no prefix.
 
-`chatgpt-repairs` owns backend phone, bridge, session, and account files, `backend/tests/test_chatgpt_`, and the phone regression tests named below. It does not own `phone-engine/`.
+This proposal is inactive until the owner commits these two files onto protected `aurora-ai-integration`. The ownership job reads the allowlist from that base, not from this pull request. Do not disable the check, dismiss it, admin-merge this pull request, or self-approve it.
 
-`grok-repairs` owns mail, campaign, provider, and the non-phone regression sources and tests named below, plus `backend/tests/test_grok_`.
+## chatgpt-repairs
 
-`grok-phone-repairs` owns only `phone-engine/`.
+Unchanged phone, bridge, session, account, and `phone-engine/` ownership, plus these additions:
 
-Do not restore `role_permissions`, `permissions`, `Permission`, `SendingPolicy`, `get_policy`, `check_send_allowed`, feature gates, or house-bridge behavior. Preserve all 30 retained rule groups, including rules 4, 6, 8, 23, 25, 27, and 28. `wa-engine/` is not granted. Do not change WhatsApp product behavior; the two WhatsApp cases inside `test_auto_send_cascade.py` stay as they are.
+- `backend/src/forge_backend/core/config.py` (source for the missing `phone_engine_token` and `phone_engine_url` settings; not itself one of the 66)
+- `backend/tests/test_failure_paths.py` (1)
+- `backend/tests/test_master10_backend.py` (1)
+- `backend/tests/test_startup_and_concurrency.py` (1)
+- `backend/tests/test_strict_services.py` (4)
 
-## 66 regression IDs
+That is 7 of the phone-side failures. `test_phone_engine_repairs.py` was already on this list and holds the 8th (`test_shared_routing_state_is_guarded_by_the_state_lock`). Do not restore house-bridge behavior or weaken rule 25. Do not edit `EngineHost.cs` to chase that lock assertion while `grok-phone-repairs` commits `08df910` and `619f942` are the only unmerged edits there. This proposal does not transfer `phone-engine/`.
 
-ChatGPT, 16:
+## grok-repairs
 
-- `tests/test_routes_communications.py::test_productivity_aggregates_events_and_call_time_per_operator`
-- `tests/test_phone_engine_repairs.py::test_shared_routing_state_is_guarded_by_the_state_lock`
-- `tests/test_failure_paths.py::test_a_query_whose_values_are_all_empty_adds_no_query_string`
-- `tests/test_master10_backend.py::test_private_config_is_not_loaded_by_tests`
-- `tests/test_startup_and_concurrency.py::test_the_default_backend_port_avoids_the_phone_engine_port`
-- `tests/test_strict_services.py::test_settings_validators_and_origins`
-- `tests/test_strict_services.py::test_phone_token_loading_and_request_errors`
-- `tests/test_strict_services.py::test_campaign_engine_device_and_failure_paths`
-- `tests/test_strict_services.py::test_campaign_enqueue_early_branches`
-- `tests/test_rep_bridges_and_controls.py::test_wa_request_goes_through_the_reps_own_bridge`
-- `tests/test_rep_bridges_and_controls.py::test_a_whatsapp_blast_goes_out_from_the_owners_own_whatsapp`
-- `tests/test_rep_bridges_and_controls.py::test_a_whatsapp_blast_waits_while_the_owners_whatsapp_is_offline`
-- `tests/test_rep_bridges_and_controls.py::test_owner_sends_from_a_reps_own_whatsapp`
-- `tests/test_rep_bridges_and_controls.py::test_optout_added_after_queueing_blocks_whatsapp_dispatch`
-- `tests/test_rep_bridges_and_controls.py::test_queued_campaign_rechecks_owner_and_recipient_before_provider[inactive_membership]`
-- `tests/test_rep_bridges_and_controls.py::test_phone_relay_refuses_legacy_house_token`
+Unchanged mail, campaign, and provider ownership, plus the fourteen test files that contain the 46 assigned failures. Two WhatsApp cases inside `test_auto_send_cascade.py` stay unmodified. Do not restore `role_permissions`, `permissions`, `Permission`, `SendingPolicy`, `get_policy`, `check_send_allowed`, or feature gates. Preserve retained rules, including rules 4, 6, 8, 23, 27, and 28.
 
-`grok-phone-repairs`, native `phone-engine/` only. It does not own one of the 66 Python IDs. `test_shared_routing_state_is_guarded_by_the_state_lock` reads `EngineHost.cs`; that source is this branch, and the Python test stays on `chatgpt-repairs`.
+These sources stay locked and are not granted here: `auto_send_cascade.py`, `campaign_engine.py`, `inbound_sync.py`, `ui_router.py`, migrations, and CI. A failure whose only fix is in one of those files remains blocked after this grant.
 
-`grok-repairs`, 50:
+## grok-phone-repairs
 
-- `tests/postgres/test_auth_rls.py` — 6
-- `tests/postgres/test_master22_scale.py` — 1
-- `tests/test_auto_send_cascade.py` — 15, including the two WhatsApp cases that stay unmodified
-- `tests/test_iphonelink17_database.py` — 2
-- `tests/test_lead_scoring.py` — 2
-- `tests/test_master08_reliability.py` — 2
-- `tests/test_master15_registry.py` — 2
-- `tests/test_master17_read.py` — 6
-- `tests/test_master18_activity_assignment.py` — 5
-- `tests/test_master20_registry.py` — 1
-- `tests/test_master22_lead_management.py` — 3
-- `tests/test_object_storage_and_database.py` — 1
-- `tests/test_sol01_contacts.py` — 1
-- `tests/test_voice_command.py` — 1
-- `tests/test_scanner_export22.py` — 1
-- `tests/test_scanner_intake_end_to_end.py` — 1
+Only these four paths:
 
-16 + 50 = 66. Sources granted with those tests are `router.py`, `ui_router.py`, `cascade_router.py`, `lead_scoring_router.py`, `voice_agent_router.py`, `scanner_router.py`, `auto_send_cascade.py`, `campaign_engine.py`, `lead_access.py`, `lead_identity.py`, and `scanner_intake.py` on `grok-repairs`, and `core/config.py` on `chatgpt-repairs`. `sending_policy.py`, migrations, CI, and `wa-engine/` stay locked.
+- `backend/src/forge_backend/api/router.py`
+- `backend/src/forge_backend/services/sending_policy.py`
+- `backend/tests/test_routes_communications.py`
+- `desktop-launcher/launch.py`
+
+Scope is call actions, hold, DTMF, hangup, manual SMS, incoming correlation, and the local launcher restart. No email, WhatsApp, or campaign business logic. Do not restore removed policy symbols. The one failure in this set is `test_productivity_aggregates_events_and_call_time_per_operator`.
+
+## Still locked (11 of the 66)
+
+WhatsApp, postponed, 9: seven tests in unassigned `backend/tests/test_rep_bridges_and_controls.py` (including the legacy house-token relay case) and two WhatsApp cases inside `test_auto_send_cascade.py`. That cascade file is otherwise on `grok-repairs`; those two cases are not to be edited.
+
+Scanner, postponed, 2: `backend/tests/test_scanner_export22.py` and `backend/tests/test_scanner_intake_end_to_end.py`.
+
+Count: 7 newly granted ChatGPT tests + 1 already-owned ChatGPT test + 1 grok-phone test + 46 grok-repairs tests + 9 WhatsApp + 2 scanner = 66.
