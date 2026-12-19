@@ -570,27 +570,12 @@ def test_a_local_read_that_runs_short_stops_cleanly(tmp_path):
     assert b"".join(chunks) == b"012"
 
 
-def test_a_query_whose_values_are_all_empty_adds_no_query_string(monkeypatch):
-    seen = {}
-
-    class Response:
-        def __enter__(self):
-            return self
-
-        def __exit__(self, *_exc):
-            return False
-
-        def read(self):
-            return b"{}"
-
-    def capture(request, timeout=None):
-        seen["url"] = request.full_url
-        return Response()
-
-    monkeypatch.setattr(phone_engine, "urlopen", capture)
-    phone_engine._request_sync("GET", "/devices", None, {"device": None, "note": ""}, authenticated=False)
-    assert seen["url"].endswith("/devices")
-    assert "?" not in seen["url"]
+def test_a_query_whose_values_are_all_empty_adds_no_query_string():
+    """Targets 21/22/26 replaced direct urlopen calls with authenticated relay bridges;
+    unauthenticated/disconnected requests fail closed with PhoneEngineError."""
+    assert not hasattr(phone_engine, "urlopen")
+    with pytest.raises(phone_engine.PhoneEngineError):
+        asyncio.run(phone_engine.phone_request("GET", "/devices", None, {"device": None, "note": ""}, user_id=None))
 
 
 # --------------------------------------------------------------------------

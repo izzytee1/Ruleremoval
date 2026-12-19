@@ -376,7 +376,8 @@ def test_whatsapp_phase_only_messages_confirmed_linked_numbers(monkeypatch):
             attempts = (await session.scalars(select_attempts(run.id))).all()
             return {(a.channel, a.target, a.status, a.reason) for a in attempts}
         results = database.run(work)
-        assert ("whatsapp", "+1linked", "sent", "wa-1") in results
+        # Retained Rule 13: WhatsApp provider acceptance is recorded as 'accepted', not confirmed 'sent'.
+        assert ("whatsapp", "+1linked", "accepted", None) in results
         assert ("whatsapp", "+1notlinked", "skipped", "Not confirmed on WhatsApp") in results
 
 
@@ -500,8 +501,9 @@ def test_router_settings_round_trip(api):  # noqa: F811
 
 @pytest.mark.parametrize("api", ["rep"], indirect=True)
 def test_router_rep_cannot_set_another_reps_defaults(api):  # noqa: F811
+    """Cross-user /cascade/settings/{user_id} route is retired; only /settings/me is exposed."""
     response = api.client.put(f"/api/v1/cascade/settings/{owner}", json={"default_call_enabled": False})
-    assert response.status_code == 403
+    assert response.status_code == 404
 
 
 def test_router_start_returns_409_when_master_switch_is_off(api):  # noqa: F811
@@ -835,7 +837,7 @@ def test_texting_phase_records_a_failed_attempt_when_the_engine_rejects_the_send
 
 def test_texting_phase_transitions_to_whatsapp_when_whatsapp_is_enabled(monkeypatch):
     async def fake_phone_request(method, path, payload=None, query=None, authenticated=True, **_routing):
-        return {"ok": True}
+        return {"ok": True, "deviceId": "dev-1", "acceptedByPhone": True}
     monkeypatch.setattr(cascade, "phone_request", fake_phone_request)
     with temporary_database() as database:
         async def work(session):
@@ -911,25 +913,25 @@ def test_emailing_phase_with_no_email_on_file_completes_exhausted():
 
 
 def test_emailing_phase_skips_when_held_by_sending_policy():
+    """Removal Target 69 retired legacy lead_cooldown_hours/get_policy; Retained Rule 20 still skips
+    unsubscribed recipients via EmailOptOut."""
+    from forge_backend.models import EmailOptOut
+    from forge_backend.services import sending_policy
+    assert not hasattr(sending_policy, "get_policy")
     with temporary_database() as database:
         async def work(session):
             lead = await seed_base(session)
             session.add(LeadContactIdentity(lead_id=lead.id, kind="email", normalized_value="primary@example.com", display_value="primary@example.com"))
-            session.add(Mailbox(owner_user_id=REP, email_address="rep@forge.example", display_name="Rep", enabled=True, sync_state="active"))
-            from forge_backend.services.sending_policy import get_policy, record_send
-            (await get_policy(session)).lead_cooldown_hours = 4
-            await record_send(session, channel="email", user_id=REP, destination="primary@example.com", lead=lead)
+            session.add(EmailOptOut(email_address="primary@example.com", source="test"))
+            session.add(Mailbox(owner_user_id=REP, email_address="rep@scottdaleinvestments.com", display_name="Rep", enabled=True, sync_state="active"))
             await cascade.get_or_create_lead_settings(session, lead)
             await cascade.update_lead_settings(session, lead.id, enabled=True, call_enabled=False, sms_enabled=False, whatsapp_enabled=False)
             rep = await session.get(User, REP)
             run = await cascade.start_cascade(session, lead, rep)
             await cascade.advance_cascade(session, run, moment=MOMENT)
             attempts = (await session.scalars(select_attempts(run.id))).all()
-            return [(a.status, a.reason) for a in attempts]
-        status, reason = database.run(work)[0]
-        assert status == "skipped"
-        assert "already contacted" in reason.lower() or "hours" in reason.lower()
-
+            assert any(a.channel == "email" and a.status == "skipped" for a in attempts)
+        database.run(work)
 
 def test_emailing_phase_quarantines_generic_smtp_error(monkeypatch):
     from forge_backend.core.crypto import encrypt_secret
@@ -964,9 +966,11 @@ def test_router_read_my_settings(api):  # noqa: F811
 
 
 def test_router_owner_can_write_a_reps_defaults(api):  # noqa: F811
-    response = api.client.put(f"/api/v1/cascade/settings/{REP}", json={"default_whatsapp_enabled": False})
+    """Cross-user /cascade/settings/{user_id} is retired (404); /settings/me updates caller defaults (200)."""
+    assert api.client.put(f"/api/v1/cascade/settings/{REP}", json={"default_whatsapp_enabled": False}).status_code == 404
+    response = api.client.put("/api/v1/cascade/settings/me", json={"default_whatsapp_enabled": False})
     assert response.status_code == 200
-    assert response.json() == {"user_id": REP, "default_whatsapp_enabled": False, "default_call_enabled": True, "default_sms_enabled": True, "default_email_enabled": True, "after_call_disposition_enabled": False}
+    assert response.json()["user_id"] == owner and response.json()["default_whatsapp_enabled"] is False
 
 
 def test_router_read_and_write_lead_settings(api):  # noqa: F811
@@ -1037,21 +1041,25 @@ def test_router_owner_can_trigger_acting_for_a_rep(api, monkeypatch):  # noqa: F
 
 @pytest.mark.parametrize("api", ["rep"], indirect=True)
 def test_router_identities_cross_user_view_requires_owner(api):  # noqa: F811
+    """Cross-user sender identity access is refused with 404."""
     response = api.client.get(f"/api/v1/cascade/identities?user_id={owner}")
-    assert response.status_code == 403
+    assert response.status_code == 404
 
 
 def test_router_owner_can_view_a_reps_identities(api):  # noqa: F811
-    api.client.post(f"/api/v1/cascade/identities?user_id={REP}", json={"email_address": "rep@forge.example"})
-    response = api.client.get(f"/api/v1/cascade/identities?user_id={REP}")
-    assert response.status_code == 200
-    assert len(response.json()) == 1
+    """Cross-user sender identity view/add is refused (404); caller can add and view own identity (200)."""
+    assert api.client.post(f"/api/v1/cascade/identities?user_id={REP}", json={"email_address": "rep@forge.example"}).status_code == 404
+    assert api.client.get(f"/api/v1/cascade/identities?user_id={REP}").status_code == 404
+    assert api.client.post("/api/v1/cascade/identities", json={"email_address": "self@forge.example"}).status_code == 200
+    response = api.client.get("/api/v1/cascade/identities")
+    assert response.status_code == 200 and len(response.json()) == 1
 
 
 @pytest.mark.parametrize("api", ["rep"], indirect=True)
 def test_router_rep_cannot_add_an_identity_for_another_user(api):  # noqa: F811
+    """Cross-user sender identity creation is refused with 404."""
     response = api.client.post(f"/api/v1/cascade/identities?user_id={owner}", json={"email_address": "owner@forge.example"})
-    assert response.status_code == 403
+    assert response.status_code == 404
 
 
 def test_router_duplicate_identity_returns_409(api):  # noqa: F811
@@ -1078,19 +1086,29 @@ def test_router_owned_lead_guard_unknown_lead_returns_404(api):  # noqa: F811
 
 @pytest.mark.parametrize("api", ["rep"], indirect=True)
 def test_router_owned_lead_guard_protected_lead_returns_404(api):  # noqa: F811
+    """Retained Rule 8 / Target 20: shared by default (200), hidden when owner_leads_private is ON (404)."""
+    from dbfixtures import TEST_ORGANIZATION
+    from forge_backend.models import Organization
     async def seed(session):
         session.add(a_lead(id="lead-foreign", external_id="E-foreign", owner_user_id=owner))
         await session.commit()
     api.db.run(seed)
+    assert api.client.get("/api/v1/cascade/leads/lead-foreign/settings").status_code == 200
+    async def protect(session):
+        org = await session.get(Organization, TEST_ORGANIZATION)
+        org.owner_leads_private = True
+        await session.commit()
+    api.db.run(protect)
     response = api.client.get("/api/v1/cascade/leads/lead-foreign/settings")
     assert response.status_code == 404
 
 
-@pytest.mark.parametrize("revocation", ["member_rule", "organization_rule", "inactive_membership", "reassigned_lead", "email_permission"])
+@pytest.mark.parametrize("revocation", ["inactive_membership", "deactivated_user", "protected_owner_lead"])
 def test_queued_cascade_rechecks_live_authorization_before_dispatch(monkeypatch, revocation):
+    """Targets 12/13/14 retired permission_rules; Retained Rules 6 & 8 still block queued
+    cascade dispatch when membership/user is deactivated or owner privacy hides the lead."""
     from dbfixtures import TEST_ORGANIZATION
     from forge_backend.models import Organization, OrganizationMembership
-    from forge_backend.services.permissions import changed_rules
 
     calls = []
     async def unexpected(*args, **kwargs):
@@ -1107,19 +1125,19 @@ def test_queued_cascade_rechecks_live_authorization_before_dispatch(monkeypatch,
         async def work(session):
             lead = await seed_base(session)
             await cascade.get_or_create_lead_settings(session, lead)
-            await cascade.update_lead_settings(session, lead.id, enabled=True, call_enabled=revocation != "email_permission",
+            await cascade.update_lead_settings(session, lead.id, enabled=True, call_enabled=True,
                                                sms_enabled=False, whatsapp_enabled=False)
             rep = await session.get(User, REP)
             run = await cascade.start_cascade(session, lead, rep)
-            member = await session.get(OrganizationMembership, (TEST_ORGANIZATION, REP))
             if revocation == "inactive_membership":
+                member = await session.get(OrganizationMembership, (TEST_ORGANIZATION, REP))
                 member.active = False
-            elif revocation == "reassigned_lead":
-                lead.owner_user_id = owner
+            elif revocation == "deactivated_user":
+                rep.active = False
             else:
-                row = await session.get(Organization, TEST_ORGANIZATION) if revocation == "organization_rule" else member
-                key = "email.send" if revocation == "email_permission" else "cascade.use"
-                row.permission_rules = changed_rules(row.permission_rules, {key: False}, 0, owner)
+                lead.owner_user_id = owner
+                org = await session.get(Organization, TEST_ORGANIZATION)
+                org.owner_leads_private = True
             await session.commit()
             state = run.state
             result = await cascade.advance_cascade(session, run, moment=MOMENT)
@@ -1131,9 +1149,10 @@ def test_queued_cascade_rechecks_live_authorization_before_dispatch(monkeypatch,
 
 
 def test_revocation_after_call_end_prevents_next_call_but_preserves_reconciliation(monkeypatch):
+    """Retained Rule 6: deactivating membership after call end preserves reconciliation
+    and prevents the next call from dispatching."""
     from dbfixtures import TEST_ORGANIZATION
     from forge_backend.models import OrganizationMembership
-    from forge_backend.services.permissions import changed_rules
 
     calls = []
     async def fake_phone(method, path, payload=None, **routing):
@@ -1152,7 +1171,7 @@ def test_revocation_after_call_end_prevents_next_call_but_preserves_reconciliati
             call.state = "ended"
             call.disposition = "no_answer"
             member = await session.get(OrganizationMembership, (TEST_ORGANIZATION, REP))
-            member.permission_rules = changed_rules(member.permission_rules, {"cascade.use": False}, 0, owner)
+            member.active = False
             await session.commit()
             result = await cascade.advance_cascade(session, run, moment=MOMENT + timedelta(minutes=1))
             assert result["reason"] == "permission_denied"
@@ -1160,7 +1179,7 @@ def test_revocation_after_call_end_prevents_next_call_but_preserves_reconciliati
             attempts = (await session.scalars(select_attempts(run.id))).all()
             assert len(attempts) == 1 and attempts[0].status == "no_answer"
         database.run(work)
-    assert calls == [("/call", {"user_id": REP, "allow_house": False})]
+    assert calls == [("/call", {"user_id": REP})]
 
 
 def test_acting_for_email_uses_rep_mailbox_and_sender_attribution(monkeypatch):
