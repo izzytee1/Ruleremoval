@@ -304,8 +304,7 @@ public sealed class EngineHost : IDisposable
             {
                 reconciled = _messages.Where(existing => IsReconciledProvisional(existing, fresh)).ToArray();
             }
-            _history.Delete(reconciled);
-            _history.Upsert(fresh);
+            _history.Reconcile(fresh, reconciled);
 
             lock (_stateGate)
             {
