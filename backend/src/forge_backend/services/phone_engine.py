@@ -13,6 +13,10 @@ class PhoneRouteUnavailable(PhoneEngineError):
     """Routing failed before dispatch; the provider was not invoked."""
 
 
+class PhoneDeviceUnavailable(PhoneRouteUnavailable):
+    """The exact requested handset is absent or its identity is ambiguous."""
+
+
 def require_phone_acknowledgment(result: dict[str, Any], operation: str) -> dict[str, Any]:
     """A transport response is not proof of provider acceptance."""
     if result.get("ok") is not True or result.get("error") or (
@@ -38,7 +42,7 @@ def validate_phone_response(method: str, path: str, result: dict[str, Any], *, d
 NOT_CONNECTED = "Your phone isn't connected — open the phone engine on your PC"
 
 
-def _target_device(payload: dict[str, Any] | None, query: dict[str, Any] | None) -> str | None:
+def target_phone_device(payload: dict[str, Any] | None, query: dict[str, Any] | None) -> str | None:
     for source in (payload or {}, query or {}):
         device = source.get("deviceId") or source.get("device")
         mode = source.get("deviceMode")
@@ -63,7 +67,7 @@ async def phone_request(
 
     if not user_id:
         raise PhoneRouteUnavailable(NOT_CONNECTED)
-    device_id = _target_device(payload, query)
+    device_id = target_phone_device(payload, query)
     relay = None
     # Shared work routing is explicit and requires an exact handset, never an
     # arbitrary connection or default sender. The caller is still authenticated
@@ -85,7 +89,7 @@ async def phone_request(
         except PhoneEngineError as exc:
             raise PhoneRouteUnavailable(str(exc)) from exc
         if len(devices) != 1:
-            raise PhoneRouteUnavailable("The requested phone is unavailable or ambiguous")
+            raise PhoneDeviceUnavailable("The requested phone is unavailable or ambiguous")
         owner = devices[0].get("owner_user_id")
         if not owner or (owner != user_id and not shared_device):
             raise PhoneRouteUnavailable("The requested phone is not associated with this user")

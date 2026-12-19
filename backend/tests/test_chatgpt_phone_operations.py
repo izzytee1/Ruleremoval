@@ -135,7 +135,7 @@ def test_shared_selected_phone_history_keeps_privacy_and_exact_handset(monkeypat
                 assert [item["body"] for item in result["items"]] == ["private", "shared"]
                 with pytest.raises(HTTPException) as absent:
                     await selected_phone_cache(Response(), "missing", "messages", user, db)
-                assert absent.value.status_code == 503
+                assert absent.value.status_code == 409
                 # Same device id reported outside the tenant cannot route.
                 selected._socket = None
                 with pytest.raises(HTTPException):
@@ -237,3 +237,67 @@ def test_live_stream_reports_shared_bridge_only_in_current_tenant(monkeypatch):
             finally:
                 current_organization_id.reset(token)
     asyncio.run(scenario())
+
+
+def test_exact_shared_refresh_filters_other_handset_and_hidden_leads(monkeypatch):
+    from forge_backend.api.phone_router import _history
+    with temporary_database() as database:
+        for uid, role in (("ben", "owner"), ("rep-a", "rep"), ("rep-b", "rep")):
+            database.seed_identity(User(id=uid, username=uid, email=f"{uid}@example.invalid",
+                                        display_name=uid, role=role, active=True))
+        database.seed(
+            Lead(id="private", external_id="P", owner_user_id="ben"),
+            LeadContactIdentity(lead_id="private", kind="phone", normalized_value="+12125550101", display_value="+12125550101"),
+        )
+        registry = bridge_registry.BridgeRegistry("phone")
+        monkeypatch.setattr(bridge_registry, "phone_bridges", registry)
+        selected = registry.manager_for("rep-a", TEST_ORGANIZATION)
+        selected._socket = object()
+        response = {"ok": True, "deviceId": "handset", "count": 3, "messages": [
+            {"deviceId": "handset", "from": "+12125550101", "body": "private"},
+            {"deviceId": "handset", "from": "+12125550102", "body": "visible"},
+            {"deviceId": "other", "from": "+12125550102", "body": "wrong phone"},
+        ]}
+        request = AsyncMock(return_value=response)
+        monkeypatch.setattr(selected, "send_command", request)
+        monkeypatch.setattr(campaign_engine, "get_phone_devices", AsyncMock(return_value=[
+            {"id": "handset", "connected": True, "owner_user_id": "rep-a",
+             "bridge_connection_id": selected.connection_id}]))
+        async def scenario(db):
+            rep = await db.get(User, "rep-b")
+            rep._forge_organization_id = TEST_ORGANIZATION
+            owner = await db.get(User, "ben")
+            owner._forge_organization_id = TEST_ORGANIZATION
+            org = await db.get(Organization, TEST_ORGANIZATION)
+            org.owner_leads_private = True
+            await db.commit()
+            token = current_organization_id.set(TEST_ORGANIZATION)
+            try:
+                query = {"device": "device:handset", "limit": 250}
+                result = await _history("POST", "/refresh-inbox", "messages", rep, db, query)
+                assert result == {"ok": True, "deviceId": "handset", "messages": [response["messages"][1]]}
+                result = await _history("POST", "/refresh-inbox", "messages", owner, db, query)
+                assert result == {"ok": True, "deviceId": "handset", "count": 2, "messages": response["messages"][:2]}
+                assert request.await_args.args[2] == query
+                request.return_value = {**response, "deviceId": "wrong"}
+                with pytest.raises(HTTPException) as error:
+                    await _history("POST", "/refresh-inbox", "messages", rep, db, query)
+                assert error.value.status_code == 502
+                assert request.await_count == 3
+            finally:
+                current_organization_id.reset(token)
+        database.run(scenario)
+
+
+@pytest.mark.parametrize("kind,path,count", [
+    ("contacts", "/refresh-contacts", 20), ("calls", "/refresh-calls", 5)])
+def test_shared_pbap_refresh_does_not_reveal_hidden_record_count(monkeypatch, kind, path, count):
+    from forge_backend.api import phone_router
+    request = AsyncMock(return_value={"ok": True, "deviceId": "handset", kind: count,
+                                      "_bridge_user_id": "rep-a", "_bridge_connection_id": "pc"})
+    monkeypatch.setattr(phone_router, "phone_request", request)
+    monkeypatch.setattr(phone_router, "hidden_phone_numbers", AsyncMock(return_value={"+12125550101"}))
+    result = asyncio.run(phone_router._history("POST", path, kind, SimpleNamespace(id="rep-b", role="rep"), None,
+                                               {"device": "device:handset"}))
+    assert result == {"ok": True, "deviceId": "handset"}
+    assert request.await_args.kwargs == {"user_id": "rep-b", "shared_device": True}

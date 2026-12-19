@@ -17,7 +17,7 @@ from forge_backend.core.config import settings
 from forge_backend.core.database import db_session
 from forge_backend.models import User
 from forge_backend.services.lead_access import hidden_phone_numbers, phone_row_visible
-from forge_backend.services.phone_engine import PhoneEngineError, phone_request
+from forge_backend.services.phone_engine import PhoneDeviceUnavailable, PhoneEngineError, phone_request
 from forge_backend.services.phone_history_identity import call_history_direction, call_history_key
 
 router = APIRouter(prefix="/api/v1")
@@ -30,6 +30,8 @@ async def _bridge_get(user: User, device_id: str, path: str, query: dict | None 
         async with asyncio.timeout(10):
             data = await phone_request(method, path, query={"device": "device:" + device_id, **(query or {})},
                                        user_id=user.id, shared_device=True)
+    except PhoneDeviceUnavailable as exc:
+        raise HTTPException(409, "The selected phone is no longer connected.") from exc
     except (PhoneEngineError, TimeoutError, UnicodeError) as exc:
         raise HTTPException(503, "Aurora phone cache is unavailable.") from exc
     if not isinstance(data, dict) or data.get("ok") is not True:
