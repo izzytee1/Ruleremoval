@@ -1,5 +1,5 @@
 from fastapi import APIRouter, Depends, HTTPException, Query, WebSocket
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 from forge_backend.api.dependencies import current_user
 from forge_backend.models import User
@@ -56,47 +56,59 @@ class PhoneRefreshIn(BaseModel):
     device_mode: str | None = Field(default=None, max_length=256)
 
 
-@router.get("/health")
+class PhoneEngineOut(BaseModel):
+    model_config = ConfigDict(extra="allow")
+    ok: bool | None = None
+    error: str | None = None
+    deviceId: str | None = None
+    devices: list[dict] | None = None
+    messages: list[dict] | None = None
+    contacts: list[dict] | None = None
+    calls: list[dict] | None = None
+    count: int | None = None
+
+
+@router.get("/health", response_model=PhoneEngineOut)
 async def phone_health(user: User = Depends(current_user)):
     return await _call("GET", "/health", user=user)
 
 
-@router.get("/devices")
+@router.get("/devices", response_model=PhoneEngineOut)
 async def phone_devices(user: User = Depends(current_user)):
     return await _call("GET", "/devices", user=user)
 
 
-@router.post("/devices/refresh")
+@router.post("/devices/refresh", response_model=PhoneEngineOut)
 async def phone_refresh_devices(user: User = Depends(current_user)):
     return await _call("POST", "/refresh-devices", user=user)
 
 
-@router.get("/messages")
+@router.get("/messages", response_model=PhoneEngineOut)
 async def phone_messages(limit: int = Query(default=250, ge=1, le=500), user: User = Depends(current_user), db: AsyncSession = Depends(db_session)):
     return await _history("GET", "/messages", "messages", user, db, {"limit": limit})
 
 
-@router.post("/messages/refresh")
+@router.post("/messages/refresh", response_model=PhoneEngineOut)
 async def phone_refresh_messages(data: PhoneRefreshIn, limit: int = Query(default=250, ge=1, le=500), user: User = Depends(current_user), db: AsyncSession = Depends(db_session)):
     return await _history("POST", "/refresh-inbox", "messages", user, db, {"limit": limit, "device": data.device_mode})
 
 
-@router.get("/contacts")
+@router.get("/contacts", response_model=PhoneEngineOut)
 async def phone_contacts(user: User = Depends(current_user), db: AsyncSession = Depends(db_session)):
     return await _history("GET", "/contacts", "contacts", user, db)
 
 
-@router.post("/contacts/refresh")
+@router.post("/contacts/refresh", response_model=PhoneEngineOut)
 async def phone_refresh_contacts(data: PhoneRefreshIn, user: User = Depends(current_user), db: AsyncSession = Depends(db_session)):
     return await _history("POST", "/refresh-contacts", "contacts", user, db, {"device": data.device_mode})
 
 
-@router.get("/calls")
+@router.get("/calls", response_model=PhoneEngineOut)
 async def phone_calls(user: User = Depends(current_user), db: AsyncSession = Depends(db_session)):
     return await _history("GET", "/calls", "calls", user, db)
 
 
-@router.post("/calls/refresh")
+@router.post("/calls/refresh", response_model=PhoneEngineOut)
 async def phone_refresh_calls(data: PhoneRefreshIn, user: User = Depends(current_user), db: AsyncSession = Depends(db_session)):
     return await _history("POST", "/refresh-calls", "calls", user, db, {"device": data.device_mode})
 

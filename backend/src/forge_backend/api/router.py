@@ -35,6 +35,7 @@ from forge_backend.services.mail_autoconnect import MailAutoconnectError, autoco
 from forge_backend.services.mail_fetch import MailFetchError, sync_mailbox
 from forge_backend.services.sending_policy import call_control_route, record_sms_acceptance, record_whatsapp_acceptance, record_call_request, observe_crm_call, expire_call_request
 from forge_backend.services.inbound_sync import run_inbound_cycle
+from forge_backend.services.phone_history_identity import call_control_phone_key
 from forge_backend.services.mail_deliverability import check_domain
 from forge_backend.services.lead_identity import STATUS_ORDER, ProtectedFinancialError, LeadRegistryAccessError, LeadRegistryConflictError, LeadRegistryOwnerError, StatusChangeError, apply_manual_status, campaign_block_reason, cancel_pending_campaign_recipients, mark_email_invalid, mark_email_open, mark_inbound_response, mark_outbound_attempt, normalize_email, normalize_phone, normalize_status, parse_status, resolve_lead, resolve_lead_by_contact, resolve_owner_id, set_email_invalid, upsert_lead_registry
 from .dependencies import active_members, current_user, refresh_member_authorization, require_active_member, require_lead_access, require_phone_recipient_access
@@ -1544,11 +1545,7 @@ async def observe_communication_call(call_id: str, user: User = Depends(current_
 
 
 def _native_call_phone_key(value: object) -> str:
-    if not isinstance(value, str) or not value.strip():
-        return ""
-    normalized = normalize_phone(value)
-    digits = "".join(ch for ch in normalized if ch.isdigit())
-    return digits[1:] if len(digits) == 11 and digits.startswith("1") else digits
+    return call_control_phone_key(value)
 
 
 def _native_call_control_payload(call: CallSession, extra: dict | None = None) -> dict:

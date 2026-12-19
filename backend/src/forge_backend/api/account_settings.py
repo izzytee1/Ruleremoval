@@ -89,7 +89,47 @@ async def revoke_account_sessions(db, actor, user):
         await set_request_context(db, user_id=actor.id)
 
 
-@router.post("/users", status_code=201)
+class CreatedUserOut(BaseModel):
+    id: str
+    username: str
+    email: str
+    active: bool
+
+
+class UserOkOut(BaseModel):
+    id: str
+    ok: bool
+
+
+class UserActiveOut(BaseModel):
+    id: str
+    active: bool
+
+
+class LeadVisibilityOut(BaseModel):
+    owner_leads_private: bool
+
+
+class PersonalEmailRowOut(BaseModel):
+    id: str
+    name: str
+    allowed: bool
+
+
+class PersonalEmailAllowedOut(BaseModel):
+    allowed: bool
+
+
+class RepresentativeOut(BaseModel):
+    id: str
+    name: str
+    username: str
+    email: str
+    active: bool
+    password_set: bool
+
+
+@router.post("/users", status_code=201, response_model=CreatedUserOut)
 async def create_user(data: UserCreateIn, response: Response, actor: User = Depends(account_owner), db: AsyncSession = Depends(db_session)):
     password_hash = await run_in_threadpool(hash_password, data.password)
     user = await provision_account(db, actor, username=data.username, email=data.email, display_name=data.display_name,
@@ -99,7 +139,7 @@ async def create_user(data: UserCreateIn, response: Response, actor: User = Depe
     return {"id": user.id, "username": user.username, "email": user.email, "active": user.active}
 
 
-@router.post("/users/{user_id}/password")
+@router.post("/users/{user_id}/password", response_model=UserOkOut)
 async def reset_user_password(user_id: str, data: PasswordResetIn, response: Response, actor: User = Depends(account_owner), db: AsyncSession = Depends(db_session)):
     user, membership = await rep_member(db, actor._forge_organization_id, user_id)
     await require_single_organization(db, actor, user)
@@ -117,7 +157,7 @@ async def reset_user_password(user_id: str, data: PasswordResetIn, response: Res
     return {"id": user.id, "ok": True}
 
 
-@router.patch("/users/{user_id}/state")
+@router.patch("/users/{user_id}/state", response_model=UserActiveOut)
 async def set_account_state(user_id: str, data: AccountStateIn, actor: User = Depends(account_owner), db: AsyncSession = Depends(db_session)):
     user, membership = await rep_member(db, actor._forge_organization_id, user_id)
     if not membership.active:
@@ -137,13 +177,13 @@ class LeadVisibilityIn(BaseModel):
     owner_leads_private: StrictBool
 
 
-@router.get("/auth/lead-visibility")
+@router.get("/auth/lead-visibility", response_model=LeadVisibilityOut)
 async def read_lead_visibility(actor: User = Depends(account_owner), db: AsyncSession = Depends(db_session)):
     org = await db.get(Organization, actor._forge_organization_id, populate_existing=True)
     return {"owner_leads_private": org.owner_leads_private}
 
 
-@router.put("/auth/lead-visibility")
+@router.put("/auth/lead-visibility", response_model=LeadVisibilityOut)
 async def update_lead_visibility(data: LeadVisibilityIn, actor: User = Depends(account_owner), db: AsyncSession = Depends(db_session)):
     org = await db.get(Organization, actor._forge_organization_id, with_for_update=True, populate_existing=True)
     org.owner_leads_private = data.owner_leads_private
@@ -156,7 +196,7 @@ class PersonalEmailIn(BaseModel):
     allowed: StrictBool
 
 
-@router.get("/auth/personal-email-settings")
+@router.get("/auth/personal-email-settings", response_model=list[PersonalEmailRowOut])
 async def read_personal_email_settings(actor: User = Depends(account_owner), db: AsyncSession = Depends(db_session)):
     rows = (await db.execute(select(User, OrganizationMembership).join(
         OrganizationMembership, OrganizationMembership.user_id == User.id).where(
@@ -164,7 +204,7 @@ async def read_personal_email_settings(actor: User = Depends(account_owner), db:
     return [{"id": user.id, "name": user.display_name, "allowed": member.personal_email_allowed} for user, member in rows]
 
 
-@router.put("/auth/personal-email-settings/{user_id}")
+@router.put("/auth/personal-email-settings/{user_id}", response_model=PersonalEmailAllowedOut)
 async def update_personal_email_settings(user_id: str, data: PersonalEmailIn, actor: User = Depends(account_owner), db: AsyncSession = Depends(db_session)):
     member = await db.get(OrganizationMembership, (actor._forge_organization_id, user_id), with_for_update=True)
     if not member:
@@ -204,7 +244,7 @@ async function initialize(){const list=await api('/auth/organizations');const ow
 '''
 
 
-@router.get("/auth/representatives")
+@router.get("/auth/representatives", response_model=list[RepresentativeOut])
 async def representatives(actor: User = Depends(account_owner), db: AsyncSession = Depends(db_session)):
     rows = (await db.execute(select(User, OrganizationMembership).join(OrganizationMembership, OrganizationMembership.user_id == User.id)
         .join(Role, Role.id == OrganizationMembership.role_id).where(OrganizationMembership.organization_id == actor._forge_organization_id,

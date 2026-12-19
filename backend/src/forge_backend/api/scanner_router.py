@@ -34,6 +34,29 @@ def now() -> datetime:
     return datetime.now(timezone.utc)
 
 
+class ScanJobStateOut(BaseModel):
+    id: str
+    status: str
+    total_files: int
+    pdf_files: int
+    application_files: int
+    statement_files: int
+    ocr_files: int
+    failures: int
+    warnings: int
+    companies_found: int
+    settings_json: dict | None = None
+    error_text: str | None = None
+    created_at: datetime | None = None
+    started_at: datetime | None = None
+    completed_at: datetime | None = None
+    committed_at: datetime | None = None
+
+
+class ScanJobCreateOut(BaseModel):
+    job: ScanJobStateOut
+
+
 def job_state(job: ScanJob) -> dict:
     return {k: getattr(job, k) for k in (
         "id", "status", "total_files", "pdf_files", "application_files", "statement_files", "ocr_files",
@@ -103,7 +126,7 @@ class ScanJobCreate(BaseModel):
     minimum_revenue: float = Field(default=0, ge=0, allow_inf_nan=False)
 
 
-@router.post("/jobs", status_code=201)
+@router.post("/jobs", status_code=201, response_model=ScanJobCreateOut)
 async def create_scan_job(data: ScanJobCreate, user: User = Depends(current_user), db: AsyncSession = Depends(db_session)):
     job = ScanJob(created_by_user_id=user.id, settings_json={"regular_pages": data.regular_pages, "ocr_pages": data.ocr_pages, "minimum_revenue": data.minimum_revenue})
     db.add(job)

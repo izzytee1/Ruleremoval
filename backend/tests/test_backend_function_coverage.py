@@ -114,7 +114,9 @@ def test_settings_reject_out_of_range_upload_and_timeout():
     with pytest.raises(ValidationError):
         Settings(**{**BASE_SETTINGS, "max_upload_bytes": 0})
     with pytest.raises(ValidationError):
-        Settings(**{**BASE_SETTINGS, "max_upload_bytes": 48 * 1024 * 1024 + 1})
+        Settings(**{**BASE_SETTINGS, "max_upload_bytes": 256 * 1024 * 1024 + 1})
+    accepted = Settings(**{**BASE_SETTINGS, "max_upload_bytes": 49 * 1024 * 1024, "_env_file": None})
+    assert accepted.max_upload_bytes == 49 * 1024 * 1024
     for bad_timeout in [0.5, 121]:
         with pytest.raises(ValidationError):
             Settings(**{**BASE_SETTINGS, "phone_engine_timeout_seconds": bad_timeout})

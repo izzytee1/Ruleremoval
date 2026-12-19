@@ -1,0 +1,105 @@
+"""Docs CSP, health availability, OpenAPI security, and selected response contracts."""
+from fastapi.testclient import TestClient
+
+from forge_backend.core.config import Settings
+from forge_backend.core.request_security import _hits
+from forge_backend.main import app
+from forge_backend.services.phone_history_identity import call_control_phone_key
+from forge_backend.api.live_router import _phone_key
+from forge_backend.api.router import _native_call_phone_key
+
+
+def test_health_and_docs_are_not_denied_by_api_quota():
+    _hits.clear()
+    client = TestClient(app)
+    assert [client.get("/health").status_code for _ in range(121)] == [200] * 121
+    docs = client.get("/docs")
+    assert docs.status_code == 200
+    _hits.clear()
+
+
+def test_api_routes_remain_rate_limited():
+    _hits.clear()
+    client = TestClient(app)
+    statuses = [client.get("/api/v1/auth/me").status_code for _ in range(121)]
+    _hits.clear()
+    assert 429 in statuses
+    assert statuses[0] == 401
+
+
+def test_docs_csp_allows_local_assets_and_nonced_bootstrap():
+    _hits.clear()
+    client = TestClient(app)
+    response = client.get("/docs")
+    assert response.status_code == 200
+    assert "SwaggerUIBundle" in response.text
+    assert "/docs/assets/swagger-ui-bundle.js" in response.text
+    policy = response.headers["content-security-policy"]
+    script_policy = next(part.strip() for part in policy.split(";") if part.strip().startswith("script-src "))
+    assert "'nonce-" in script_policy
+    assert "'unsafe-inline'" not in script_policy
+    assert "cdn.jsdelivr.net" not in response.text
+    nonce = script_policy.split("'nonce-", 1)[1].split("'", 1)[0]
+    assert f'nonce="{nonce}"' in response.text
+    js = client.get("/docs/assets/swagger-ui-bundle.js")
+    css = client.get("/docs/assets/swagger-ui.css")
+    assert js.status_code == 200 and css.status_code == 200
+    api_policy = client.get("/health").headers["content-security-policy"]
+    assert "script-src 'self'" in api_policy
+    assert "nonce-" not in api_policy
+
+
+def test_openapi_declares_auth_and_selected_response_schemas():
+    schema = app.openapi()
+    schemes = schema["components"]["securitySchemes"]
+    assert "HTTPBearer" in schemes and "SessionCookie" in schemes
+    me = schema["paths"]["/api/v1/auth/me"]["get"]
+    assert me["security"]
+    assert me["responses"]["200"]["content"]["application/json"]["schema"]
+    devices = schema["paths"]["/api/v1/phone/devices"]["get"]
+    assert devices["security"]
+    assert devices["responses"]["200"]["content"]["application/json"]["schema"]
+    health = schema["paths"]["/health"]["get"]
+    assert "security" not in health
+    private_create = schema["paths"]["/api/v1/mailboxes/{mailbox_id}/private-schedules"]["post"]
+    assert private_create["responses"]["200"]["content"]["application/json"]["schema"]
+    untyped = 0
+    operations = 0
+    for path in schema["paths"].values():
+        for method, operation in path.items():
+            if method not in {"get", "post", "put", "patch", "delete"}:
+                continue
+            operations += 1
+            success = operation.get("responses", {}).get("200") or {}
+            content = (success.get("content") or {}).get("application/json") or {}
+            if success and not content.get("schema"):
+                untyped += 1
+    assert operations >= 200
+    assert untyped < 215
+
+
+def test_upload_budget_is_configurable_but_still_bounded():
+    config = Settings(
+        database_url="postgresql+asyncpg://postgres@127.0.0.1/forge_test",
+        secret_key="synthetic-qualification-" + "x" * 32,
+        max_upload_bytes=49 * 1024 * 1024,
+        _env_file=None,
+    )
+    assert config.max_upload_bytes == 49 * 1024 * 1024
+    try:
+        Settings(
+            database_url="postgresql+asyncpg://postgres@127.0.0.1/forge_test",
+            secret_key="synthetic-qualification-" + "x" * 32,
+            max_upload_bytes=256 * 1024 * 1024 + 1,
+            _env_file=None,
+        )
+        raise AssertionError("uploads above the absolute ceiling must be rejected")
+    except Exception as exc:
+        assert "256" in str(exc) or "cannot exceed" in str(exc).lower() or "max_upload" in str(exc).lower()
+
+
+def test_call_control_phone_key_is_shared_and_stable():
+    samples = ["", "  ", "+1 (415) 555-0100", "4155550100", "14155550100", None, 12]
+    for sample in samples:
+        assert _phone_key(sample) == _native_call_phone_key(sample) == call_control_phone_key(sample)
+    assert call_control_phone_key("+1 (415) 555-0100") == "4155550100"

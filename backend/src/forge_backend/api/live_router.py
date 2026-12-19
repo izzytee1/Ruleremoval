@@ -27,6 +27,7 @@ from forge_backend.core.database import as_utc, db_session, get_session_factory,
 from forge_backend.core.tenant_context import current_organization_id
 from forge_backend.models import ActivityEvent, CallSession, CrmSession, ScanJob, User
 from forge_backend.services.lead_identity import normalize_phone, resolve_lead_by_contact
+from forge_backend.services.phone_history_identity import call_control_phone_key
 from forge_backend.services.live_events import lead_summary, live_hub
 from forge_backend.services.phone_engine import PhoneEngineError, phone_request
 
@@ -141,11 +142,7 @@ class IncomingCallIn(BaseModel):
 
 
 def _phone_key(value: object) -> str:
-    if not isinstance(value, str) or not value.strip():
-        return ""
-    normalized = normalize_phone(value)
-    digits = "".join(ch for ch in normalized if ch.isdigit())
-    return digits[1:] if len(digits) == 11 and digits.startswith("1") else digits
+    return call_control_phone_key(value)
 
 
 def _native_call_id(value: object) -> str | None:

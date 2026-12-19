@@ -27,6 +27,37 @@ def set_session_cookie(response: Response, token: str) -> None:
                         httponly=True, secure=settings.session_cookie_secure, samesite="lax", path="/api/v1")
 
 
+class UserOut(BaseModel):
+    id: str
+    username: str
+    name: str
+    role: str
+    work_actor_id: str | None = None
+
+
+class LoginOut(BaseModel):
+    token: str
+    expires_in_hours: int
+    user: UserOut
+
+
+class OkOut(BaseModel):
+    ok: bool
+
+
+class OrganizationOut(BaseModel):
+    id: str
+    user_id: str
+    name: str
+    slug: str
+    role: str
+
+
+class VoiceHelperTokenOut(BaseModel):
+    token: str
+    expires_in_seconds: int
+
+
 def user_payload(user: User) -> dict:
     return {"id": user.id, "username": user.username, "name": user.display_name, "role": user.role,
             "work_actor_id": getattr(user, "_forge_work_actor_id", None)}
@@ -37,7 +68,7 @@ class LoginIn(BaseModel):
     password: str = Field(min_length=1, max_length=200)
 
 
-@router.post("/login")
+@router.post("/login", response_model=LoginOut)
 async def login(data: LoginIn, response: Response, db: AsyncSession = Depends(db_session)):
     normalized = data.username.strip().lower()
     await set_request_context(db, system_job=True)
@@ -56,7 +87,7 @@ async def login(data: LoginIn, response: Response, db: AsyncSession = Depends(db
     return {"token": token, "expires_in_hours": settings.session_ttl_hours, "user": user_payload(user)}
 
 
-@router.post("/logout")
+@router.post("/logout", response_model=OkOut)
 async def logout(response: Response, authorization: str | None = Header(default=None),
                  session_cookie: str | None = Cookie(default=None, alias=settings.session_cookie_name),
                  db: AsyncSession = Depends(db_session)):
@@ -70,7 +101,7 @@ async def logout(response: Response, authorization: str | None = Header(default=
     return {"ok": True}
 
 
-@router.get("/organizations")
+@router.get("/organizations", response_model=list[OrganizationOut])
 async def organizations(user: User = Depends(identity_user), db: AsyncSession = Depends(db_session)):
     rows = (await db.execute(
         select(OrganizationMembership, Organization, Role)
@@ -100,17 +131,17 @@ async def organizations(user: User = Depends(identity_user), db: AsyncSession = 
     return result
 
 
-@router.get("/me")
+@router.get("/me", response_model=UserOut)
 async def me(user: User = Depends(current_user)):
     return user_payload(user)
 
 
-@router.post("/activity")
+@router.post("/activity", response_model=OkOut)
 async def record_activity(_: User = Depends(current_user)):
     return {"ok": True}
 
 
-@router.get("/voice-helper-token")
+@router.get("/voice-helper-token", response_model=VoiceHelperTokenOut)
 async def voice_helper_token(user: User = Depends(current_user)):
     # The localhost helper cannot read HttpOnly cookies. Its short-lived
     # bearer token never becomes the browser's long-lived session.
@@ -127,6 +158,33 @@ async def voice_helper_token(user: User = Depends(current_user)):
 
 # Both native engines use this single browser approval flow. Only an existing
 # authenticated CRM user can approve a request; the polling secret never enters the browser.
+class BridgeStartOut(BaseModel):
+    id: str
+    secret: str
+    code: str
+    url: str
+    expires_in_seconds: int
+
+
+class BridgeDetailsOut(BaseModel):
+    kind: str
+    code: str
+    trusted_launcher: bool
+
+
+class BridgePollUserOut(BaseModel):
+    id: str
+    name: str
+
+
+class BridgePollOut(BaseModel):
+    pending: bool | None = None
+    token: str | None = None
+    organizationId: str | None = None
+    user: BridgePollUserOut | None = None
+    expiresAt: str | None = None
+
+
 class BridgeStartIn(BaseModel):
     kind: Literal["phone", "wa"]
 
@@ -136,7 +194,7 @@ class BridgePollIn(BaseModel):
     secret: str = Field(min_length=32, max_length=128)
 
 
-@router.post("/bridge/start")
+@router.post("/bridge/start", response_model=BridgeStartOut)
 async def start_bridge(data: BridgeStartIn, request: Request, response: Response,
                        launcher_proof: str | None = Header(default=None, alias="X-Aurora-Launcher-Proof")):
     response.headers["Cache-Control"] = "no-store"
@@ -149,18 +207,18 @@ async def start_bridge(data: BridgeStartIn, request: Request, response: Response
     return bridge_pairing.start(data.kind, trusted_launcher=trusted)
 
 
-@router.get("/bridge/{connection_id}")
+@router.get("/bridge/{connection_id}", response_model=BridgeDetailsOut)
 async def bridge_details(connection_id: str, user: User = Depends(current_user)):
     return bridge_pairing.details(connection_id)
 
 
-@router.post("/bridge/{connection_id}/approve")
+@router.post("/bridge/{connection_id}/approve", response_model=OkOut)
 async def approve_bridge(connection_id: str, user: User = Depends(current_user)):
     bridge_pairing.approve(connection_id, user)
     return {"ok": True}
 
 
-@router.post("/bridge/poll")
+@router.post("/bridge/poll", response_model=BridgePollOut)
 async def poll_bridge(data: BridgePollIn, response: Response):
     response.headers["Cache-Control"] = "no-store"
     return bridge_pairing.poll(data.id, data.secret)

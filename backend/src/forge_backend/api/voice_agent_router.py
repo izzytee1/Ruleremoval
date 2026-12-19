@@ -29,6 +29,24 @@ from .dependencies import current_user
 router = APIRouter(prefix="/api/v1/voice-agent", tags=["voice-agent"])
 
 
+class PendingActionOut(BaseModel):
+    id: str
+    action_type: str
+    payload: dict
+    status: str
+    result: dict | None = None
+    created_at: str
+    resolved_at: str | None = None
+
+
+class TranscriptOut(BaseModel):
+    text: str
+
+
+class GroqChatOut(BaseModel):
+    message: dict
+
+
 def pending_payload(row: PendingAction) -> dict:
     return {
         "id": row.id, "action_type": row.action_type, "payload": row.payload_json,
@@ -62,7 +80,7 @@ async def command(data: CommandIn, user: User = Depends(current_user), db: Async
         raise HTTPException(503, str(exc)) from exc
 
 
-@router.get("/pending")
+@router.get("/pending", response_model=list[PendingActionOut])
 async def list_pending(user: User = Depends(current_user), db: AsyncSession = Depends(db_session), limit: int = Query(default=50, ge=1, le=200)):
     query = select(PendingAction).where(PendingAction.status == "pending")
     query = query.where(PendingAction.user_id == user.id)
@@ -70,7 +88,7 @@ async def list_pending(user: User = Depends(current_user), db: AsyncSession = De
     return [pending_payload(row) for row in rows]
 
 
-@router.get("/pending/{pending_id}")
+@router.get("/pending/{pending_id}", response_model=PendingActionOut)
 async def get_pending(pending_id: str, user: User = Depends(current_user), db: AsyncSession = Depends(db_session)):
     row = await db.get(PendingAction, pending_id)
     if row is None or row.user_id != user.id:
@@ -78,7 +96,7 @@ async def get_pending(pending_id: str, user: User = Depends(current_user), db: A
     return pending_payload(row)
 
 
-@router.post("/pending/{pending_id}/approve")
+@router.post("/pending/{pending_id}/approve", response_model=PendingActionOut)
 async def approve(pending_id: str, user: User = Depends(current_user), db: AsyncSession = Depends(db_session)):
     try:
         row = await approve_pending_action(db, pending_id, actor=user)
@@ -88,7 +106,7 @@ async def approve(pending_id: str, user: User = Depends(current_user), db: Async
     return pending_payload(row)
 
 
-@router.post("/pending/{pending_id}/decline")
+@router.post("/pending/{pending_id}/decline", response_model=PendingActionOut)
 async def decline(pending_id: str, user: User = Depends(current_user), db: AsyncSession = Depends(db_session)):
     try:
         row = await decline_pending_action(db, pending_id, actor=user)
@@ -148,7 +166,7 @@ class TranscribeIn(BaseModel):
     prompt: str = Field(default="", max_length=500)
 
 
-@router.post("/groq/transcribe")
+@router.post("/groq/transcribe", response_model=TranscriptOut)
 async def groq_transcribe(data: TranscribeIn, user: User = Depends(current_user)):
     try:
         wav = base64.b64decode(data.audio_wav_b64, validate=True)
@@ -164,7 +182,7 @@ class ChatIn(BaseModel):
     temperature: float = Field(default=0, ge=0, le=1)
 
 
-@router.post("/groq/chat")
+@router.post("/groq/chat", response_model=GroqChatOut)
 async def groq_chat(data: ChatIn, user: User = Depends(current_user)):
     payload: dict = {"model": os.environ.get("GROQ_INTENT_MODEL", "openai/gpt-oss-120b"),
                      "messages": data.messages, "temperature": data.temperature}
