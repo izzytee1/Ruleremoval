@@ -24,13 +24,8 @@ jobs:
           REPO: ${{ github.repository }}
         run: |
           test "$HEAD_REPO" = "$REPO"
-          if [ "$WORK_BRANCH" = "aurora-ownership-phone-handoff" ]; then
-            git show "$HEAD:tools/validate-governance-ownership.py" > /tmp/validate-governance-ownership.py
-            python /tmp/validate-governance-ownership.py "$BASE" "$HEAD"
-          else
-            git show "$BASE:tools/check-ai-file-ownership.py" > /tmp/check-ai-file-ownership.py
-            python /tmp/check-ai-file-ownership.py "$BASE" "$HEAD" "$WORK_BRANCH"
-          fi
+          git show "$BASE:tools/check-ai-file-ownership.py" > /tmp/check-ai-file-ownership.py
+          python /tmp/check-ai-file-ownership.py "$BASE" "$HEAD" "$WORK_BRANCH"
   backend:
     runs-on: ubuntu-latest
     timeout-minutes: 60
@@ -168,4 +163,3 @@ jobs:
         run: npm ci --ignore-scripts
       - working-directory: wa-engine
         run: npm test
-
