@@ -62,6 +62,8 @@ def test_wa_request_goes_through_the_reps_own_bridge():
         socket = FakeSocket()
         manager = wa_bridges.manager_for(REP)
         manager._socket = socket
+        manager.owner_user_id = REP
+        wa_bridges._by_user[("default", REP, "conn-rep")] = manager
         task = asyncio.ensure_future(wa_engine.wa_request("POST", "/send", {"to": "+12125550100", "message": "hi"}, user_id=REP))
         for _ in range(100):
             if socket.sent:
@@ -111,7 +113,7 @@ def test_removed_bulk_campaign_routes_absent():
 
 def wa_campaign_rows(owner=owner):
     return [
-        User(id=owner, username="owner", email="owner@example.com", display_name="owner", role="owner", active=True),
+        User(id=ADMIN, username="owner", email="owner@example.com", display_name="owner", role="owner", active=True),
         User(id=REP, username="rep", email="rep@example.com", display_name="Rep", role="rep", active=True),
         Lead(id="lead-1", external_id="E-1", company_name="Acme", owner_user_id=owner, status="attempted"),
         SmsTemplate(id="tpl", name="T", body="Hello", active=True),
@@ -198,10 +200,14 @@ def test_owner_sends_from_a_reps_own_whatsapp(api, monkeypatch):
         return {"id": "wa-from-rep", "status": "sent"}
 
     monkeypatch.setattr(api_router, "wa_request", fake_wa)
-    response = api.client.post("/api/v1/communications/whatsapp", headers={"Idempotency-Key": "fixture-test_rep_bridges_and_controls-0002"}, json={
+    # Retained Rule 15: each operator uses their own linked WhatsApp account (cross-user from_user_id refused with 403).
+    denied = api.client.post("/api/v1/communications/whatsapp", headers={"Idempotency-Key": "fixture-test_rep_bridges_and_controls-0002-deny"}, json={
         "lead_id": "L-1", "phone_number": "+12125550100", "body": "Hi", "from_user_id": REP})
-    assert response.status_code == 200 and response.json()["from_user_id"] == REP
-    assert routed == [{"user_id": REP}]
+    assert denied.status_code == 403
+    response = api.client.post("/api/v1/communications/whatsapp", headers={"Idempotency-Key": "fixture-test_rep_bridges_and_controls-0002"}, json={
+        "lead_id": "L-1", "phone_number": "+12125550100", "body": "Hi", "from_user_id": owner})
+    assert response.status_code == 200 and response.json()["from_user_id"] == owner
+    assert routed == [{"user_id": owner, "connection_id": None}]
 
 
 @pytest.mark.parametrize("api", ["rep"], indirect=True)
@@ -266,6 +272,6 @@ def test_phone_relay_refuses_legacy_house_token(monkeypatch):
     from forge_backend.services.phone_relay import PhoneRelayManager
     socket = AsyncMock()
     socket.headers = {"x-phone-engine-token": "fixture"}
-    asyncio.run(bridge_registry.serve_relay(socket, "phone", PhoneRelayManager()))
+    asyncio.run(bridge_registry.serve_relay(socket, "phone"))
     socket.close.assert_awaited_once_with(code=4401)
     socket.accept.assert_not_awaited()

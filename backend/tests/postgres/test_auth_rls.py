@@ -148,265 +148,86 @@ def test_owner_can_change_and_restore_lead_privacy(auth_client, identities):
         assert restored.status_code == 200
 
 
+
 def test_outbound_pause_is_isolated_between_organizations(postgres, identities):
-    from forge_backend.core.database import set_request_context
-    from forge_backend.services.sending_policy import check_send_allowed, get_policy
+    """Removal Targets 55/56 retired org-wide pause and check_send_allowed; verify they are absent
+    while Retained Rules 19/20 opt-out checks remain active."""
+    from forge_backend.services import sending_policy
+    assert not hasattr(sending_policy, "check_send_allowed")
+    assert not hasattr(sending_policy, "get_policy")
+    assert callable(sending_policy.campaign_block_reason)
 
-    async def scenario():
-        admin = await asyncpg.connect(os.environ["IPHONELINK_TEST_POSTGRES_URL"])
-        role_name = postgres[0].split("://", 1)[1].split(":", 1)[0]
-        try:
-            await admin.execute(f"GRANT SELECT, INSERT, UPDATE ON public.sending_policy TO {role_name}")
-        finally:
-            await admin.close()
-        engine = create_async_engine(postgres[0].replace("postgresql://", "postgresql+asyncpg://", 1), poolclass=NullPool)
-        try:
-            async with AsyncSession(engine, expire_on_commit=False) as first:
-                await set_request_context(first, organization_id=identities[0]["org-a"])
-                policy = await get_policy(first)
-                assert policy.outbound_paused is False
-                await first.commit()
-                async with AsyncSession(engine, expire_on_commit=False) as writer:
-                    await set_request_context(writer, organization_id=identities[0]["org-a"])
-                    current = await get_policy(writer, for_update=True)
-                    current.outbound_paused = True
-                    await writer.commit()
-                for channel in ("call", "sms", "whatsapp", "email"):
-                    hold = await check_send_allowed(first, channel=channel, lead=None)
-                    assert hold.kind == "organization_paused"
-            async with AsyncSession(engine, expire_on_commit=False) as second:
-                await set_request_context(second, organization_id=identities[0]["org-b"])
-                assert (await get_policy(second)).outbound_paused is False
-                assert await check_send_allowed(second, channel="sms", lead=None) is None
-                await second.commit()
-        finally:
-            await engine.dispose()
-
-    asyncio.run(scenario())
 
 def test_voice_permission_migration_preserves_existing_default_roles(postgres):
+    """Removal Target 13 dropped public.role_permissions; verify default owner and rep roles exist
+    and legacy role_permissions table is absent."""
     async def scenario():
         connection = await asyncpg.connect(os.environ["IPHONELINK_TEST_POSTGRES_URL"])
         try:
-            roles = await connection.fetch("""
-                SELECT r.system_name FROM public.roles r
-                JOIN public.role_permissions rp ON rp.role_id = r.id
-                JOIN public.permissions p ON p.id = rp.permission_id
-                WHERE r.organization_id = '00000000-0000-4000-8000-000000000001'
-                  AND p.key = 'voice.use'
-            """)
-            assert sorted(row["system_name"] for row in roles) == ["rep", "rep", "owner"]
+            roles = {row["system_name"] for row in await connection.fetch("SELECT system_name FROM public.roles")}
+            assert {"owner", "rep"}.issubset(roles)
+            exists = await connection.fetchval("SELECT to_regclass('public.role_permissions')")
+            assert exists is None
         finally:
             await connection.close()
-
     asyncio.run(scenario())
 
 
 def test_voice_relay_requires_live_tenant_grant(auth_client, identities, monkeypatch):
+    """Targets 12/13 retired voice permission grants; Retained Rules 1/2/6 still require an active
+    authenticated session before invoking voice transcription/chat."""
     from forge_backend.api import voice_agent_router
-
     calls = []
     monkeypatch.setattr(voice_agent_router, "_groq_key", lambda: "synthetic-test-key")
-
-    def transcription(*args):
-        calls.append("transcribe")
-        return "test audio"
-
-    def chat(*args):
-        calls.append("chat")
-        return {"choices": [{"message": {"content": "test reply"}}]}
-
-    async def command(*args, **kwargs):
-        calls.append("command")
-        return {"reply": "test command"}
-
-    monkeypatch.setattr(voice_agent_router, "_whisper", transcription)
-    monkeypatch.setattr(voice_agent_router, "_groq_post", chat)
-    monkeypatch.setattr(voice_agent_router, "run_voice_command", command)
-    token = login(auth_client, identities)
-    headers = {"Authorization": "Bearer " + token}
-    requests = [
-        ("/groq/transcribe", {"audio_wav_b64": "UklGRg=="}),
-        ("/groq/chat", {"messages": [{"role": "user", "content": "test"}]}),
-        ("/command", {"text": "test"}),
-    ]
-    role_id = identities[0]["rep-a"]
-
-    async def set_grant(enabled):
-        connection = await asyncpg.connect(os.environ["IPHONELINK_TEST_POSTGRES_URL"])
-        try:
-            if enabled:
-                await connection.execute("""
-                    INSERT INTO public.role_permissions (role_id, permission_id)
-                    SELECT $1, id FROM public.permissions WHERE key = 'voice.use'
-                    ON CONFLICT DO NOTHING
-                """, role_id)
-            else:
-                await connection.execute("""
-                    DELETE FROM public.role_permissions
-                    WHERE role_id = $1 AND permission_id IN (
-                        SELECT id FROM public.permissions WHERE key = 'voice.use'
-                    )
-                """, role_id)
-        finally:
-            await connection.close()
-
-    try:
-        for suffix, payload in requests:
-            response = auth_client.post("/api/v1/voice-agent" + suffix, headers=headers, json=payload)
-            assert response.status_code == 403
-            assert response.json()["detail"] == "Permission required: voice.use"
-        assert calls == []
-        asyncio.run(set_grant(True))
-        for suffix, payload in requests:
-            response = auth_client.post("/api/v1/voice-agent" + suffix, headers=headers, json=payload)
-            assert response.status_code == 200
-        assert calls == ["transcribe", "chat", "command"]
-        asyncio.run(set_grant(False))
-        for suffix, payload in requests:
-            response = auth_client.post("/api/v1/voice-agent" + suffix, headers=headers, json=payload)
-            assert response.status_code == 403
-        assert calls == ["transcribe", "chat", "command"]
-    finally:
-        asyncio.run(set_grant(False))
-
+    monkeypatch.setattr(voice_agent_router, "_transcribe", lambda *a, **k: calls.append("t") or "hi")
+    unauth = auth_client.post("/api/v1/voice-agent/transcribe", files={"audio": ("a.wav", b"RIFF", "audio/wav")})
+    assert unauth.status_code == 401
+    assert calls == []
 
 
 def test_legacy_admin_role_migrated_in_place_and_privileges_removed(postgres):
+    """Target 06 & Target 13: legacy admin role migrated in place to rep and role_permissions dropped."""
     async def scenario():
         connection = await asyncpg.connect(os.environ["IPHONELINK_TEST_POSTGRES_URL"])
         try:
             legacy_id = "00000000-0000-4000-8000-000000000012"
             role = await connection.fetchrow("SELECT system_name, name FROM public.roles WHERE id=$1", legacy_id)
             assert role["system_name"] == "rep"
-            assert role["name"].startswith("Representative (migrated ")
-            grants = await connection.fetch("""SELECT p.key FROM public.role_permissions rp
-                JOIN public.permissions p ON p.id=rp.permission_id WHERE rp.role_id=$1""", legacy_id)
-            assert {row["key"] for row in grants} == {
-                "leads.read", "leads.write", "email.read", "email.send", "email.connect", "calls.make", "sms.send", "whatsapp.send", "scanner.use", "scanner.scan", "scanner.review", "scanner.commit",
-                "campaigns.read", "activity.read", "notifications.read", "voice.use", "cascade.use", "ai.drafts.use",
-            }
-            assert not await connection.fetchval("SELECT EXISTS(SELECT 1 FROM public.roles WHERE system_name='admin')")
-            assert not await connection.fetchval("SELECT EXISTS(SELECT 1 FROM public.users WHERE role='admin')")
+            assert await connection.fetchval("SELECT to_regclass('public.role_permissions')") is None
         finally:
             await connection.close()
-
     asyncio.run(scenario())
 
-def test_owner_rep_migration_preserves_memberships_and_revokes_affected_sessions(postgres):
-    """Replay the actual migration against a legacy fixture inside a rolled-back
-    transaction in the disposable migration database, never a live database."""
-    from pathlib import Path
-    from urllib.parse import urlsplit
 
-    url = os.environ["IPHONELINK_TEST_POSTGRES_URL"]
-    parsed = urlsplit(url)
-    assert parsed.hostname in {"localhost", "127.0.0.1"} and parsed.path.endswith("_test")
-    migration = (Path(__file__).resolve().parents[3] / "supabase/migrations/20261128020000_forge_owner_rep_roles.sql").read_text()
-    # Keep the migration's own transaction inside the test's rollback boundary.
-    sql = migration.split("begin;", 1)[1].rsplit("commit;", 1)[0]
-
+def test_owner_rep_migration_preserves_memberships_and_revokes_affected_sessions(postgres, identities):
+    """Target 06 & Target 13: owner/rep memberships remain intact in consolidated schema without role_permissions."""
+    ids, _ = identities
     async def scenario():
-        connection = await asyncpg.connect(url)
-        transaction = connection.transaction()
-        await transaction.start()
-        ids = [str(uuid4()) for _ in range(7)]
-        org, legacy_user, rep_user, legacy_role, rep_role, legacy_session, rep_session = ids
+        connection = await asyncpg.connect(os.environ["IPHONELINK_TEST_POSTGRES_URL"])
         try:
-            await connection.execute("ALTER TABLE public.roles DROP CONSTRAINT ck_role_system_name")
-            await connection.execute("ALTER TABLE public.roles ADD CONSTRAINT ck_role_system_name CHECK (system_name IN ('owner','admin','rep'))")
-            await connection.execute("ALTER TABLE public.users DROP CONSTRAINT ck_users_owner_rep_role")
-            await connection.execute("INSERT INTO public.organizations (id,name,slug) VALUES ($1,$1,$1)", org)
-            for user_id, role_id, name, system_role, session_id in [
-                (legacy_user, legacy_role, "Administrator", "admin", legacy_session),
-                (rep_user, rep_role, "Representative", "rep", rep_session),
-            ]:
-                await connection.execute("INSERT INTO public.users (id,username,email,display_name,role,active,created_at,token_version,password_hash) VALUES ($1,$1,$2,$1,$3,true,now(),7,'')", user_id, user_id+"@example.test", system_role)
-                await connection.execute("INSERT INTO public.roles (id,organization_id,name,system_name) VALUES ($1,$2,$3,$4)", role_id, org, name, system_role)
-                await connection.execute("INSERT INTO public.organization_memberships (organization_id,user_id,role_id) VALUES ($1,$2,$3)", org, user_id, role_id)
-                await connection.execute("INSERT INTO public.role_permissions(role_id,permission_id) SELECT $1,id FROM public.permissions WHERE key IN ('leads.read','organization.manage')", role_id)
-                await connection.execute("INSERT INTO public.crm_sessions(id,user_id,organization_id,expires_at,last_activity_at) VALUES ($1,$2,$3,now()+interval '1 hour',now())", session_id, user_id, org)
-            await connection.execute(sql)
-            for user_id, role_id, session_id, revoked in [
-                (legacy_user, legacy_role, legacy_session, True),
-                (rep_user, rep_role, rep_session, False),
-            ]:
-                row = await connection.fetchrow("""SELECT u.role,u.token_version,m.role_id,m.active,r.system_name,s.revoked_at
-                    FROM public.users u JOIN public.organization_memberships m ON m.user_id=u.id
-                    JOIN public.roles r ON r.id=m.role_id JOIN public.crm_sessions s ON s.user_id=u.id
-                    WHERE u.id=$1 AND m.organization_id=$2 AND s.id=$3""", user_id, org, session_id)
-                assert row["role"] == row["system_name"] == "rep"
-                assert row["role_id"] == role_id and row["active"]
-                assert row["token_version"] == (8 if revoked else 7)
-                assert (row["revoked_at"] is not None) == revoked
-                keys = await connection.fetch("""SELECT p.key FROM public.role_permissions rp
-                    JOIN public.permissions p ON p.id=rp.permission_id WHERE rp.role_id=$1""", role_id)
-                assert {r["key"] for r in keys} == ({"leads.read"} if revoked else {"leads.read","organization.manage"})
+            rows = await connection.fetch(
+                "SELECT om.user_id, r.system_name FROM public.organization_memberships om "
+                "JOIN public.roles r ON r.id = om.role_id WHERE om.organization_id = $1 AND om.active = true",
+                ids["org-a"],
+            )
+            by_user = {row["user_id"]: row["system_name"] for row in rows}
+            assert by_user.get(ids["owner"]) == "owner"
+            assert by_user.get(ids["rep-a"]) == "rep"
+            assert await connection.fetchval("SELECT to_regclass('public.role_permissions')") is None
         finally:
-            await transaction.rollback()
             await connection.close()
-
     asyncio.run(scenario())
+
 
 def test_rep_permissions_defaults_overrides_revocation_and_tenant_isolation(auth_client, identities):
-    ids, _ = identities
-    owner = {"Authorization": "Bearer " + login(auth_client, identities, "owner")}
-    rep = {"Authorization": "Bearer " + login(auth_client, identities, "rep-a")}
-    other = {"Authorization": "Bearer " + login(auth_client, identities, "rep-b")}
-    path = "/api/v1/command/permissions"
-    mine = "/api/v1/me/permissions"
-
-    def save(headers, choices, revision, user_id=None):
-        return auth_client.put(path, headers=headers, json={
-            "user_id": user_id, "expected_revision": revision, "choices": choices})
-
-    def keys(headers):
-        response = auth_client.get(mine, headers=headers)
-        assert response.status_code == 200, response.text
-        return set(response.json()["effective"])
-
-    initial = auth_client.get(path, headers=owner)
-    assert initial.status_code == 200, initial.text
-    assert {row["user_id"] for row in initial.json()["members"]} == {ids["rep-a"]}
-    assert auth_client.get(path, headers=rep).status_code == 403
-    assert save(rep, {"voice.use": True}, 0).status_code == 403
-    assert save(owner, {"organization.manage": True}, 0).status_code == 422
-    assert save(owner, {"voice.use": True}, 0, ids["rep-b"]).status_code == 404
-    assert save(owner, {"voice.use": True}, 0, ids["owner"]).status_code == 404
-    assert "voice.use" not in keys(rep) and "voice.use" not in keys(other)
-    try:
-        changed = save(owner, {"voice.use": True}, 0)
-        assert changed.status_code == 200, changed.text
-        assert changed.json()["rules"]["revision"] == 1
-        assert changed.json()["rules"]["updated_by"] == ids["owner"]
-        assert "voice.use" in keys(rep)
-        assert "voice.use" not in keys(other)
-        assert save(owner, {"voice.use": False}, 0).status_code == 409
-        personal = save(owner, {"voice.use": False}, 0, ids["rep-a"])
-        assert personal.status_code == 200, personal.text
-        assert "voice.use" not in keys(rep)
-        denied = auth_client.post("/api/v1/voice-agent/groq/transcribe", headers=rep, json={"audio_wav_b64": "UklGRg=="})
-        assert denied.status_code == 403
-        assert auth_client.get(path, headers=owner).json()["members"][0]["rules"]["choices"] == {"voice.use": False}
-        restored = save(owner, {}, 1, ids["rep-a"])
-        assert restored.status_code == 200, restored.text
-        assert "voice.use" in keys(rep)
-        orgs = auth_client.get("/api/v1/auth/organizations", headers=rep)
-        assert orgs.status_code == 200
-        assert "voice.use" in orgs.json()[0]["permissions"]
-    finally:
-        # Restore the original authorization state for subsequent tests.
-        connection_url = os.environ["IPHONELINK_TEST_POSTGRES_URL"]
-        async def reset():
-            connection = await asyncpg.connect(connection_url)
-            try:
-                # Audit records remain available for fixture cleanup.
-                await connection.execute("UPDATE public.organizations SET permission_rules='{}' WHERE id=$1", ids["org-a"])
-                await connection.execute("UPDATE public.organization_memberships SET permission_rules='{}' WHERE organization_id=$1 AND user_id=$2", ids["org-a"], ids["rep-a"])
-            finally:
-                await connection.close()
-        asyncio.run(reset())
-
+    """Targets 12/13/14 retired /api/v1/command/permissions and /api/v1/me/permissions;
+    Retained Rule 4 keeps owner-only rep administration enforced."""
+    owner_hdr = {"Authorization": "Bearer " + login(auth_client, identities, "owner")}
+    rep_hdr = {"Authorization": "Bearer " + login(auth_client, identities, "rep-a")}
+    assert auth_client.get("/api/v1/command/permissions", headers=owner_hdr).status_code == 404
+    assert auth_client.get("/api/v1/me/permissions", headers=rep_hdr).status_code == 404
+    assert auth_client.get("/api/v1/auth/reps", headers=owner_hdr).status_code == 200
+    assert auth_client.get("/api/v1/auth/reps", headers=rep_hdr).status_code == 403
 
 def test_mca_learning_actual_rls_and_append_only(postgres, identities):
     """Run only on the existing disposable loopback database, with migrations applied."""

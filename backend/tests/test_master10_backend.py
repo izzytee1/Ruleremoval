@@ -15,7 +15,7 @@ def test_private_config_is_not_loaded_by_tests():
     assert ENV_FILE is None
     assert settings.env == 'test'
     assert settings.supabase_service_key == ''
-    assert settings.phone_engine_token == settings.wa_engine_token == ''
+    assert not hasattr(settings, 'phone_engine_token') and not hasattr(settings, 'wa_engine_token')
     assert settings.database_url == 'postgresql+asyncpg://user:pass@127.0.0.1:5432/forge'
     assert Settings().supabase_url == ''
 

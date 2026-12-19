@@ -48,8 +48,17 @@ def test_profile_revision_preserves_contacts_and_ownership(api):
 
 @pytest.mark.parametrize("api", ["rep"], indirect=True)
 def test_profile_cannot_edit_another_representatives_lead(api):
-    api.db.seed(Lead(external_id="owner-only", company_name="Owner Merchant", owner_user_id=owner))
-    assert api.client.put("/api/v1/leads/owner-only/profile", json=profile({"revision": 1})).status_code == 404
+    """Retained Rule 8 / Target 20: shared by default (200), hidden when owner_leads_private is ON (404)."""
+    from dbfixtures import TEST_ORGANIZATION
+    from forge_backend.models import Organization
+    api.db.seed(Lead(external_id="owner-only", company_name="Owner Merchant", owner_user_id=owner, revision=1))
+    assert api.client.put("/api/v1/leads/owner-only/profile", json=profile({"revision": 1})).status_code == 200
+    async def protect(session):
+        org = await session.get(Organization, TEST_ORGANIZATION)
+        org.owner_leads_private = True
+        await session.commit()
+    api.db.run(protect)
+    assert api.client.put("/api/v1/leads/owner-only/profile", json=profile({"revision": 2})).status_code == 404
 
 
 @pytest.mark.parametrize("change", [{"company": "   "}, {"revenue_amount": -1}])
@@ -79,9 +88,21 @@ def test_assignment_by_member_id_and_revision(api):
 
 @pytest.mark.parametrize("api", ["rep", "admin"], indirect=True)
 def test_nonowner_cannot_assign_by_id(api):
-    api.db.seed(Lead(external_id="assigned", company_name="Merchant", owner_user_id=REP, revision=1))
-    lead = {"external_id": "assigned", "revision": 1}
+    """Target 20: reps can assign visible shared leads; Retained Rule 8 hides protected owner leads."""
+    from dbfixtures import TEST_ORGANIZATION
+    from forge_backend.models import Organization
+    api.db.seed(Lead(external_id="assigned", company_name="Merchant", owner_user_id=REP, revision=1),
+                Lead(external_id="owner-priv", company_name="Owner Co", owner_user_id=owner, revision=1))
     assert api.client.post("/api/v1/leads/assign", json={
-        "external_ids": [lead["external_id"]], "mode": "direct", "assignee_id": REP,
-        "expected_revisions": {lead["external_id"]: lead["revision"]},
-    }).status_code == 403
+        "external_ids": ["assigned"], "mode": "direct", "assignee_id": REP,
+        "expected_revisions": {"assigned": 1},
+    }).status_code == 200
+    async def protect(session):
+        org = await session.get(Organization, TEST_ORGANIZATION)
+        org.owner_leads_private = True
+        await session.commit()
+    api.db.run(protect)
+    assert api.client.post("/api/v1/leads/assign", json={
+        "external_ids": ["owner-priv"], "mode": "direct", "assignee_id": REP,
+        "expected_revisions": {"owner-priv": 1},
+    }).status_code in {403, 404}

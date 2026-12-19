@@ -89,6 +89,7 @@ def test_replace_note_uses_lock_and_updates_revision():
     db.scalar = AsyncMock(return_value=lead)
     db.commit = AsyncMock()
     user = User(id="rep", role="rep")
+    user._forge_organization_id = "org-1"
     asyncio.run(replace_lead_note("L-1", LeadNoteIn(note="After"), user, db))
     statement = db.scalar.await_args.args[0]
     assert "FOR UPDATE" in str(statement.compile(dialect=postgresql.dialect()))
@@ -107,11 +108,14 @@ def test_replace_note_denies_another_reps_lead():
     from forge_backend.api.ui_router import LeadNoteIn, replace_lead_note
     from forge_backend.models import User
 
+    # Retained Rule 8: visibility is enforced in SQL via lead_scope(user), returning None for hidden leads.
     db = Mock()
-    db.scalar = AsyncMock(return_value=Lead(external_id="L-1", owner_user_id="other", notes="Keep", revision=7))
+    db.scalar = AsyncMock(return_value=None)
     db.commit = AsyncMock()
+    user = User(id="rep", role="rep")
+    user._forge_organization_id = "org-1"
     with pytest.raises(HTTPException) as error:
-        asyncio.run(replace_lead_note("L-1", LeadNoteIn(note="Unauthorized"), User(id="rep", role="rep"), db))
+        asyncio.run(replace_lead_note("L-1", LeadNoteIn(note="Unauthorized"), user, db))
     assert error.value.status_code == 404
     db.add.assert_not_called()
     db.commit.assert_not_awaited()

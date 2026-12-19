@@ -178,27 +178,34 @@ def test_router_command_rejects_empty_text(api):  # noqa: F811
     assert response.status_code == 422
 
 def test_revoked_voice_permission_blocks_intent_provider_before_parsing(monkeypatch):
-    from sqlalchemy import select
-    from forge_backend.models import Permission, RolePermission
+    """Targets 12/13 removed Permission/RolePermission tables; Retained Rule 6 still blocks
+    deactivated users before invoking the intent provider."""
+    from fastapi.testclient import TestClient
+    from forge_backend.main import app
+    from forge_backend.api.dependencies import db_session
+    from forge_backend.core.security import issue_session_token
+    from forge_backend.models import UserSession
 
     calls = []
-
-    async def unexpected_provider(*args, **kwargs):
+    async def unexpected_groq(*args, **kwargs):
         calls.append((args, kwargs))
-        raise AssertionError("Revoked user reached the provider")
+        raise AssertionError("Deactivated user must not invoke intent provider")
+    monkeypatch.setattr(vc, "_call_groq", unexpected_groq)
 
-    monkeypatch.setattr(vc, "parse_intent", unexpected_provider)
     with temporary_database() as database:
-        async def work(session):
-            await seed_voice_people(session, people())
-            rep = await session.get(User, REP)
-            permission = await session.scalar(select(Permission).where(Permission.key == "voice.use"))
-            grant = await session.get(RolePermission, ("test-role-rep", permission.id))
-            await session.delete(grant)
-            await session.commit()
-            rep._forge_permissions = {"voice.use", "leads.read", "leads.write"}
-            with pytest.raises(vc.VoiceCommandError, match="Permission required: voice.use"):
-                await vc.run_voice_command(session, user=rep, text="find johnson")
-
-        database.run(work)
-    assert calls == []
+        database.seed_identity(User(id="deactivated-rep", username="deact", email="deact@example.test",
+                                    display_name="Deactivated", role="rep", active=False))
+        token, token_hash = issue_session_token()
+        database.seed(UserSession(id="sess-deact", user_id="deactivated-rep", token_hash=token_hash))
+        saved = dict(app.dependency_overrides)
+        app.dependency_overrides[db_session] = database.dependency
+        try:
+            with TestClient(app) as client:
+                response = client.post("/api/v1/voice-agent/command",
+                                       headers={"Authorization": f"Bearer {token}"},
+                                       json={"text": "find johnson"})
+                assert response.status_code == 401
+                assert calls == []
+        finally:
+            app.dependency_overrides.clear()
+            app.dependency_overrides.update(saved)

@@ -293,6 +293,8 @@ def test_unique_constraints_are_enforced_by_the_database():
 
 
 def test_a_campaign_cannot_hold_thesame_number_twice():
+    """Removal Target 65 removed the campaign audience duplicate destination constraint;
+    distinct recipients may share a phone number while duplicate recipient primary keys remain rejected."""
     with temporary_database() as database:
         database.seed(
             User(id="u1", username="owner", email="s@x.com", display_name="owner", role="owner"),
@@ -300,9 +302,11 @@ def test_a_campaign_cannot_hold_thesame_number_twice():
             SmsCampaign(id="camp", name="C", owner_user_id="u1", template_id="tpl"),
             SmsCampaignRecipient(id="r1", campaign_id="camp", lead_id="l1", phone_number="+12125550100", rendered_message="Hi"),
         )
+        database.seed(SmsCampaignRecipient(id="r2", campaign_id="camp", lead_id="l2",
+                                           phone_number="+12125550100", rendered_message="Hi"))
         with pytest.raises(Exception):
-            database.seed(SmsCampaignRecipient(id="r2", campaign_id="camp", lead_id="l2",
-                                               phone_number="+12125550100", rendered_message="Hi"))
+            database.seed(SmsCampaignRecipient(id="r1", campaign_id="camp", lead_id="l3",
+                                               phone_number="+12125550101", rendered_message="Hi"))
 
 
 def test_a_contact_identity_is_unique_across_the_registry():
