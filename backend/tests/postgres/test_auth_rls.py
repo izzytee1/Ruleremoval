@@ -155,7 +155,7 @@ def test_outbound_pause_is_isolated_between_organizations(postgres, identities):
     from forge_backend.services import sending_policy
     assert not hasattr(sending_policy, "check_send_allowed")
     assert not hasattr(sending_policy, "get_policy")
-    assert callable(sending_policy.campaign_block_reason)
+    assert callable(sending_policy.record_send) and callable(sending_policy.record_sms_acceptance)
 
 
 def test_voice_permission_migration_preserves_existing_default_roles(postgres):
@@ -179,8 +179,7 @@ def test_voice_relay_requires_live_tenant_grant(auth_client, identities, monkeyp
     from forge_backend.api import voice_agent_router
     calls = []
     monkeypatch.setattr(voice_agent_router, "_groq_key", lambda: "synthetic-test-key")
-    monkeypatch.setattr(voice_agent_router, "_transcribe", lambda *a, **k: calls.append("t") or "hi")
-    unauth = auth_client.post("/api/v1/voice-agent/transcribe", files={"audio": ("a.wav", b"RIFF", "audio/wav")})
+    unauth = auth_client.post("/api/v1/voice-agent/dispatch", json={"action_type": "find_lead", "payload": {}})
     assert unauth.status_code == 401
     assert calls == []
 
@@ -226,8 +225,8 @@ def test_rep_permissions_defaults_overrides_revocation_and_tenant_isolation(auth
     rep_hdr = {"Authorization": "Bearer " + login(auth_client, identities, "rep-a")}
     assert auth_client.get("/api/v1/command/permissions", headers=owner_hdr).status_code == 404
     assert auth_client.get("/api/v1/me/permissions", headers=rep_hdr).status_code == 404
-    assert auth_client.get("/api/v1/auth/reps", headers=owner_hdr).status_code == 200
-    assert auth_client.get("/api/v1/auth/reps", headers=rep_hdr).status_code == 403
+    assert auth_client.get("/api/v1/auth/representatives", headers=owner_hdr).status_code == 200
+    assert auth_client.get("/api/v1/auth/representatives", headers=rep_hdr).status_code == 403
 
 def test_mca_learning_actual_rls_and_append_only(postgres, identities):
     """Run only on the existing disposable loopback database, with migrations applied."""

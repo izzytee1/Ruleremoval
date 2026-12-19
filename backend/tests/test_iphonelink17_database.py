@@ -68,7 +68,7 @@ def test_workspace_preference_revision_and_owner_setting_denial(api):
     assert api.client.get(url).json()['preferences']['scrollbar_mode']=='hidden'
     assert api.client.put(url,json=data).status_code==409
     assert api.client.put(BASE+'/settings/quick-search-sites',json={'expected_revision':0,'sites':[]}).status_code==200
-    assert api.client.get(BASE+'/auth/reps').status_code==403
+    assert api.client.get(BASE+'/auth/representatives').status_code==403
 
 
 def test_draft_update_does_not_duplicate(api):

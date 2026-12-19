@@ -183,8 +183,8 @@ def test_revoked_voice_permission_blocks_intent_provider_before_parsing(monkeypa
     from fastapi.testclient import TestClient
     from forge_backend.main import app
     from forge_backend.api.dependencies import db_session
-    from forge_backend.core.security import issue_session_token
-    from forge_backend.models import UserSession
+    from forge_backend.core.config import settings
+    from forge_backend.core.security import create_token
 
     calls = []
     async def unexpected_groq(*args, **kwargs):
@@ -195,8 +195,7 @@ def test_revoked_voice_permission_blocks_intent_provider_before_parsing(monkeypa
     with temporary_database() as database:
         database.seed_identity(User(id="deactivated-rep", username="deact", email="deact@example.test",
                                     display_name="Deactivated", role="rep", active=False))
-        token, token_hash = issue_session_token()
-        database.seed(UserSession(id="sess-deact", user_id="deactivated-rep", token_hash=token_hash))
+        token = create_token("deactivated-rep", settings.secret_key, 3600)
         saved = dict(app.dependency_overrides)
         app.dependency_overrides[db_session] = database.dependency
         try:

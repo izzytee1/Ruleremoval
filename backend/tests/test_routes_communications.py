@@ -813,7 +813,7 @@ def test_productivity_aggregates_events_and_call_time_per_operator(api):
     api.db.seed(
         ActivityEvent(id="e1", actor_user_id=REP, event_type="email_sent", summary="x"),
         ActivityEvent(id="e2-prov", actor_user_id=REP, event_type="sms_sent", summary="provisional"),
-        SendLog(id="e2", user_id=REP, channel="sms", recipient="+12125550100", is_blast=False),
+        SendLog(id="e2", user_id=REP, channel="sms", destination="+12125550100", is_blast=False),
         ActivityEvent(id="e2", actor_user_id=REP, event_type="sms_confirmed_sent", summary="confirmed"),
         ActivityEvent(id="e3", actor_user_id=REP, event_type="lead_status_changed", summary="x"),
         CallSession(id="c1", user_id=REP, device_id="dev-1", remote_number="+1", state="ended",

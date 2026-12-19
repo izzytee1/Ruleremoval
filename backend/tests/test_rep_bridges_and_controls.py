@@ -63,7 +63,7 @@ def test_wa_request_goes_through_the_reps_own_bridge():
         manager = wa_bridges.manager_for(REP)
         manager._socket = socket
         manager.owner_user_id = REP
-        wa_bridges._by_user[("default", REP, "conn-rep")] = manager
+        wa_bridges._by_user[("", REP, "conn-rep")] = manager
         task = asyncio.ensure_future(wa_engine.wa_request("POST", "/send", {"to": "+12125550100", "message": "hi"}, user_id=REP))
         for _ in range(100):
             if socket.sent:
@@ -112,9 +112,11 @@ def test_removed_bulk_campaign_routes_absent():
 # --------------------------------------------------------------------------
 
 def wa_campaign_rows(owner=owner):
+    users = [User(id=owner, username="owner", email="owner@example.com", display_name="owner", role="owner" if owner != REP else "rep", active=True)]
+    if owner != REP:
+        users.append(User(id=REP, username="rep", email="rep@example.com", display_name="Rep", role="rep", active=True))
     return [
-        User(id=ADMIN, username="owner", email="owner@example.com", display_name="owner", role="owner", active=True),
-        User(id=REP, username="rep", email="rep@example.com", display_name="Rep", role="rep", active=True),
+        *users,
         Lead(id="lead-1", external_id="E-1", company_name="Acme", owner_user_id=owner, status="attempted"),
         SmsTemplate(id="tpl", name="T", body="Hello", active=True),
         SmsCampaign(id="camp", name="Camp", owner_user_id=owner, template_id="tpl", state="running", channel="whatsapp",
@@ -149,11 +151,12 @@ def test_a_whatsapp_blast_goes_out_from_the_owners_own_whatsapp(monkeypatch):
     with temporary_database() as database:
         seed_campaign_rows(database, *wa_campaign_rows(owner=REP))
         result, calls = drive_wa(database, monkeypatch)
-        assert result["sent"] is True and result["channel"] == "whatsapp"
+        # Retained Rule 13: WhatsApp provider acceptance is recorded as accepted (not confirmed sent).
+        assert result["accepted"] is True and result["sent"] is False and result["channel"] == "whatsapp"
         send = next(call for call in calls if call["path"] == "/send")
         assert send["user_id"] == REP
         recipient = database.run(lambda s: s.get(SmsCampaignRecipient, "r1"))
-        assert recipient.status == "sent"
+        assert recipient.status == "accepted"
         stored = database.run(lambda s: s.scalar(select(PhoneMessage).where(PhoneMessage.device_id == "whatsapp")))
         assert stored.direction == "outbound" and stored.body == "Hello"
 

@@ -837,7 +837,7 @@ def test_texting_phase_records_a_failed_attempt_when_the_engine_rejects_the_send
 
 def test_texting_phase_transitions_to_whatsapp_when_whatsapp_is_enabled(monkeypatch):
     async def fake_phone_request(method, path, payload=None, query=None, authenticated=True, **_routing):
-        return {"ok": True, "deviceId": "dev-1"}
+        return {"ok": True, "deviceId": "dev-1", "acceptedByPhone": True}
     monkeypatch.setattr(cascade, "phone_request", fake_phone_request)
     with temporary_database() as database:
         async def work(session):

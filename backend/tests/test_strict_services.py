@@ -250,7 +250,9 @@ def test_phone_token_loading_and_request_errors():
     with pytest.raises(phone_engine.PhoneEngineError):
         run(phone_engine.phone_request('GET', '/health', user_id=None))
     with pytest.raises(phone_engine.PhoneEngineError):
-        phone_engine.validate_phone_response('POST', '/send-sms', {'ok': False, 'error': 'rejected'})
+        phone_engine.validate_phone_response('POST', '/send-sms', {'ok': True})
+    with pytest.raises(phone_engine.PhoneEngineError):
+        phone_engine.validate_phone_response('POST', '/send-sms', {'outcomeUnknown': True})
 
 
 def test_lead_identity_core_db_paths():
@@ -280,7 +282,7 @@ def test_campaign_engine_device_and_failure_paths(monkeypatch):
     async def fake_devices(refresh=False, **_kwargs): return devices
     monkeypatch.setattr(campaign_engine, 'get_phone_devices', fake_devices)
     db = QueueDb(execute_rows=[[('a',1),('b',0)]])
-    chosen = run(campaign_engine.choose_device(db, campaign, datetime.now(timezone.utc)-timedelta(days=1), datetime.now(timezone.utc), user_id='u'))
+    chosen = run(campaign_engine.choose_device(db, campaign, datetime.now(timezone.utc)-timedelta(days=1), datetime.now(timezone.utc)))
     assert chosen['id'] == 'b'
     r = SimpleNamespace(id='r', attempt_count=0, failure_reason=None, status='pending', scheduled_for=None)
     c = SimpleNamespace(id='c', state='running', min_delay_seconds=1, max_delay_seconds=1)

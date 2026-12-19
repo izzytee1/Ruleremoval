@@ -91,7 +91,7 @@ def test_replace_note_uses_lock_and_updates_revision():
     user = User(id="rep", role="rep")
     user._forge_organization_id = "org-1"
     asyncio.run(replace_lead_note("L-1", LeadNoteIn(note="After"), user, db))
-    statement = db.scalar.await_args.args[0]
+    statement = db.scalar.await_args_list[0].args[0]
     assert "FOR UPDATE" in str(statement.compile(dialect=postgresql.dialect()))
     assert lead.notes == "After" and lead.revision == 8
     db.add.assert_called_once()

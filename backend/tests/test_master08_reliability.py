@@ -165,7 +165,7 @@ def test_only_affected_pending_job_is_parked(engine):
 
 
 def test_cascade_restart_stops_before_provider_on_unresolved_reservation(monkeypatch):
-    run = SimpleNamespace(id='run', state='calling', outcome=None, completed_at=None)
+    run = SimpleNamespace(id='run', lead_id='lead', state='calling', outcome=None, completed_at=None)
     monkeypatch.setattr(auto_send_cascade, 'unresolved_outbound_send', AsyncMock(return_value=SimpleNamespace(channel='call')))
     provider = AsyncMock(side_effect=AssertionError('must not dispatch'))
     monkeypatch.setattr(auto_send_cascade, 'phone_request', provider)

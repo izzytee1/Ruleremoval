@@ -117,7 +117,7 @@ def test_sending_policy_only_changes_requested_fields_and_audits():
     from forge_backend.services import sending_policy
     assert not hasattr(sending_policy, 'get_policy')
     assert not hasattr(sending_policy, 'check_send_allowed')
-    assert hasattr(sending_policy, 'campaign_block_reason')
+    assert hasattr(sending_policy, 'record_send') and hasattr(sending_policy, 'record_sms_acceptance')
 
 
 def test_sending_policy_noop_does_not_change_revision_or_audit():
@@ -125,4 +125,4 @@ def test_sending_policy_noop_does_not_change_revision_or_audit():
     from forge_backend.api import router
     from forge_backend.services import sending_policy
     assert not hasattr(router, 'SendingPolicyIn')
-    assert callable(sending_policy.campaign_block_reason)
+    assert callable(sending_policy.record_send)

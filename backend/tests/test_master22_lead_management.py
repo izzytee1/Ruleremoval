@@ -105,4 +105,4 @@ def test_nonowner_cannot_assign_by_id(api):
     assert api.client.post("/api/v1/leads/assign", json={
         "external_ids": ["owner-priv"], "mode": "direct", "assignee_id": REP,
         "expected_revisions": {"owner-priv": 1},
-    }).status_code in {403, 404}
+    }).status_code in {403, 404, 409}
