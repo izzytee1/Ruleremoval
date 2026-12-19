@@ -46,12 +46,32 @@ CREATE TABLE IF NOT EXISTS message_history (
     }
 
     public void Upsert(IEnumerable<EngineMessage> messages)
+        => Reconcile(messages, Array.Empty<EngineMessage>());
+
+    public void Delete(IEnumerable<EngineMessage> messages)
+        => Reconcile(Array.Empty<EngineMessage>(), messages);
+
+    // A locally accepted SMS is evidence until its native sent-history row
+    // is durably stored. Remove provisional rows and write confirmed rows
+    // together, so a failure or restart cannot leave neither copy.
+    public void Reconcile(IEnumerable<EngineMessage> messages, IEnumerable<EngineMessage> reconciled)
     {
         var rows = messages.ToArray();
-        if (rows.Length == 0) return;
+        var removals = reconciled.ToArray();
+        if (rows.Length == 0 && removals.Length == 0) return;
         using var connection = new SqliteConnection($"Data Source={DatabasePath}");
         connection.Open();
         using var transaction = connection.BeginTransaction();
+        foreach (var message in removals)
+        {
+            using var command = connection.CreateCommand();
+            command.Transaction = transaction;
+            command.CommandText = "DELETE FROM message_history WHERE device_id=$deviceId AND folder=$folder AND handle=$handle";
+            command.Parameters.AddWithValue("$deviceId", message.DeviceId);
+            command.Parameters.AddWithValue("$folder", message.Folder);
+            command.Parameters.AddWithValue("$handle", message.Handle);
+            command.ExecuteNonQuery();
+        }
         foreach (var message in rows)
         {
             using var command = connection.CreateCommand();
@@ -89,7 +109,7 @@ ON CONFLICT(device_id, folder, handle) DO UPDATE SET
             command.ExecuteNonQuery();
         }
         transaction.Commit();
-        _log.Info("MESSAGES", $"Saved {rows.Length} message row(s) to persistent history.");
+        _log.Info("MESSAGES", $"Saved {rows.Length} message row(s) to persistent history; removed {removals.Length} reconciled row(s).");
     }
 
     public IReadOnlyList<EngineMessage> Load(int limit = 2000)
@@ -139,23 +159,4 @@ LIMIT $limit";
         return messages;
     }
 
-    public void Delete(IEnumerable<EngineMessage> messages)
-    {
-        var rows = messages.ToArray();
-        if (rows.Length == 0) return;
-        using var connection = new SqliteConnection($"Data Source={DatabasePath}");
-        connection.Open();
-        using var transaction = connection.BeginTransaction();
-        foreach (var message in rows)
-        {
-            using var command = connection.CreateCommand();
-            command.Transaction = transaction;
-            command.CommandText = "DELETE FROM message_history WHERE device_id=$deviceId AND folder=$folder AND handle=$handle";
-            command.Parameters.AddWithValue("$deviceId", message.DeviceId);
-            command.Parameters.AddWithValue("$folder", message.Folder);
-            command.Parameters.AddWithValue("$handle", message.Handle);
-            command.ExecuteNonQuery();
-        }
-        transaction.Commit();
-    }
 }
