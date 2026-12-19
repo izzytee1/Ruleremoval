@@ -7,6 +7,7 @@
       "backend/src/forge_backend/api/live_router.py",
       "backend/src/forge_backend/api/phone_router.py",
       "backend/src/forge_backend/api/reps_router.py",
+      "backend/src/forge_backend/core/config.py",
       "backend/src/forge_backend/services/account_management.py",
       "backend/src/forge_backend/services/aurora_phone_inventory.py",
       "backend/src/forge_backend/services/bridge_pairing.py",
@@ -19,11 +20,15 @@
       "backend/tests/test_aurora_phone_inventory.py",
       "backend/tests/test_authentication.py",
       "backend/tests/test_chat1_phone_routing.py",
+      "backend/tests/test_failure_paths.py",
       "backend/tests/test_live_events.py",
+      "backend/tests/test_master10_backend.py",
       "backend/tests/test_phone_bridge.py",
       "backend/tests/test_phone_engine_repairs.py",
       "backend/tests/test_phone_relay.py",
-      "backend/tests/test_sms_sent_evidence.py"
+      "backend/tests/test_sms_sent_evidence.py",
+      "backend/tests/test_startup_and_concurrency.py",
+      "backend/tests/test_strict_services.py"
     ],
     "prefixes": [
       "phone-engine/",
@@ -47,16 +52,39 @@
       "backend/src/forge_backend/services/private_campaigns.py",
       "backend/src/forge_backend/services/private_mail.py",
       "backend/src/forge_backend/services/private_schedule_store.py",
+      "backend/tests/postgres/test_auth_rls.py",
+      "backend/tests/postgres/test_master22_scale.py",
       "backend/tests/test_aurora_email_setup.py",
+      "backend/tests/test_auto_send_cascade.py",
       "backend/tests/test_email_campaigns.py",
       "backend/tests/test_invalid_email.py",
+      "backend/tests/test_iphonelink17_database.py",
+      "backend/tests/test_lead_scoring.py",
       "backend/tests/test_mail_connect.py",
       "backend/tests/test_mail_move_22.py",
+      "backend/tests/test_master08_reliability.py",
+      "backend/tests/test_master15_registry.py",
+      "backend/tests/test_master17_read.py",
+      "backend/tests/test_master18_activity_assignment.py",
+      "backend/tests/test_master20_registry.py",
+      "backend/tests/test_master22_lead_management.py",
+      "backend/tests/test_object_storage_and_database.py",
       "backend/tests/test_private_provider_mail.py",
-      "backend/tests/test_smtp_diagnostics.py"
+      "backend/tests/test_smtp_diagnostics.py",
+      "backend/tests/test_sol01_contacts.py",
+      "backend/tests/test_voice_command.py"
     ],
     "prefixes": [
       "backend/tests/test_grok_"
     ]
+  },
+  "grok-phone-repairs": {
+    "exact": [
+      "backend/src/forge_backend/api/router.py",
+      "backend/src/forge_backend/services/sending_policy.py",
+      "backend/tests/test_routes_communications.py",
+      "desktop-launcher/launch.py"
+    ],
+    "prefixes": []
   }
 }
