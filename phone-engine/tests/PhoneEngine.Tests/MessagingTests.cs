@@ -329,6 +329,29 @@ public class MessageHistoryStoreTests : IDisposable
     }
 
     [Fact]
+    public void ReconciliationRollsBackProvisionalDeletionWhenConfirmedInsertFails()
+    {
+        var provisional = Message("local-sent-1", folder: "Sent");
+        var confirmed = Message("confirmed-1", folder: "Sent");
+        _store.Upsert(new[] { provisional, Message("unrelated") });
+        using (var connection = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={_store.DatabasePath}"))
+        {
+            connection.Open();
+            using var command = connection.CreateCommand();
+            command.CommandText = "CREATE TRIGGER fail_insert BEFORE INSERT ON message_history WHEN NEW.handle = 'confirmed-1' BEGIN SELECT RAISE(ABORT, 'synthetic insert failure'); END;";
+            command.ExecuteNonQuery();
+            Assert.Throws<Microsoft.Data.Sqlite.SqliteException>(() => _store.Reconcile(new[] { confirmed }, new[] { provisional }));
+            Assert.Equal(new[] { "local-sent-1", "unrelated" }, _store.Load().Select(m => m.Handle).OrderBy(h => h).ToArray());
+            command.CommandText = "DROP TRIGGER fail_insert;";
+            command.ExecuteNonQuery();
+        }
+        _store.Reconcile(new[] { confirmed }, new[] { provisional });
+        _store.Reconcile(new[] { confirmed }, new[] { provisional });
+        var reopened = new MessageHistoryStore(new DiagnosticLogger(), _folder);
+        Assert.Equal(new[] { "confirmed-1", "unrelated" }, reopened.Load().Select(m => m.Handle).OrderBy(h => h).ToArray());
+    }
+
+    [Fact]
     public void EmptyUpsertAndDeleteBatchesAreNoOps()
     {
         _store.Upsert(Array.Empty<EngineMessage>());
