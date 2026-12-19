@@ -44,17 +44,30 @@ def validate_phone_response(method: str, path: str, result: dict[str, Any], *, d
 NOT_CONNECTED = "Your phone isn't connected — open the phone engine on your PC"
 
 
-def target_phone_device(payload: dict[str, Any] | None, query: dict[str, Any] | None) -> str | None:
+_ROUTING_MODES = {"selected", "all", "roundrobin", "round-robin"}
+
+
+def _exact_phone_selectors(payload: dict[str, Any] | None, query: dict[str, Any] | None) -> list[str]:
+    exact = []
     for source in (payload or {}, query or {}):
-        device = source.get("deviceId") or source.get("device")
-        mode = source.get("deviceMode")
-        if isinstance(mode, str) and mode.startswith("device:"):
-            device = mode.removeprefix("device:")
-        if isinstance(device, str) and device.startswith("device:"):
-            device = device.removeprefix("device:")
-        if isinstance(device, str) and device and device.lower() not in {"selected", "all", "roundrobin", "round-robin"}:
-            return device
-    return None
+        for field in ("deviceMode", "deviceId", "device"):
+            value = source.get(field)
+            if not isinstance(value, str):
+                continue
+            # deviceId is a literal identity, never a selection mode.
+            # The other fields accept one device: prefix, like the native router.
+            if field == "deviceId":
+                exact.append(value)
+            elif value.lower().startswith("device:"):
+                exact.append(value[7:])
+            elif value.strip() and value.lower() not in _ROUTING_MODES:
+                exact.append(value)
+    return exact
+
+
+def target_phone_device(payload: dict[str, Any] | None, query: dict[str, Any] | None) -> str | None:
+    exact = _exact_phone_selectors(payload, query)
+    return exact[0] if exact else None
 
 
 async def phone_request(
@@ -69,7 +82,20 @@ async def phone_request(
 
     if not user_id:
         raise PhoneRouteUnavailable(NOT_CONNECTED)
-    device_id = target_phone_device(payload, query)
+    exact = _exact_phone_selectors(payload, query)
+    if any(not value.strip() for value in exact) or len(set(exact)) > 1:
+        raise PhoneDeviceUnavailable("The requested phone identity is missing or conflicting")
+    device_id = exact[0] if exact else None
+    operation = path.split("?", 1)[0].strip("/")
+    # Use the SAME identity on the relay and the native command, even when
+    # a caller uses a raw deviceMode or deviceId rather than device:<id>.
+    # Otherwise a bridge hosting multiple phones could act on its default
+    # phone and only fail the acknowledgment check after the operation.
+    if device_id is not None and method.upper() == "POST":
+        if operation in {"call", "send-sms"}:
+            payload = {**(payload or {}), "deviceMode": "device:" + device_id}
+        elif operation in {"answer", "decline", "hangup", "hold", "dtmf"}:
+            payload = {**(payload or {}), "deviceId": device_id}
     relay = None
     # Shared work routing is explicit and requires an exact handset, never an
     # arbitrary connection or default sender. The caller is still authenticated
