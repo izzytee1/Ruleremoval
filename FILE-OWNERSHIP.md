@@ -12,6 +12,7 @@ Phone, bridge, WhatsApp, session, account, `phone-engine/`, and `wa-engine/` own
 - `backend/src/forge_backend/services/wa_engine.py`
 - `backend/src/forge_backend/services/wa_relay.py`
 - `backend/src/forge_backend/services/whatsapp_enrichment.py`
+- `backend/src/forge_backend/services/aurora_lead_history.py`
 - `backend/tests/test_failure_paths.py`, `test_master10_backend.py`, `test_rep_bridges_and_controls.py`, `test_startup_and_concurrency.py`, `test_strict_services.py`, `test_wa_relay.py`
 - Prefixes: `phone-engine/`, `wa-engine/`, `backend/tests/test_chatgpt_`
 
