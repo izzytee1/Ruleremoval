@@ -417,10 +417,13 @@ async def sync_inbound_sms(db: AsyncSession, *, limit: int = MESSAGE_FETCH_LIMIT
                 list_errors.append(str(exc))
                 continue
             for item in handset_rows:
-                item_device = _value(item, "deviceId", "DeviceId")
+                item_device = str(_value(item, "deviceId", "DeviceId", "device_id") or "").strip()
                 if item_device and item_device != device_id:
                     continue
-                rows.append({**item, "_authenticated_bridge_user": route.get("user_id")})
+                stamped = {**item, "_authenticated_bridge_user": route.get("user_id")}
+                if not item_device:
+                    stamped["deviceId"] = device_id
+                rows.append(stamped)
         if list_errors and len(list_errors) == len(refreshed_ids):
             raise PhoneEngineError("; ".join(dict.fromkeys(list_errors)))
         warnings = [w for w in (warning, *list_errors) if w]

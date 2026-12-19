@@ -91,7 +91,14 @@ def running_campaign_query():
 async def campaign_scheduler(*, email_only: bool = False) -> None:
     while True:
         try:
-            for organization_id in await active_organization_ids():
+            organization_ids = await active_organization_ids()
+        except asyncio.CancelledError:
+            raise
+        except Exception:
+            log.warning("campaign_scheduler failed to list organizations", exc_info=True)
+            organization_ids = []
+        for organization_id in organization_ids:
+            try:
                 async with get_session_factory()() as session:
                     await set_request_context(session, organization_id=organization_id)
                     ids = [] if email_only else list((await session.scalars(running_campaign_query().with_only_columns(SmsCampaign.id)
@@ -126,17 +133,24 @@ async def campaign_scheduler(*, email_only: bool = False) -> None:
                         except Exception:
                             await session.rollback()
                             log.warning("email_campaign_scheduler: org=%s campaign %s failed", organization_id, campaign_id, exc_info=True)
-        except asyncio.CancelledError:
-            raise
-        except Exception:
-            log.warning("campaign_scheduler cycle failed", exc_info=True)
+            except asyncio.CancelledError:
+                raise
+            except Exception:
+                log.warning("campaign_scheduler cycle failed for org=%s", organization_id, exc_info=True)
         await asyncio.sleep(2.5)
 
 
 async def cascade_scheduler() -> None:
     while True:
         try:
-            for organization_id in await active_organization_ids():
+            organization_ids = await active_organization_ids()
+        except asyncio.CancelledError:
+            raise
+        except Exception:
+            log.warning("cascade_scheduler failed to list organizations", exc_info=True)
+            organization_ids = []
+        for organization_id in organization_ids:
+            try:
                 async with get_session_factory()() as session:
                     await set_request_context(session, organization_id=organization_id)
                     ids = list((await session.scalars(select(CascadeRun.id).where(CascadeRun.outcome.is_(None)))).all())
@@ -154,10 +168,10 @@ async def cascade_scheduler() -> None:
                         except Exception:
                             await session.rollback()
                             log.warning("cascade_scheduler: org=%s run %s failed", organization_id, run_id, exc_info=True)
-        except asyncio.CancelledError:
-            raise
-        except Exception:
-            log.warning("cascade_scheduler cycle failed", exc_info=True)
+            except asyncio.CancelledError:
+                raise
+            except Exception:
+                log.warning("cascade_scheduler cycle failed for org=%s", organization_id, exc_info=True)
         await asyncio.sleep(5)
 
 
@@ -175,10 +189,17 @@ async def inbound_scheduler() -> None:
                 async with get_session_factory()() as session:
                     await set_request_context(session, organization_id=organization_id)
                     await run_inbound_cycle(session)
-                    result = await enrich_pending_whatsapp_leads(session)
-                    await session.commit()
-                    if result["checked"]:
-                        log.info("WhatsApp automatic sweep org=%s checked=%s found=%s", organization_id, result["checked"], result["found"])
+                    try:
+                        result = await enrich_pending_whatsapp_leads(session)
+                        await session.commit()
+                    except asyncio.CancelledError:
+                        raise
+                    except Exception:
+                        await session.rollback()
+                        log.warning("WhatsApp automatic sweep failed for org=%s", organization_id, exc_info=True)
+                    else:
+                        if result["checked"]:
+                            log.info("WhatsApp automatic sweep org=%s checked=%s found=%s", organization_id, result["checked"], result["found"])
                 await run_private_campaign_cycle(organization_id)
             except asyncio.CancelledError:
                 raise
