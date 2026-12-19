@@ -62,8 +62,9 @@ def test_150000_leads_pagination_search_and_owner_isolation(postgres, identities
                 assert first["leads"][0]["external_id"] != last["leads"][0]["external_id"]
                 match = await read(owner, q="scale-149999")
                 assert match["total"] == 1 and match["leads"][0]["external_id"] == "scale-149999"
+                # Retained Rule 8: reps never browse Ben's full lead sheet; owner rows (half) are excluded.
                 assigned = await read(rep, sheet="Scale qualification")
-                assert assigned["total"] == count
+                assert assigned["total"] == count // 2
                 # Enable privacy in the tenant, then verify only owner rows disappear.
                 from sqlalchemy import update
                 from forge_backend.models import Organization

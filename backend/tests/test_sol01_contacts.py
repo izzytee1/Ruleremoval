@@ -68,7 +68,15 @@ def test_rep_cannot_mutate_other_lead_or_contact(api):
     other = lead_record(api, "other")
     api.db.seed(LeadContactIdentity(id="other-contact", lead_id=api.scalar(select(Lead).where(Lead.external_id == "other")).id,
                                     kind="email", normalized_value="other@example.com", display_value="other@example.com"))
+    from dbfixtures import TEST_ORGANIZATION
+    from forge_backend.models import Organization
     api.db.seed(Lead(external_id="private", company_name="Private", owner_user_id=owner, revision=1))
+    # Retained Rule 8 / Target 20: shared by default (200), hidden when owner_leads_private is ON (404).
+    async def protect(session):
+        org = await session.get(Organization, TEST_ORGANIZATION)
+        org.owner_leads_private = True
+        await session.commit()
+    api.db.run(protect)
     assert api.client.post("/api/v1/leads/private/contacts", json=contact()).status_code == 404
     assert api.client.put(f"{url}/other-contact", json=contact()).status_code == 404
     assert api.client.request("DELETE", f"{url}/other-contact", json={"expected_revision": 1}).status_code == 404

@@ -72,8 +72,8 @@ def test_settings_validators_and_origins():
     for bad in ['mysql://x/y', 'postgresql+asyncpg://localhost']:
         with pytest.raises(ValidationError): Settings(**{**base, 'database_url': bad})
     with pytest.raises(ValidationError): Settings(**{**base, 'allowed_origins': '*'})
-    with pytest.raises(ValidationError): Settings(**{**base, 'phone_engine_url': 'http://192.168.1.2:8765'})
-    with pytest.raises(ValidationError): Settings(**{**base, 'request_rate_limit_per_minute': 0})
+    with pytest.raises(ValidationError): Settings(**{**base, 'phone_engine_timeout_seconds': 0})
+    with pytest.raises(ValidationError): Settings(**{**base, 'wa_engine_timeout_seconds': 121})
 
 
 def test_sqlalchemy_models_compile_for_postgresql():
@@ -243,34 +243,16 @@ def test_email_transport_success_failure_and_recipients(monkeypatch):
     with pytest.raises(email_transport.EmailTransportError): email_transport.send_email(sender_name='owner', sender_address='owner@example.com', to='', cc=None, bcc=None, subject='Hi', body='Text', **transport)
 
 
-def test_phone_token_loading_and_request_errors(tmp_path, monkeypatch):
-    old = (settings.phone_engine_token, settings.phone_engine_token_file)
-    try:
-        settings.phone_engine_token = 'x'*64
-        assert phone_engine.load_phone_engine_token() == 'x'*64
-        settings.phone_engine_token = ''
-        token_file = tmp_path/'token.txt'; token_file.write_text('y'*64)
-        settings.phone_engine_token_file = str(token_file)
-        assert phone_engine.default_token_path() == token_file
-        assert phone_engine.load_phone_engine_token() == 'y'*64
-        token_file.write_text('short')
-        with pytest.raises(phone_engine.PhoneEngineError): phone_engine.load_phone_engine_token()
-        token_file.unlink()
-        with pytest.raises(phone_engine.PhoneEngineError): phone_engine.load_phone_engine_token()
-    finally:
-        settings.phone_engine_token, settings.phone_engine_token_file = old
-
-    class Resp:
-        def __init__(self, body): self.body=body
-        def __enter__(self): return self
-        def __exit__(self,*a): pass
-        def read(self): return self.body
-    monkeypatch.setattr(phone_engine, 'urlopen', lambda *a, **k: Resp(b'[]'))
-    with pytest.raises(phone_engine.PhoneEngineError): phone_engine._request_sync('GET','/health',authenticated=False)
-    monkeypatch.setattr(phone_engine, 'urlopen', lambda *a, **k: Resp(b'not-json'))
-    with pytest.raises(phone_engine.PhoneEngineError): phone_engine._request_sync('GET','/health',authenticated=False)
-    monkeypatch.setattr(phone_engine, 'urlopen', lambda *a, **k: (_ for _ in ()).throw(URLError('down')))
-    with pytest.raises(phone_engine.PhoneEngineError): phone_engine._request_sync('GET','/health',authenticated=False)
+def test_phone_token_loading_and_request_errors():
+    """Targets 21/22/26 replaced static token files/urlopen with authenticated relay bridges;
+    Retained Rule 13 still validates phone responses and rejects unauthenticated requests."""
+    assert not hasattr(settings, 'phone_engine_token')
+    with pytest.raises(phone_engine.PhoneEngineError):
+        run(phone_engine.phone_request('GET', '/health', user_id=None))
+    with pytest.raises(phone_engine.PhoneEngineError):
+        phone_engine.validate_phone_response('POST', '/send-sms', {'ok': True})
+    with pytest.raises(phone_engine.PhoneEngineError):
+        phone_engine.validate_phone_response('POST', '/send-sms', {'outcomeUnknown': True})
 
 
 def test_lead_identity_core_db_paths():
@@ -297,10 +279,10 @@ def test_campaign_engine_device_and_failure_paths(monkeypatch):
         {'id':'a','connected':True,'selected':True,'send_count':5},
         {'id':'b','connected':True,'selected':False,'send_count':1},
     ]
-    async def fake_devices(refresh=False): return devices
+    async def fake_devices(refresh=False, **_kwargs): return devices
     monkeypatch.setattr(campaign_engine, 'get_phone_devices', fake_devices)
     db = QueueDb(execute_rows=[[('a',1),('b',0)]])
-    chosen = run(campaign_engine.choose_device(db, campaign, datetime.now(timezone.utc)-timedelta(days=1), datetime.now(timezone.utc), allow_house=True))
+    chosen = run(campaign_engine.choose_device(db, campaign, datetime.now(timezone.utc)-timedelta(days=1), datetime.now(timezone.utc)))
     assert chosen['id'] == 'b'
     r = SimpleNamespace(id='r', attempt_count=0, failure_reason=None, status='pending', scheduled_for=None)
     c = SimpleNamespace(id='c', state='running', min_delay_seconds=1, max_delay_seconds=1)
@@ -330,12 +312,12 @@ def test_campaign_enqueue_early_branches(monkeypatch):
     assert run(campaign_engine.enqueue_next_recipient(QueueDb(scalars=[None,0,0]), c, now))['reason']=='no_pending_recipient'
     assert c.state=='completed' and c.completed_at==now
     park.return_value=1
-    schedule=AsyncMock()
-    monkeypatch.setattr(campaign_engine,'schedule_next_pending',schedule)
     c=SimpleNamespace(**base)
-    assert run(campaign_engine.enqueue_next_recipient(QueueDb(), c, now))['reason']=='send_outcome_uncertain'
-    assert c.state=='running'
-    schedule.assert_awaited_once()
+    # Target 64 removed campaign-wide uncertain pause; park_uncertain_campaign_jobs runs
+    # while unfinished uncertain rows prevent premature completion.
+    assert run(campaign_engine.enqueue_next_recipient(QueueDb(scalars=[None, 0, 1]), c, now))['reason']=='no_pending_recipient'
+    assert c.state=='running' and c.completed_at is None
+    park.assert_awaited()
 
 
 def test_router_state_and_range_helpers():

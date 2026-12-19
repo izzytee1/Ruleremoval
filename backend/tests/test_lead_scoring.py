@@ -180,10 +180,22 @@ def test_router_computes_on_first_read_and_recalculates_on_demand(api):  # noqa:
 
 @pytest.mark.parametrize("api", ["rep"], indirect=True)
 def test_router_rep_cannot_read_protected_owner_lead_score(api):  # noqa: F811
+    """Retained Rule 8 / Target 20: shared by default (200), hidden when owner_leads_private is ON (404)."""
+    from dbfixtures import TEST_ORGANIZATION
+    from forge_backend.models import Organization
+
     async def seed(session):
         session.add(base_lead(id="lead-y", external_id="E-y", owner_user_id=owner))
         await session.commit()
     api.db.run(seed)
+
+    assert api.client.get("/api/v1/lead-scoring/lead-y").status_code == 200
+
+    async def protect(session):
+        org = await session.get(Organization, TEST_ORGANIZATION)
+        org.owner_leads_private = True
+        await session.commit()
+    api.db.run(protect)
 
     response = api.client.get("/api/v1/lead-scoring/lead-y")
     assert response.status_code == 404
@@ -239,6 +251,18 @@ def test_router_top_is_scoped_to_the_reps_own_leads(api):  # noqa: F811
         await score_and_persist(session, theirs, moment=MOMENT)
         await session.commit()
     api.db.run(seed)
+    # Retained Rule 8 / Target 20: shared by default, then hidden when owner_leads_private is ON.
+    from dbfixtures import TEST_ORGANIZATION
+    from forge_backend.models import Organization
+    shared = api.client.get("/api/v1/lead-scoring/top")
+    assert [row["lead_id"] for row in shared.json()] == ["lead-theirs", "lead-mine"]
+
+    async def protect(session):
+        org = await session.get(Organization, TEST_ORGANIZATION)
+        org.owner_leads_private = True
+        await session.commit()
+    api.db.run(protect)
+
     response = api.client.get("/api/v1/lead-scoring/top")
     assert [row["lead_id"] for row in response.json()] == ["lead-mine"]
 

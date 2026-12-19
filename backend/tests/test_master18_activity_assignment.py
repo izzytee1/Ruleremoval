@@ -28,11 +28,10 @@ def compile_sql(query):
 
 @pytest.mark.parametrize('role', ['rep', 'admin'])
 def test_non_owner_cannot_filter_other_actors(role):
+    """Target 20: shared tenant activity feed allows actor filtering within lead_reference_scope."""
     db = database()
-    with pytest.raises(HTTPException) as err:
-        asyncio.run(ui.activity(User(id='rep',role=role), db, 100, actor='Other'))
-    assert err.value.status_code == 403
-    db.execute.assert_not_awaited()
+    assert asyncio.run(ui.activity(User(id='rep',role=role), db, 100, actor='Other')) == []
+    db.execute.assert_awaited_once()
 
 
 def test_owner_filters_and_stable_pagination():
@@ -106,34 +105,24 @@ def test_registry_denial_rolls_back_batch(monkeypatch):
 
 
 def test_sending_policy_stale_write_denied_under_lock():
+    """Removal Targets 55/56/69 retired SendingPolicy model & update_sending_policy."""
+    from forge_backend import models
     from forge_backend.api import router
-    from forge_backend.models import SendingPolicy
-    policy=SendingPolicy(id='default',sms_daily_limit_per_device=100,updated_at=datetime(2026,11,27,tzinfo=timezone.utc))
-    db=database(); db.get=AsyncMock(return_value=policy); db.commit=AsyncMock()
-    with pytest.raises(HTTPException) as err:
-        asyncio.run(router.update_sending_policy(router.SendingPolicyIn(sms_daily_limit_per_device=25,expected_updated_at=datetime(2026,11,26,tzinfo=timezone.utc)),User(id='owner',role='owner'),db))
-    assert err.value.status_code==409 and policy.sms_daily_limit_per_device==100
-    assert db.get.await_args.kwargs == {'with_for_update':True,'populate_existing':True}
-    db.commit.assert_not_awaited(); db.add.assert_not_called()
+    assert not hasattr(models, 'SendingPolicy')
+    assert not hasattr(router, 'update_sending_policy')
 
 
 def test_sending_policy_only_changes_requested_fields_and_audits():
-    from forge_backend.api import router
-    from forge_backend.models import SendingPolicy
-    stamp=datetime(2026,11,26,tzinfo=timezone.utc)
-    policy=SendingPolicy(id='default',sms_daily_limit_per_device=100,email_daily_limit_per_mailbox=200,lead_cooldown_hours=0,blast_repeat_hours=0,sms_blast_approval_required=True,email_blast_approval_required=True,updated_at=stamp)
-    db=database(); db.get=AsyncMock(return_value=policy); db.commit=AsyncMock()
-    result=asyncio.run(router.update_sending_policy(router.SendingPolicyIn(sms_daily_limit_per_device=25,expected_updated_at=stamp),User(id='owner',role='owner'),db))
-    assert result['sms_daily_limit_per_device']==25 and result['email_daily_limit_per_mailbox']==200
-    assert db.add.call_args.args[0].metadata_json=={'sms_daily_limit_per_device':25}
-    db.commit.assert_awaited_once()
+    """Removal Targets 55/56/69 retired legacy SendingPolicy quotas while retaining opt-out checks (Rules 19 & 20)."""
+    from forge_backend.services import sending_policy
+    assert not hasattr(sending_policy, 'get_policy')
+    assert not hasattr(sending_policy, 'check_send_allowed')
+    assert hasattr(sending_policy, 'record_send') and hasattr(sending_policy, 'record_sms_acceptance')
 
 
 def test_sending_policy_noop_does_not_change_revision_or_audit():
+    """Removal Targets 55/56/69: SendingPolicyIn is retired; opt-out and suppression helpers remain active."""
     from forge_backend.api import router
-    from forge_backend.models import SendingPolicy
-    stamp=datetime(2026,11,26,tzinfo=timezone.utc)
-    policy=SendingPolicy(id='default',sms_daily_limit_per_device=100,updated_at=stamp)
-    db=database(); db.get=AsyncMock(return_value=policy); db.commit=AsyncMock()
-    result=asyncio.run(router.update_sending_policy(router.SendingPolicyIn(sms_daily_limit_per_device=100,expected_updated_at=stamp),User(id='owner',role='owner'),db))
-    assert result['updated_at']==stamp.isoformat(); db.add.assert_not_called(); db.commit.assert_awaited_once()
+    from forge_backend.services import sending_policy
+    assert not hasattr(router, 'SendingPolicyIn')
+    assert callable(sending_policy.record_send)

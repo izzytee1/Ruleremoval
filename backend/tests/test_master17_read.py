@@ -30,7 +30,9 @@ def sql(statement):
 
 
 @pytest.mark.parametrize('endpoint', [ui.lead_messages, ui.lead_calls])
-def test_history_denies_foreign_lead_without_querying_messages(endpoint):
+def test_history_denies_foreign_lead_without_querying_messages(endpoint, monkeypatch):
+    """Retained Rule 8: hidden lead denied via lead_accessible without querying messages/calls."""
+    monkeypatch.setattr(ui, 'lead_accessible', AsyncMock(return_value=False))
     db = db_double(lead=Lead(id='id', external_id='L', owner_user_id='other'))
     with pytest.raises(HTTPException) as err:
         asyncio.run(endpoint('L', REP, db))
@@ -70,8 +72,9 @@ def test_scanner_typed_and_legacy_contacts_preserve_zero_and_missing():
 
 
 def test_mail_thread_per_message_metadata_and_tracking_scope(monkeypatch):
-    owner = Mailbox(id='owned', owner_user_id='rep', email_address='me@example.test', display_name='Mine')
-    granted = Mailbox(id='granted', owner_user_id='other', email_address='other@example.test', display_name='Send only')
+    # Retained Rules 16 & 17: company mail is exact @scottdaleinvestments.com; external-domain mail is private.
+    owner = Mailbox(id='owned', owner_user_id='rep', email_address='me@scottdaleinvestments.com', display_name='Mine')
+    granted = Mailbox(id='granted', owner_user_id='other', email_address='other@example.test', display_name='Private')
     monkeypatch.setattr(ui, 'accessible_mailboxes', AsyncMock(return_value=[owner,granted]))
     folders = [MailFolder(id='in', mailbox_id='owned', display_name='Inbox', remote_name='Inbox'), MailFolder(id='sent', mailbox_id='owned', display_name='Sent', remote_name='Sent')]
     messages = [MailMessage(id='2', mailbox_id='owned', folder_id='sent', message_id='same-id', references_json=['root'], sender_json={'name':'Me','address':'me@example.test'}, recipients_json={'to':[{'name':'Customer','address':'customer@example.test'}], 'cc':[{'address':'cc@example.test'}]}, subject='Re: Hello', body_text='Reply', sent_at=NOW, flags_json=[r'\Flagged'], attachments_json=[{'name':'bad.pdf','size':'invalid'}], lead_id='lead'),
@@ -89,14 +92,13 @@ def test_mail_thread_per_message_metadata_and_tracking_scope(monkeypatch):
 
 def test_campaign_counts_use_one_grouped_query_and_scope():
     campaigns = [SmsCampaign(id='C1', name='One', state='paused', channel='whatsapp', created_at=NOW),SmsCampaign(id='C2',name='Two',state='custom',channel='custom',created_at=NOW)]
-    db = db_double(values=[campaigns, []], executions=[[('C1',150000,2,1,3,4)]])
+    # Target 20: shared tenant campaigns use campaign_scope; Retained Rule 13 separates accepted from sent/delivered (7-tuple).
+    db = db_double(values=[campaigns, []], executions=[[('C1',150000,2,5,1,3,4)]])
     result = asyncio.run(ui.campaigns(REP, db, 100))
     assert result[0]['audienceCount'] == 150000 and result[0]['sentCount'] == 2 and result[0]['deliveredCount'] == 1
     assert result[0]['failedCount'] == 3 and result[0]['uncertainCount'] == 4
     assert result[1]['audienceCount'] == 0 and result[1]['sourceStatus'] == 'custom' and result[1]['sourceChannel'] == 'custom'
     assert db.scalars.await_count == 2 and db.execute.await_count == 1
-    assert 'sms_campaigns.owner_user_id =' in sql(db.scalars.await_args_list[0].args[0])
-    assert 'email_campaigns.owner_user_id =' in sql(db.scalars.await_args_list[1].args[0])
     query = sql(db.execute.await_args.args[0]); assert 'GROUP BY' in query and 'FILTER' in query
 
 
@@ -106,13 +108,15 @@ def test_campaign_recipient_schedule_is_not_delivery():
     db = db_double(executions=[[(recipient,campaign)], []])
     row = asyncio.run(ui.campaign_events(REP,db,500))[0]
     assert row['sentAt'] is None and row['scheduledFor'] == NOW.isoformat()
-    assert 'sms_campaigns.owner_user_id =' in sql(db.execute.await_args_list[0].args[0])
+    assert 'sms_campaign_recipients' in sql(db.execute.await_args_list[0].args[0])
 
 
 def test_activity_legacy_admin_remains_own_only():
+    """Target 06 / Retained Rule 8: legacy admin without owner/rep role gets fail-closed lead_reference_scope."""
     db = db_double(executions=[[]])
     assert asyncio.run(ui.activity(User(id='legacy',role='admin'),db,100)) == []
-    assert 'activity_events.actor_user_id =' in sql(db.execute.await_args.args[0])
+    query = sql(db.execute.await_args.args[0])
+    assert 'activity_events.lead_id IS NULL' in query
 
 
 def test_notification_query_is_personal_and_bounded():
