@@ -117,6 +117,48 @@ def test_incomplete_sync_does_not_drop_stored_company_mail(monkeypatch):
     assert {message.remote_uid for message in messages} == {"100:1", "100:2"}
 
 
+def test_interrupted_fetch_keeps_stored_mail_and_local_drafts(monkeypatch):
+    class DropMidFolder(SnapshotImap):
+        def uid(self, command, *args):
+            if command == "FETCH" and args[0] == b"2":
+                raise TimeoutError("timed out")
+            return super().uid(command, *args)
+
+    monkeypatch.setattr(mail_fetch.imaplib, "IMAP4_SSL", SnapshotImap)
+    SnapshotImap.mail = {"INBOX": {b"1": ("\\Seen", "One"), b"2": ("\\Seen", "Two")}, "Sent": {}}
+    SnapshotImap.fail_login = False
+    SnapshotImap.fail_folder = None
+    with temporary_database() as database:
+        database.seed(
+            User(id="rep", username="rep", email="rep@scottdaleinvestments.com", display_name="Rep", role="rep", active=True),
+            Mailbox(id="mb", owner_user_id="rep", email_address="rep@scottdaleinvestments.com", display_name="Rep",
+                    login_username="rep@scottdaleinvestments.com", imap_host="imap.example.test", imap_port=993, imap_use_ssl=True,
+                    sync_state="connected"),
+        )
+        assert database.run(_sync)["messages_imported"] == 2
+
+        async def draft(session):
+            folder = await session.scalar(select(MailFolder).where(MailFolder.remote_name == "INBOX"))
+            session.add(MailMessage(id="draft", mailbox_id="mb", folder_id=folder.id, remote_uid="local-draft-inbox",
+                                     subject="Unsent CRM draft"))
+            await session.commit()
+
+        database.run(draft)
+        monkeypatch.setattr(mail_fetch.imaplib, "IMAP4_SSL", DropMidFolder)
+        with pytest.raises(MailFetchError):
+            database.run(_sync)
+
+        async def load(session):
+            mailbox = await session.get(Mailbox, "mb")
+            messages = list((await session.scalars(select(MailMessage))).all())
+            return mailbox.sync_state, mailbox.last_sync_error, {(message.remote_uid, message.subject) for message in messages}
+
+        state, error, stored = database.run(load)
+    assert state == "connected" and error is None
+    assert ("local-draft-inbox", "Unsent CRM draft") in stored
+    assert {uid for uid, _subject in stored} >= {"100:1", "100:2", "local-draft-inbox"}
+
+
 def test_private_and_send_only_mailboxes_never_open_the_provider(monkeypatch):
     def unreachable(*_args, **_kwargs):
         raise AssertionError("provider connection is not allowed")

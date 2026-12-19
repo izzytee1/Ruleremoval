@@ -417,7 +417,12 @@ async def reconcile_email_send(campaign_id: str, recipient_id: str, data: EmailR
             destination=recipient.email_address, lead=lead, mailbox_id=mailbox_id, is_blast=True, moment=sent_at)
     recipient.status = data.confirmed_status
     recipient.failure_reason = None if data.confirmed_status == "sent" else "Failure confirmed by CRM member"
-    await record_outbound_send(db, key=reservation.operation_key)
+    # Acceptance already recorded the reservation. Confirming Sent-folder evidence
+    # must not require a second reserved->recorded transition, and must not send again.
+    if reservation.state == "reserved":
+        await record_outbound_send(db, key=reservation.operation_key)
+    elif reservation.state != "recorded":
+        raise HTTPException(409, "Matching send reservation is unavailable")
     event(db, user, "reconciled", campaign, recipient_id=recipient.id, confirmed_status=data.confirmed_status)
     await db.commit()
     return {"id": recipient.id, "status": recipient.status}

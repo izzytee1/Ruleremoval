@@ -547,3 +547,169 @@ def test_refused_group_switches_sender_without_resending_or_crossing_leads(api, 
     }
     campaign = api.scalar(select(EmailCampaign).where(EmailCampaign.id == campaign_id))
     assert campaign.routing_index == 2 and campaign.state == "completed"
+
+
+def test_smtp_timeout_parks_one_job_and_the_rest_of_the_campaign_sends_once(api, monkeypatch):
+    from unittest.mock import MagicMock
+    from forge_backend.services import email_campaign_engine as engine
+    from forge_backend.services import email_transport
+
+    setup(api)
+    api.db.seed(
+        Lead(id="lead2", external_id="L-2", owner_user_id=owner, company_name="Other Co", contact_name="Other Person"),
+        LeadContactIdentity(id="ei4", lead_id="lead2", kind="email", normalized_value="other@example.com", display_value="Other@example.com"),
+    )
+    campaign_id = create(api)
+    added = api.client.post(f"{BASE}/{campaign_id}/recipients/bulk", json={"recipients": [
+        {"lead_id": "lead1", "email_address": "jane@example.com"},
+        {"lead_id": "lead2", "email_address": "other@example.com"},
+    ]})
+    assert added.json()["accepted"] == 2
+
+    async def lead1_first(session):
+        from datetime import datetime, timedelta, timezone
+        later = datetime.now(timezone.utc) + timedelta(days=1)
+        rows = (await session.scalars(select(EmailCampaignRecipient).where(
+            EmailCampaignRecipient.campaign_id == campaign_id))).all()
+        for row in rows:
+            row.scheduled_for = None if row.lead_id == "lead1" else later
+        await session.commit()
+
+    api.db.run(lead1_first)
+    review = api.client.get(f"{BASE}/{campaign_id}/audience-review").json()
+    assert api.client.post(f"{BASE}/{campaign_id}/state", json={"action": "start",
+        "reviewed_recipient_ids": [row["id"] for row in review]}).status_code == 200
+    api.db.run(lambda session: update_window(session, campaign_id))
+    attempts = {"count": 0}
+
+    def smtp(*_args, **_kwargs):
+        attempts["count"] += 1
+        if attempts["count"] == 1:
+            raise TimeoutError("timed out")
+        connection = MagicMock()
+        connection.__enter__.return_value.send_message.return_value = {}
+        return connection
+
+    monkeypatch.setattr(email_transport.smtplib, "SMTP", smtp)
+    monkeypatch.setattr(engine, "decrypt_secret", lambda _value: "synthetic-password")
+    first = api.client.post(f"{BASE}/{campaign_id}/enqueue-next")
+    assert first.status_code == 200, first.text
+    assert first.json()["sent"] is False and first.json()["reason"] == "send_outcome_uncertain"
+    assert attempts["count"] == 1
+    api.db.run(lambda session: make_recipients_due(session, campaign_id))
+    second = api.client.post(f"{BASE}/{campaign_id}/enqueue-next")
+    assert second.json()["accepted"] is True and second.json()["sent"] is False
+    third = api.client.post(f"{BASE}/{campaign_id}/enqueue-next")
+    assert third.json().get("accepted") is not True
+    assert attempts["count"] == 2
+    rows = api.all(select(EmailCampaignRecipient).where(EmailCampaignRecipient.campaign_id == campaign_id))
+    by_address = {row.email_address: row for row in rows}
+    assert by_address["jane@example.com"].status == "uncertain"
+    assert by_address["jane@example.com"].sent_at is None
+    assert by_address["other@example.com"].status == "accepted"
+    assert by_address["other@example.com"].sent_at is None
+
+
+def test_pause_stops_dispatch_and_resume_sends_only_the_remaining_recipient(api, monkeypatch):
+    from forge_backend.services import email_campaign_engine as engine
+
+    setup(api)
+    api.db.seed(
+        Lead(id="lead2", external_id="L-2", owner_user_id=owner, company_name="Other Co", contact_name="Other Person"),
+        LeadContactIdentity(id="ei4", lead_id="lead2", kind="email", normalized_value="other@example.com", display_value="Other@example.com"),
+    )
+    campaign_id = create(api)
+    assert api.client.post(f"{BASE}/{campaign_id}/recipients/bulk", json={"recipients": [
+        {"lead_id": "lead1", "email_address": "jane@example.com"},
+        {"lead_id": "lead2", "email_address": "other@example.com"},
+    ]}).json()["accepted"] == 2
+
+    async def lead1_first(session):
+        from datetime import datetime, timedelta, timezone
+        later = datetime.now(timezone.utc) + timedelta(days=1)
+        rows = (await session.scalars(select(EmailCampaignRecipient).where(
+            EmailCampaignRecipient.campaign_id == campaign_id))).all()
+        for row in rows:
+            row.scheduled_for = None if row.lead_id == "lead1" else later
+        await session.commit()
+
+    api.db.run(lead1_first)
+    review = api.client.get(f"{BASE}/{campaign_id}/audience-review").json()
+    assert api.client.post(f"{BASE}/{campaign_id}/state", json={"action": "start",
+        "reviewed_recipient_ids": [row["id"] for row in review]}).status_code == 200
+    api.db.run(lambda session: update_window(session, campaign_id))
+    calls = []
+
+    def send(**kwargs):
+        calls.append(kwargs)
+        return kwargs["message_id"]
+
+    monkeypatch.setattr(engine, "decrypt_secret", lambda _value: "synthetic-password")
+    monkeypatch.setattr(engine, "send_email", send)
+    assert api.client.post(f"{BASE}/{campaign_id}/enqueue-next").json()["accepted"] is True
+    assert api.client.post(f"{BASE}/{campaign_id}/state", json={"action": "pause"}).status_code == 200
+    paused = api.client.post(f"{BASE}/{campaign_id}/enqueue-next")
+    assert paused.json()["reason"] == "campaign_not_running"
+    assert len(calls) == 1
+    api.db.run(lambda session: make_recipients_due(session, campaign_id))
+    assert api.client.post(f"{BASE}/{campaign_id}/state", json={"action": "resume"}).status_code == 200
+    resumed = api.client.post(f"{BASE}/{campaign_id}/enqueue-next")
+    assert resumed.json()["accepted"] is True and resumed.json()["sent"] is False
+    assert calls[1]["to"] == "other@example.com"
+    assert api.client.post(f"{BASE}/{campaign_id}/enqueue-next").json().get("accepted") is not True
+    assert len(calls) == 2
+    rows = {row.email_address: row for row in api.all(select(EmailCampaignRecipient).where(EmailCampaignRecipient.campaign_id == campaign_id))}
+    assert rows["jane@example.com"].status == "accepted" and rows["jane@example.com"].sent_at is None
+    assert rows["other@example.com"].status == "accepted" and rows["other@example.com"].sent_at is None
+
+
+def test_smtp_acceptance_is_not_sent_until_the_provider_sent_folder_matches(api, monkeypatch):
+    from datetime import datetime, timezone
+    from forge_backend.models import MailFolder, MailMessage
+    from forge_backend.services import email_campaign_engine as engine
+
+    setup(api)
+    campaign_id = create(api)
+    assert add(api, campaign_id).json()["accepted"] == 1
+    review = api.client.get(f"{BASE}/{campaign_id}/audience-review").json()
+    assert api.client.post(f"{BASE}/{campaign_id}/state", json={"action": "start",
+        "reviewed_recipient_ids": [row["id"] for row in review]}).status_code == 200
+    api.db.run(lambda session: update_window(session, campaign_id))
+
+    def send(**kwargs):
+        return kwargs["message_id"]
+
+    monkeypatch.setattr(engine, "decrypt_secret", lambda _value: "synthetic-password")
+    monkeypatch.setattr(engine, "send_email", send)
+    result = api.client.post(f"{BASE}/{campaign_id}/enqueue-next")
+    assert result.json()["accepted"] is True and result.json()["sent"] is False
+    recipient = api.scalar(select(EmailCampaignRecipient).where(EmailCampaignRecipient.campaign_id == campaign_id))
+    denied = api.client.post(f"{BASE}/{campaign_id}/recipients/{recipient.id}/reconcile", json={"confirmed_status": "sent"})
+    assert denied.status_code == 409
+    assert api.scalar(select(EmailCampaignRecipient).where(EmailCampaignRecipient.id == recipient.id)).status == "accepted"
+    assert api.scalar(select(EmailCampaignRecipient).where(EmailCampaignRecipient.id == recipient.id)).sent_at is None
+
+    async def wrong_copy(session):
+        session.add(MailFolder(id="sentbox", mailbox_id="mb1", remote_name="Sent", display_name="Sent", special_use="\\Sent"))
+        await session.flush()
+        session.add(MailMessage(id="sent-copy", mailbox_id="mb1", folder_id="sentbox", remote_uid="100:1",
+            message_id=recipient.message_id, sender_json={"address": "sender@scottdaleinvestments.com"},
+            recipients_json={"to": [{"address": "someone-else@example.com"}]}, sent_at=datetime.now(timezone.utc)))
+        await session.commit()
+
+    api.db.run(wrong_copy)
+    still_denied = api.client.post(f"{BASE}/{campaign_id}/recipients/{recipient.id}/reconcile", json={"confirmed_status": "sent"})
+    assert still_denied.status_code == 409
+    assert api.scalar(select(EmailCampaignRecipient).where(EmailCampaignRecipient.id == recipient.id)).sent_at is None
+
+    async def matching_copy(session):
+        message = await session.get(MailMessage, "sent-copy")
+        message.recipients_json = {"to": [{"address": "jane@example.com"}]}
+        await session.commit()
+
+    api.db.run(matching_copy)
+    confirmed = api.client.post(f"{BASE}/{campaign_id}/recipients/{recipient.id}/reconcile", json={"confirmed_status": "sent"})
+    assert confirmed.status_code == 200, confirmed.text
+    confirmed_row = api.scalar(select(EmailCampaignRecipient).where(EmailCampaignRecipient.id == recipient.id))
+    assert confirmed_row.status == "sent" and confirmed_row.sent_at is not None
+
