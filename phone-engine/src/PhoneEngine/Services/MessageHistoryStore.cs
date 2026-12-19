@@ -112,6 +112,20 @@ ON CONFLICT(device_id, folder, handle) DO UPDATE SET
         _log.Info("MESSAGES", $"Saved {rows.Length} message row(s) to persistent history; removed {removals.Length} reconciled row(s).");
     }
 
+    internal HashSet<(string Folder, string Handle)> KnownMessageKeys(string deviceId)
+    {
+        var keys = new HashSet<(string Folder, string Handle)>();
+        using var connection = new SqliteConnection($"Data Source={DatabasePath}");
+        connection.Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = "SELECT folder, handle FROM message_history WHERE device_id = $deviceId";
+        command.Parameters.AddWithValue("$deviceId", deviceId);
+        using var reader = command.ExecuteReader();
+        while (reader.Read())
+            keys.Add((reader.GetString(0), reader.GetString(1)));
+        return keys;
+    }
+
     public IReadOnlyList<EngineMessage> Load(int limit = 2000, string? deviceId = null)
         => ReadHistory(Math.Clamp(limit, 1, 10000), deviceId, pendingOnly: false);
 

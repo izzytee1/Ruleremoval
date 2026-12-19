@@ -18,6 +18,11 @@ public sealed class EngineHost : IDisposable
     private readonly SemaphoreSlim _hfpGate = new(1, 1);
     private readonly SemaphoreSlim _deviceRefreshGate = new(1, 1);
     private readonly object _stateGate = new();
+    private int _hfpUserWaiters;
+    private Task? _linkTask;
+    private DateTimeOffset _lastInventoryRefresh = DateTimeOffset.MinValue;
+    private long _linkEpoch;
+    private string? _connectedPhoneSet;
     private readonly List<EngineMessage> _messages = new();
     private readonly List<ContactRecord> _contacts = new();
     private readonly List<CallHistoryRecord> _calls = new();
@@ -57,6 +62,7 @@ public sealed class EngineHost : IDisposable
         _bridge.Start();
         _relay?.Start();
         await SyncConnectedPhoneDataAsync();
+        _linkTask = MaintainSelectedPhoneLinkAsync(_cts.Token);
         _log.Info("ENGINE", "Headless phone engine started.");
     }
 
@@ -303,6 +309,8 @@ public sealed class EngineHost : IDisposable
 
             // Accepted evidence may be older than the startup cache. Match
             // it from the persistent store, scoped to this exact handset.
+            var knownMessages = _history.KnownMessageKeys(device.Id);
+            var notifyInbox = PhoneSyncSignals.HasNewInbox(knownMessages, fresh.Select(row => (row.Folder, row.Handle)));
             var reconciled = _history.LoadPendingSent(device.Id)
                 .Where(existing => IsReconciledProvisional(existing, fresh)).ToArray();
             _history.Reconcile(fresh, reconciled);
@@ -319,6 +327,14 @@ public sealed class EngineHost : IDisposable
             }
 
             var responseRows = SelectMessageRows(_history.Load(limit, device.Id), limit, device.Id);
+            if (notifyInbox)
+            {
+                PublishEngineEvent("sms.synced", new Dictionary<string, object?>
+                {
+                    ["deviceId"] = device.Id,
+                    ["deviceName"] = device.Name
+                });
+            }
             return new { ok = true, device = device.Name, deviceId = device.Id, count = responseRows.Length, messages = responseRows.Select(ToBridgeMessage).ToArray() };
         }
         finally
@@ -430,7 +446,7 @@ public sealed class EngineHost : IDisposable
     private async Task<object> CallAsync(string phone, string? deviceMode)
     {
         if (string.IsNullOrWhiteSpace(phone)) return new { ok = false, error = "phone is required" };
-        if (!await _hfpGate.WaitAsync(0)) return new { ok = false, error = "Another HFP operation is already in progress." };
+        if (!await TryEnterUserHfpAsync()) return new { ok = false, error = "Another HFP operation is already in progress." };
         try
         {
             var device = await SelectDeviceAsync(deviceMode);
@@ -456,7 +472,7 @@ public sealed class EngineHost : IDisposable
         }
         finally
         {
-            _hfpGate.Release();
+            ExitUserHfp();
         }
     }
 
@@ -483,7 +499,7 @@ public sealed class EngineHost : IDisposable
 
     private async Task<object> HangupAsync(string? deviceId, string? dialAttemptId, string? expectedNumber, string? observedCallId)
     {
-        if (!await _hfpGate.WaitAsync(0)) return new { ok = false, error = "Another HFP operation is already in progress." };
+        if (!await TryEnterUserHfpAsync()) return new { ok = false, error = "Another HFP operation is already in progress." };
         try
         {
             if (!_hfpDialer.IsConnected) return new { ok = false, error = "No active HFP connection." };
@@ -521,13 +537,13 @@ public sealed class EngineHost : IDisposable
         }
         finally
         {
-            _hfpGate.Release();
+            ExitUserHfp();
         }
     }
 
     private async Task<object> AnswerAsync(string? deviceId)
     {
-        if (!await _hfpGate.WaitAsync(0)) return new { ok = false, error = "Another HFP operation is already in progress." };
+        if (!await TryEnterUserHfpAsync()) return new { ok = false, error = "Another HFP operation is already in progress." };
         try
         {
             if (!_hfpDialer.IsConnected) return new { ok = false, error = "No active HFP connection." };
@@ -547,12 +563,12 @@ public sealed class EngineHost : IDisposable
                 return new { ok = false, outcomeUnknown = true, status = "Answer State Unknown", deviceId = connectedDeviceId };
             return new { ok = true, status = "Call Answered", deviceId = connectedDeviceId };
         }
-        finally { _hfpGate.Release(); }
+        finally { ExitUserHfp(); }
     }
 
     private async Task<object> DeclineAsync(string? deviceId)
     {
-        if (!await _hfpGate.WaitAsync(0)) return new { ok = false, error = "Another HFP operation is already in progress." };
+        if (!await TryEnterUserHfpAsync()) return new { ok = false, error = "Another HFP operation is already in progress." };
         try
         {
             if (!_hfpDialer.IsConnected) return new { ok = false, error = "No active HFP connection." };
@@ -572,12 +588,12 @@ public sealed class EngineHost : IDisposable
                 return new { ok = false, outcomeUnknown = true, status = "Decline State Unknown", deviceId = connectedDeviceId };
             return new { ok = true, status = "Call Declined", deviceId = connectedDeviceId };
         }
-        finally { _hfpGate.Release(); }
+        finally { ExitUserHfp(); }
     }
 
     private async Task<object> HoldAsync(string? deviceId)
     {
-        if (!await _hfpGate.WaitAsync(0)) return new { ok = false, error = "Another HFP operation is already in progress." };
+        if (!await TryEnterUserHfpAsync()) return new { ok = false, error = "Another HFP operation is already in progress." };
         try
         {
             if (!_hfpDialer.IsConnected) return new { ok = false, error = "No active HFP connection." };
@@ -603,7 +619,7 @@ public sealed class EngineHost : IDisposable
         }
         finally
         {
-            _hfpGate.Release();
+            ExitUserHfp();
         }
     }
 
@@ -640,7 +656,7 @@ public sealed class EngineHost : IDisposable
     {
         if (digit.Length != 1 || !"0123456789*#".Contains(digit[0]))
             return new { ok = false, error = "Invalid DTMF digit." };
-        if (!await _hfpGate.WaitAsync(0)) return new { ok = false, error = "Another HFP operation is already in progress." };
+        if (!await TryEnterUserHfpAsync()) return new { ok = false, error = "Another HFP operation is already in progress." };
         try
         {
             if (!_hfpDialer.IsConnected) return new { ok = false, error = "No active HFP connection." };
@@ -653,8 +669,187 @@ public sealed class EngineHost : IDisposable
         }
         finally
         {
+            ExitUserHfp();
+        }
+    }
+
+    private async Task<bool> TryEnterUserHfpAsync()
+    {
+        Interlocked.Increment(ref _hfpUserWaiters);
+        try
+        {
+            if (await _hfpGate.WaitAsync(TimeSpan.FromSeconds(5)))
+                return true;
+        }
+        catch
+        {
+            Interlocked.Decrement(ref _hfpUserWaiters);
+            throw;
+        }
+        Interlocked.Decrement(ref _hfpUserWaiters);
+        return false;
+    }
+
+    private void ExitUserHfp()
+    {
+        _hfpGate.Release();
+        Interlocked.Decrement(ref _hfpUserWaiters);
+    }
+
+    private async Task MaintainSelectedPhoneLinkAsync(CancellationToken ct)
+    {
+        var planner = new PhoneLinkPlanner();
+        while (!ct.IsCancellationRequested && !_disposed)
+        {
+            try
+            {
+                await Task.Delay(TimeSpan.FromSeconds(4), ct);
+                var epoch = _relay?.ConnectionEpoch ?? 0;
+                if (epoch != _linkEpoch)
+                {
+                    // A new socket did not receive frames queued on the previous one.
+                    planner.ResetAnnouncements();
+                    _linkEpoch = epoch;
+                }
+                await MaintainSelectedPhoneLinkOnceAsync(planner, ct);
+            }
+            catch (OperationCanceledException) when (ct.IsCancellationRequested)
+            {
+                break;
+            }
+            catch (ObjectDisposedException)
+            {
+                break;
+            }
+            catch (Exception ex)
+            {
+                _log.Warn("HFP", $"Selected phone link maintenance failed: {ex.Message}");
+            }
+        }
+    }
+
+    private async Task MaintainSelectedPhoneLinkOnceAsync(PhoneLinkPlanner planner, CancellationToken ct)
+    {
+        var now = DateTimeOffset.UtcNow;
+        var inventoryReliable = false;
+        if (now - _lastInventoryRefresh >= TimeSpan.FromSeconds(15))
+        {
+            try
+            {
+                await RefreshDevicesCoreAsync();
+                _lastInventoryRefresh = now;
+                inventoryReliable = true;
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                _log.Warn("HFP", $"Paired phone refresh failed: {ex.Message}");
+            }
+        }
+
+        string? desiredId;
+        string connectedKey;
+        lock (_stateGate)
+        {
+            var connected = _bluetooth.CurrentDevices
+                .Where(IsLikelyMobilePhone)
+                .Where(IsConnectedDevice)
+                .Select(device => device.Id)
+                .OrderBy(id => id, StringComparer.Ordinal)
+                .ToArray();
+            connectedKey = string.Join("\n", connected);
+            desiredId = _preferredDeviceId is null
+                ? null
+                : connected.FirstOrDefault(id => id.Equals(_preferredDeviceId, StringComparison.OrdinalIgnoreCase));
+        }
+        if (inventoryReliable)
+            AnnounceConnectedPhones(connectedKey);
+        if (Volatile.Read(ref _hfpUserWaiters) > 0 || !await _hfpGate.WaitAsync(0, ct))
+            return;
+        try
+        {
+            if (Volatile.Read(ref _hfpUserWaiters) > 0)
+                return;
+            var linkedId = _hfpDialer.IsConnected ? _hfpDialer.ConnectedDeviceId : null;
+            var decision = planner.Decide(now, desiredId, linkedId, linkedId is not null, commandBusy: false, inventoryReliable);
+            switch (decision.Action)
+            {
+                case PhoneLinkAction.Connect:
+                    var target = FindDevice(decision.DeviceId);
+                    if (target is null)
+                        return;
+                    try
+                    {
+                        await _hfpDialer.ConnectAsync(target, ct);
+                        await _hfpDialer.InitializeAsync(ct);
+                        planner.NoteConnected();
+                        await PublishHandsetObservationAsync(planner, target.Id, target.Name, ct);
+                    }
+                    catch (Exception ex) when (ex is not OperationCanceledException)
+                    {
+                        planner.NoteLinkFault(DateTimeOffset.UtcNow);
+                        _log.Warn("HFP", $"Could not attach HFP for {target.Name}: {ex.Message}");
+                    }
+                    break;
+                case PhoneLinkAction.Observe:
+                    var observedId = decision.DeviceId ?? linkedId ?? string.Empty;
+                    var observedDevice = FindDevice(observedId);
+                    try
+                    {
+                        await PublishHandsetObservationAsync(planner, observedId, observedDevice?.Name ?? string.Empty, ct);
+                    }
+                    catch (Exception ex) when (ex is not OperationCanceledException)
+                    {
+                        planner.NoteLinkFault(DateTimeOffset.UtcNow);
+                        _log.Warn("HFP", $"HFP observation failed: {ex.Message}");
+                    }
+                    break;
+                case PhoneLinkAction.Release:
+                    await _hfpDialer.DisconnectAsync();
+                    planner.NoteReleased();
+                    break;
+            }
+        }
+        finally
+        {
             _hfpGate.Release();
         }
+    }
+
+    private async Task PublishHandsetObservationAsync(PhoneLinkPlanner planner, string deviceId, string deviceName, CancellationToken ct)
+    {
+        var observed = await _hfpDialer.ObserveCallAsync(ct);
+        var snapshot = new PhoneObservation(observed.State, observed.Number, observed.CallId, observed.Outgoing);
+        planner.NoteObservation(snapshot);
+        foreach (var evt in planner.PlanNotifications(deviceId, deviceName, snapshot))
+        {
+            if (PublishEngineEvent(evt.Name, evt.Data))
+                planner.Commit(evt);
+        }
+    }
+
+    private DeviceRecord? FindDevice(string? id)
+        => id is null ? null : _bluetooth.CurrentDevices.FirstOrDefault(device => device.Id.Equals(id, StringComparison.Ordinal));
+
+    private void AnnounceConnectedPhones(string connectedKey)
+    {
+        if (_connectedPhoneSet is null)
+        {
+            _connectedPhoneSet = connectedKey;
+            return;
+        }
+        if (_connectedPhoneSet == connectedKey)
+            return;
+        var previous = _connectedPhoneSet;
+        _connectedPhoneSet = connectedKey;
+        if (!PublishEngineEvent("phone.changed", new Dictionary<string, object?>()))
+            _connectedPhoneSet = previous;
+    }
+
+    private bool PublishEngineEvent(string name, IReadOnlyDictionary<string, object?> data)
+    {
+        if (_relay is null)
+            return true;
+        return _relay.TryPublishEvent(name, data);
     }
 
     private async Task<DeviceRecord?> SelectDeviceAsync(string? mode, bool updateSelection = true)
@@ -881,6 +1076,8 @@ public sealed class EngineHost : IDisposable
         if (_disposed) return;
         _disposed = true;
         _cts.Cancel();
+        try { _linkTask?.Wait(TimeSpan.FromSeconds(2)); }
+        catch { /* Maintenance stops with the engine. */ }
         _relay?.Dispose();
         _bridge.Dispose();
         _mapSession.Dispose();

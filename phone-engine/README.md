@@ -63,7 +63,12 @@ for CRM authentication.
 
 The engine reconnects automatically (2s, backing off to 60s) if the
 connection drops, and a fresh connection replaces a stale one rather than
-queuing behind it.
+queuing behind it. While Windows already reports the preferred phone as
+connected, the engine keeps one HFP session on that exact phone, reconnects
+with the same backoff after a broken socket, and does not move to a different
+phone during a call or replay the failed command. Observed incoming rings and
+newly stored inbox messages are pushed as `call.incoming` and `sms.synced`.
+This does not open a Windows pairing prompt or place a call by itself.
 
 ## Bridge endpoints
 
