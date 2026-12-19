@@ -112,17 +112,20 @@ ON CONFLICT(device_id, folder, handle) DO UPDATE SET
         _log.Info("MESSAGES", $"Saved {rows.Length} message row(s) to persistent history; removed {removals.Length} reconciled row(s).");
     }
 
-    public IReadOnlyList<EngineMessage> Load(int limit = 2000)
+    public IReadOnlyList<EngineMessage> Load(int limit = 2000, string? deviceId = null)
     {
         var messages = new List<EngineMessage>();
         using var connection = new SqliteConnection($"Data Source={DatabasePath}");
         connection.Open();
+        connection.CreateFunction<string?, long>("phone_timestamp", value => EngineHost.ParseTimestamp(value ?? string.Empty)?.UtcDateTime.Ticks ?? long.MinValue);
         using var command = connection.CreateCommand();
         command.CommandText = @"
 SELECT device_id,device_name,folder,handle,type,status,from_value,to_value,date_value,subject,body,raw_bmessage,parsed_json
 FROM message_history
-ORDER BY date_value DESC, updated_at DESC
+WHERE ($deviceId IS NULL OR device_id = $deviceId)
+ORDER BY phone_timestamp(date_value) DESC, date_value DESC, updated_at DESC
 LIMIT $limit";
+        command.Parameters.AddWithValue("$deviceId", (object?)deviceId ?? DBNull.Value);
         command.Parameters.AddWithValue("$limit", Math.Clamp(limit, 1, 10000));
         using var reader = command.ExecuteReader();
         while (reader.Read())

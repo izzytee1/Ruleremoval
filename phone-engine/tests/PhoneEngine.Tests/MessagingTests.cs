@@ -329,6 +329,36 @@ public class MessageHistoryStoreTests : IDisposable
     }
 
     [Fact]
+    public void ReopenedHistoryFiltersDeviceBeforeLimitAndKeepsExactIdentity()
+    {
+        _store.Upsert(new[]
+        {
+            Message("other-2", device: "other", date: "2026-12-18T17:00:00Z"),
+            Message("other-1", device: "other", date: "2026-12-18T16:00:00Z"),
+            Message("selected-2", device: "selected", date: "2026-12-18T15:00:00Z"),
+            Message("selected-1", device: "selected", date: "2026-12-18T14:00:00Z"),
+            Message("case-distinct", device: "SELECTED", date: "2026-12-18T18:00:00Z")
+        });
+        var reopened = new MessageHistoryStore(new DiagnosticLogger(), _folder);
+        Assert.Equal(new[] { "selected-2", "selected-1" }, reopened.Load(2, "selected").Select(m => m.Handle).ToArray());
+        Assert.Empty(reopened.Load(2, "missing"));
+    }
+
+    [Fact]
+    public void PersistentLimitUsesActualTimestampRatherThanLexicalDate()
+    {
+        _store.Upsert(new[]
+        {
+            Message("later", date: "2026-12-18T10:30:00-05:00"),
+            Message("earlier", date: "20261218T150000Z"),
+            Message("invalid", date: "not-a-timestamp")
+        });
+        Assert.Equal("later", Assert.Single(_store.Load(1, "dev-1")).Handle);
+        Assert.Equal(new[] { "later", "earlier", "invalid" }, _store.Load(3, "dev-1").Select(m => m.Handle).ToArray());
+        Assert.Equal(TimeSpan.Zero, EngineHost.ParseTimestamp("20261218T150000Z")!.Value.Offset);
+    }
+
+    [Fact]
     public void ReconciliationRollsBackProvisionalDeletionWhenConfirmedInsertFails()
     {
         var provisional = Message("local-sent-1", folder: "Sent");

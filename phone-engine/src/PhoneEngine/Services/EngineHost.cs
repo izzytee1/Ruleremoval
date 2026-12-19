@@ -211,7 +211,10 @@ public sealed class EngineHost : IDisposable
         var deviceId = string.IsNullOrEmpty(deviceMode) || deviceMode == "all" ? null :
             deviceMode.StartsWith("device:", StringComparison.Ordinal) ? deviceMode["device:".Length..] : deviceMode;
         EngineMessage[] rows;
-        lock (_stateGate) rows = SelectMessageRows(_messages, limit, deviceId);
+        if (deviceId is not null)
+            rows = SelectMessageRows(_history.Load(limit, deviceId), limit, deviceId);
+        else
+            lock (_stateGate) rows = SelectMessageRows(_messages, limit, null);
         return Task.FromResult<object>(new { ok = true, count = rows.Length, messages = rows.Select(ToBridgeMessage).ToArray() });
     }
 
@@ -315,8 +318,7 @@ public sealed class EngineHost : IDisposable
                 _messages.AddRange(DeduplicateMessages(keep));
             }
 
-            EngineMessage[] responseRows;
-            lock (_stateGate) responseRows = SelectMessageRows(_messages, limit, device.Id);
+            var responseRows = SelectMessageRows(_history.Load(limit, device.Id), limit, device.Id);
             return new { ok = true, device = device.Name, deviceId = device.Id, count = responseRows.Length, messages = responseRows.Select(ToBridgeMessage).ToArray() };
         }
         finally
@@ -776,7 +778,7 @@ public sealed class EngineHost : IDisposable
         Preview = message.Body.Length > 160 ? message.Body[..160] + "..." : message.Body
     };
 
-    private static DateTimeOffset? ParseTimestamp(string value)
+    internal static DateTimeOffset? ParseTimestamp(string value)
     {
         if (string.IsNullOrWhiteSpace(value)) return null;
         var formats = new[]
@@ -784,8 +786,12 @@ public sealed class EngineHost : IDisposable
             "yyyyMMdd'T'HHmmss'Z'", "yyyyMMdd'T'HHmmss", "yyyyMMdd'T'HHmmsszzz", "yyyyMMddHHmmss",
             "yyyy-MM-dd'T'HH:mm:ss'Z'", "yyyy-MM-dd'T'HH:mm:sszzz", "M/d/yyyy h:mm:ss tt", "M/d/yyyy h:mm tt"
         };
-        if (DateTimeOffset.TryParseExact(value.Trim(), formats, System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.AssumeLocal, out var exact)) return exact;
-        return DateTimeOffset.TryParse(value, out var parsed) ? parsed : null;
+        var trimmed = value.Trim();
+        var styles = trimmed.EndsWith("Z", StringComparison.OrdinalIgnoreCase)
+            ? System.Globalization.DateTimeStyles.AssumeUniversal
+            : System.Globalization.DateTimeStyles.AssumeLocal;
+        if (DateTimeOffset.TryParseExact(trimmed, formats, System.Globalization.CultureInfo.InvariantCulture, styles, out var exact)) return exact;
+        return DateTimeOffset.TryParse(trimmed, System.Globalization.CultureInfo.InvariantCulture, styles, out var parsed) ? parsed : null;
     }
 
     private static bool IsLikelyMobilePhone(DeviceRecord device)
