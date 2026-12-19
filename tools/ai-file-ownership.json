@@ -7,7 +7,6 @@
       "backend/src/forge_backend/api/live_router.py",
       "backend/src/forge_backend/api/phone_router.py",
       "backend/src/forge_backend/api/reps_router.py",
-      "backend/src/forge_backend/api/router.py",
       "backend/src/forge_backend/services/account_management.py",
       "backend/src/forge_backend/services/aurora_phone_inventory.py",
       "backend/src/forge_backend/services/bridge_pairing.py",
@@ -17,7 +16,6 @@
       "backend/src/forge_backend/services/phone_engine.py",
       "backend/src/forge_backend/services/phone_history_identity.py",
       "backend/src/forge_backend/services/phone_relay.py",
-      "backend/src/forge_backend/services/sending_policy.py",
       "backend/tests/test_aurora_phone_inventory.py",
       "backend/tests/test_authentication.py",
       "backend/tests/test_chat1_phone_routing.py",
@@ -25,9 +23,7 @@
       "backend/tests/test_phone_bridge.py",
       "backend/tests/test_phone_engine_repairs.py",
       "backend/tests/test_phone_relay.py",
-      "backend/tests/test_routes_communications.py",
-      "backend/tests/test_sms_sent_evidence.py",
-      "desktop-launcher/launch.py"
+      "backend/tests/test_sms_sent_evidence.py"
     ],
     "prefixes": [
       "phone-engine/",
@@ -62,5 +58,14 @@
     "prefixes": [
       "backend/tests/test_grok_"
     ]
+  },
+  "grok-phone-repairs": {
+    "exact": [
+      "backend/src/forge_backend/api/router.py",
+      "backend/src/forge_backend/services/sending_policy.py",
+      "backend/tests/test_routes_communications.py",
+      "desktop-launcher/launch.py"
+    ],
+    "prefixes": []
   }
 }
