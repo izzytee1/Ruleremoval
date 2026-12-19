@@ -136,18 +136,17 @@ def test_phone_acknowledgment_preserves_explicit_rejection_and_read_operations()
 
 
 def test_campaign_quarantines_uncertain_operation_and_does_not_send(monkeypatch):
-    campaign = SimpleNamespace(id='campaign', state='running', paused_at=None)
+    """Removal Target 64 removed campaign-wide uncertain-outcome pause; Retained Rules 13 & 23
+    still park unresolved reservations without blocking unrelated work or re-dispatching."""
+    campaign = SimpleNamespace(id='campaign', state='running', paused_at=None, start_at=None, timezone='UTC', completed_at=None)
     park = AsyncMock(return_value=1)
-    schedule = AsyncMock()
     monkeypatch.setattr(campaign_engine, 'park_uncertain_campaign_jobs', park)
-    monkeypatch.setattr(campaign_engine, 'schedule_next_pending', schedule)
     provider = AsyncMock(side_effect=AssertionError('must not dispatch'))
     monkeypatch.setattr(campaign_engine, 'phone_request', provider)
-    db = SimpleNamespace()
+    db = SimpleNamespace(scalar=AsyncMock(side_effect=[None, 0, 1]))
     result = asyncio.run(campaign_engine.enqueue_next_recipient(db, campaign, MOMENT))
-    assert result['reason'] == 'send_outcome_uncertain' and campaign.state == 'running'
+    assert result['reason'] == 'no_pending_recipient' and campaign.state == 'running'
     park.assert_awaited_once_with(db, 'campaign', SmsCampaignRecipient)
-    schedule.assert_awaited_once_with(db, campaign, MOMENT)
     provider.assert_not_awaited()
 
 
@@ -166,18 +165,29 @@ def test_only_affected_pending_job_is_parked(engine):
 
 
 def test_cascade_restart_stops_before_provider_on_unresolved_reservation(monkeypatch):
-    run = SimpleNamespace(id='run', state='calling', outcome=None, completed_at=None)
+    """Retained Rule 23 + Target 64: an existing unresolved reservation blocks duplicate
+    provider dispatch, records an uncertain attempt, and preserves send_uncertain on finish."""
+    run = SimpleNamespace(id='run', lead_id='lead', state='calling', outcome=None, completed_at=None,
+                          active_call_session_id=None, call_index=0, triggered_by_user_id='rep', acting_for_user_id=None)
+    monkeypatch.setattr(auto_send_cascade, '_enabled_channels', AsyncMock(return_value=SimpleNamespace(enabled=True, call_enabled=True, sms_enabled=False, whatsapp_enabled=False, email_enabled=False)))
+    monkeypatch.setattr(auto_send_cascade, 'authorize_cascade', AsyncMock(return_value=SimpleNamespace(id='rep')))
+    monkeypatch.setattr(auto_send_cascade, 'mobile_numbers_for_lead', AsyncMock(return_value=['+12125550100']))
+    monkeypatch.setattr(auto_send_cascade, 'campaign_block_reason', AsyncMock(return_value=None))
+    monkeypatch.setattr(auto_send_cascade, '_reserve_step', AsyncMock(return_value=False))
     monkeypatch.setattr(auto_send_cascade, 'unresolved_outbound_send', AsyncMock(return_value=SimpleNamespace(channel='call')))
     provider = AsyncMock(side_effect=AssertionError('must not dispatch'))
     monkeypatch.setattr(auto_send_cascade, 'phone_request', provider)
     attempts = []
-    db = SimpleNamespace(add=attempts.append, commit=AsyncMock())
-    result = asyncio.run(auto_send_cascade.advance_cascade(db, run, moment=MOMENT))
-    assert result['reason'] == 'send_outcome_uncertain' and run.outcome == 'send_uncertain' and run.state == 'done'
+    db = SimpleNamespace(add=attempts.append, commit=AsyncMock(), flush=AsyncMock(),
+                         get=AsyncMock(return_value=SimpleNamespace(id='lead')),
+                         scalar=AsyncMock(return_value='a1'))
+    first = asyncio.run(auto_send_cascade.advance_cascade(db, run, moment=MOMENT))
+    assert first['reason'] == 'send_outcome_uncertain' and run.call_index == 1
     assert attempts[0].status == 'uncertain' and attempts[0].channel == 'call'
-    db.commit.assert_awaited_once()
+    second = asyncio.run(auto_send_cascade.advance_cascade(db, run, moment=MOMENT))
+    assert second['reason'] == 'no_more_mobiles' and run.state == 'done' and run.outcome == 'send_uncertain'
+    assert db.commit.await_count == 2
     provider.assert_not_awaited()
-
 
 def test_campaign_uncertainty_does_not_count_as_success(monkeypatch):
     campaign = SimpleNamespace(state='running',paused_at=None)

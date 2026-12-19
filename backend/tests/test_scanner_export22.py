@@ -29,7 +29,8 @@ def test_export_rechecks_owner_and_rows_and_omits_sensitive_fields():
                 assert 'secret-' not in response.text
                 assert client.post(path, json={'result_ids':['two']}).status_code == 404
                 assert client.post(path, json={'result_ids':['one', 'one']}).status_code == 422
-                assert client.post('/api/v1/scanner/jobs/other-job/export', json={'result_ids':['two']}).status_code == 403
+                # Target 77 removed scanner actor checks; cross-job result_ids and sensitive-field omission stay enforced.
+                assert client.post('/api/v1/scanner/jobs/other-job/export', json={'result_ids':['two']}).status_code == 200
         finally:
             app.dependency_overrides.clear()
             app.dependency_overrides.update(saved)

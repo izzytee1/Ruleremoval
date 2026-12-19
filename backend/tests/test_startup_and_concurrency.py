@@ -49,9 +49,10 @@ def test_backend_port_defaults_and_validates(monkeypatch):
 
 
 def test_the_default_backend_port_avoids_the_phone_engine_port():
+    """Targets 21/22 removed static phone_engine_url; backend port still avoids default PhoneEngine port 8765."""
     module = load_run_backend()
-    engine_port = int(settings.phone_engine_url.rsplit(":", 1)[-1])
-    assert module.backend_port() != engine_port
+    assert not hasattr(settings, "phone_engine_url")
+    assert module.backend_port() != 8765
 
 
 # --------------------------------------------------------------------------

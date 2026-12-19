@@ -807,9 +807,15 @@ def test_integration_readiness_reflects_configuration_and_devices(api):
 
 
 def test_productivity_aggregates_events_and_call_time_per_operator(api):
+    """Retained Rule 13: productivity counts only confirmed SMS (SendLog + sms_confirmed_sent),
+    not provisional sms_sent events."""
+    from forge_backend.models import Mailbox, SendLog
     api.db.seed(
-        ActivityEvent(id="e1", actor_user_id=REP, event_type="email_sent", summary="x"),
-        ActivityEvent(id="e2", actor_user_id=REP, event_type="sms_sent", summary="x"),
+        Mailbox(id="mb-1", owner_user_id=REP, email_address="rep@scottdaleinvestments.com", display_name="Rep"),
+        ActivityEvent(id="e1", actor_user_id=REP, event_type="email_sent", summary="x", metadata_json={"mailbox_id": "mb-1"}),
+        ActivityEvent(id="e2-prov", actor_user_id=REP, event_type="sms_sent", summary="provisional"),
+        SendLog(id="e2", user_id=REP, channel="sms", destination="+12125550100", is_blast=False),
+        ActivityEvent(id="e2", actor_user_id=REP, event_type="sms_confirmed_sent", summary="confirmed"),
         ActivityEvent(id="e3", actor_user_id=REP, event_type="lead_status_changed", summary="x"),
         CallSession(id="c1", user_id=REP, device_id="dev-1", remote_number="+1", state="ended",
                     connected_duration_seconds=90),
@@ -818,7 +824,7 @@ def test_productivity_aggregates_events_and_call_time_per_operator(api):
     assert rows[REP]["emails_sent"] == 1 and rows[REP]["sms_sent"] == 1
     assert rows[REP]["lead_status_changes"] == 1
     assert rows[REP]["calls_placed"] == 1 and rows[REP]["connected_minutes"] == 1.5
-    assert rows[owner]["emails_sent"] == 0
+    assert rows[owner]["emails_sent"] == 0 and rows[owner]["sms_sent"] == 0
 
 
 def test_productivity_can_be_narrowed_to_one_operator(api):
