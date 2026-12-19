@@ -152,7 +152,8 @@ def test_ringing_call_is_queued_for_team_with_lead_to_check_at_stream():
             rep, other = live_hub.subscribe(REP, "rep"), live_hub.subscribe(OTHER, "rep")
             try:
                 await handle_engine_event({"event": "call.incoming", "data": {
-                    "deviceId": "phone-a", "deviceName": "George iphone", "number": "(212) 555-0100", "ringing": True}}, factory)
+                    "deviceId": "phone-a", "deviceName": "George iphone", "number": "(212) 555-0100",
+                    "ringing": True, "callId": "4"}}, factory)
                 return drain(rep), drain(other)
             finally:
                 live_hub.unsubscribe(rep); live_hub.unsubscribe(other)
@@ -163,6 +164,7 @@ def test_ringing_call_is_queued_for_team_with_lead_to_check_at_stream():
     assert event["type"] == "call.incoming" and event["ringing"] is True
     assert event["device_id"] == "phone-a" and event["device_name"] == "George iphone"
     assert event["lead"] == {"id": "E-1", "company": "Acme", "contact": "Ann Buyer"}
+    assert event["native_call_id"] == "4"
 
 
 def test_an_unknown_caller_is_queued_for_shared_team():
@@ -322,8 +324,12 @@ def test_decline_and_answer_go_to_the_bridge_for_that_phone(monkeypatch):
     sent = []
 
     async def fake_phone_request(method, path, payload=None, query=None, authenticated=True, **_routing):
-        sent.append((method, path, payload))
-        return {"ok": True, "deviceId": payload["deviceId"]}
+        sent.append((method, path, payload, dict(_routing)))
+        body = {"ok": True, "deviceId": payload["deviceId"], "_bridge_connection_id": "pc-1"}
+        if payload.get("expectedNumber"):
+            body["number"] = payload["expectedNumber"]
+            body["observedCallId"] = payload.get("observedCallId") or "4"
+        return body
     monkeypatch.setattr(live_router, "phone_request", fake_phone_request)
     with temporary_database() as database:
         database.seed(*people_and_lead())
@@ -332,16 +338,21 @@ def test_decline_and_answer_go_to_the_bridge_for_that_phone(monkeypatch):
         try:
             with TestClient(app) as client:
                 assert client.post("/api/v1/communications/calls/incoming/decline", json={"device_id": "phone-a"}).status_code == 200
-                answered = client.post("/api/v1/communications/calls/incoming/answer", json={"device_id": "phone-a", "phone_number": "(212) 555-0100"})
+                answered = client.post("/api/v1/communications/calls/incoming/answer", json={"device_id": "phone-a", "phone_number": "(212) 555-0100", "call_id": "4"})
         finally:
             app.dependency_overrides.clear()
         assert answered.status_code == 200
         body = answered.json()
         assert body["lead"]["id"] == "E-1"
         call = database.run(lambda session: session.get(CallSession, body["call_id"]))
-    assert sent == [("POST", "/decline", {"deviceId": "phone-a"}), ("POST", "/answer", {"deviceId": "phone-a"})]
+    assert sent == [
+        ("POST", "/decline", {"deviceId": "phone-a"}, {"user_id": REP, "shared_device": True}),
+        ("POST", "/answer", {"deviceId": "phone-a", "expectedNumber": "(212) 555-0100", "observedCallId": "4"},
+         {"user_id": REP, "shared_device": True}),
+    ]
     # The answered call is an ordinary active CRM call, so hold/keypad/end work on it.
     assert call.state == "active" and call.user_id == REP and call.device_id == "phone-a" and call.lead_id == "E-1"
+    assert call.native_call_id == "4" and call.native_bridge_connection_id == "pc-1"
 
 
 def test_device_state_indicators_do_not_claim_an_exact_call_has_ended():
@@ -423,3 +434,60 @@ def test_a_bridge_refusal_is_reported_not_swallowed(monkeypatch):
     finally:
         app.dependency_overrides.clear()
     assert response.status_code == 502 and response.json()["detail"] == "Nothing is ringing"
+
+
+def test_answer_refuses_an_unconfirmed_or_mismatched_caller(monkeypatch):
+    async def fake_phone_request(method, path, payload=None, query=None, authenticated=True, **_routing):
+        return {"ok": True, "deviceId": payload["deviceId"], "number": "+13055550999", "observedCallId": "9"}
+    monkeypatch.setattr(live_router, "phone_request", fake_phone_request)
+    with temporary_database() as database:
+        database.seed(*people_and_lead())
+        app.dependency_overrides[db_session] = database.dependency
+        app.dependency_overrides[current_user] = _call_test_user
+        try:
+            with TestClient(app) as client:
+                response = client.post("/api/v1/communications/calls/incoming/answer",
+                                       json={"device_id": "phone-a", "phone_number": "(212) 555-0100", "call_id": "4"})
+        finally:
+            app.dependency_overrides.clear()
+        calls = database.run(lambda session: session.scalars(select(CallSession)))
+    assert response.status_code == 502
+    assert list(calls) == []
+
+
+def test_incoming_event_without_a_handset_is_not_published():
+    with temporary_database() as database:
+        database.seed(*people_and_lead())
+
+        async def scenario(factory):
+            rep = live_hub.subscribe(REP, "rep")
+            try:
+                await handle_engine_event({"event": "call.incoming", "data": {
+                    "number": "+12125550100", "ringing": True, "callId": "4"}}, factory)
+                return drain(rep)
+            finally:
+                live_hub.unsubscribe(rep)
+        events = run_with_factory(database, scenario)
+    assert events == []
+
+
+def test_call_state_keeps_handset_identity_without_closing_the_crm_call():
+    with temporary_database() as database:
+        database.seed(*people_and_lead(), CallSession(id="call-1", user_id=REP, device_id="phone-a", lead_id="E-1",
+                                                      remote_number="+12125550100", state="active",
+                                                      connected_at=datetime.now(timezone.utc)))
+
+        async def scenario(factory):
+            rep = live_hub.subscribe(REP, "rep")
+            try:
+                await handle_engine_event({"event": "call.state", "bridge_user_id": REP, "data": {
+                    "deviceId": "phone-a", "active": True, "held": False, "setup": 0,
+                    "callId": "4", "number": "+12125550100"}}, factory)
+                return drain(rep)
+            finally:
+                live_hub.unsubscribe(rep)
+        events = run_with_factory(database, scenario)
+        call = database.run(lambda session: session.get(CallSession, "call-1"))
+    assert events[0]["call_id"] is None and events[0]["native_call_id"] == "4"
+    assert events[0]["device_id"] == "phone-a" and events[0]["phone_number"] == "+12125550100"
+    assert call.state == "active"

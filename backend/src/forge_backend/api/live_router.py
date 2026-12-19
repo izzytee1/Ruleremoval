@@ -26,7 +26,7 @@ from forge_backend.api.dependencies import current_user, refresh_member_authoriz
 from forge_backend.core.database import as_utc, db_session, get_session_factory, set_request_context
 from forge_backend.core.tenant_context import current_organization_id
 from forge_backend.models import ActivityEvent, CallSession, CrmSession, ScanJob, User
-from forge_backend.services.lead_identity import resolve_lead_by_contact
+from forge_backend.services.lead_identity import normalize_phone, resolve_lead_by_contact
 from forge_backend.services.live_events import lead_summary, live_hub
 from forge_backend.services.phone_engine import PhoneEngineError, phone_request
 
@@ -137,15 +137,47 @@ async def live_stream(request: Request, user: User = Depends(current_user), db: 
 class IncomingCallIn(BaseModel):
     device_id: str = Field(min_length=1, max_length=256)
     phone_number: str = Field(default="", max_length=64)
+    call_id: str = Field(default="", max_length=8)
 
 
-async def _incoming_call_action(path: str, device_id: str, user: User) -> dict:
+def _phone_key(value: object) -> str:
+    if not isinstance(value, str) or not value.strip():
+        return ""
+    normalized = normalize_phone(value)
+    digits = "".join(ch for ch in normalized if ch.isdigit())
+    return digits[1:] if len(digits) == 11 and digits.startswith("1") else digits
+
+
+def _native_call_id(value: object) -> str | None:
+    if isinstance(value, str) and value.isdigit() and 1 <= len(value) <= 8:
+        return value
+    return None
+
+
+async def _incoming_call_action(path: str, data: IncomingCallIn, user: User) -> dict:
+    payload: dict[str, str] = {"deviceId": data.device_id}
+    expected_number = data.phone_number.strip()
+    expected_call_id = data.call_id.strip()
+    if expected_number:
+        payload["expectedNumber"] = expected_number
+    if expected_call_id:
+        payload["observedCallId"] = expected_call_id
     try:
-        engine = await phone_request("POST", path, {"deviceId": device_id}, user_id=user.id)
+        # Exact shared-handset routing: a ringing work phone may be hosted by
+        # another authenticated PC in the same tenant.
+        engine = await phone_request("POST", path, payload, user_id=user.id, shared_device=True)
     except PhoneEngineError as exc:
         raise HTTPException(503, str(exc)) from exc
     if engine.get("ok") is False:
         raise HTTPException(502, engine.get("error") or "The phone did not accept the command")
+    if engine.get("deviceId") != data.device_id:
+        raise HTTPException(502, "The requested handset did not acknowledge the incoming-call command")
+    if expected_number:
+        observed_number = engine.get("number")
+        if not _phone_key(expected_number) or _phone_key(observed_number) != _phone_key(expected_number):
+            raise HTTPException(502, "The ringing caller could not be confirmed for this handset")
+    if expected_call_id and str(engine.get("observedCallId") or "") != expected_call_id:
+        raise HTTPException(502, "The ringing handset call could not be confirmed")
     return engine
 
 
@@ -153,7 +185,7 @@ async def _incoming_call_action(path: str, device_id: str, user: User) -> dict:
 async def incoming_call_decline(data: IncomingCallIn, user: User = Depends(current_user), db: AsyncSession = Depends(db_session)):
     from forge_backend.api.dependencies import require_phone_recipient_access
     await require_phone_recipient_access(db, user, None, data.phone_number)
-    return {"ok": True, "engine": await _incoming_call_action("/decline", data.device_id, user)}
+    return {"ok": True, "engine": await _incoming_call_action("/decline", data, user)}
 
 
 @router.post("/communications/calls/incoming/answer")
@@ -163,12 +195,19 @@ async def incoming_call_answer(data: IncomingCallIn, user: User = Depends(curren
     answered call through the existing /communications/calls/{id}/... routes."""
     from forge_backend.api.dependencies import require_phone_recipient_access
     lead = await require_phone_recipient_access(db, user, None, data.phone_number)
-    engine = await _incoming_call_action("/answer", data.device_id, user)
+    engine = await _incoming_call_action("/answer", data, user)
     now = datetime.now(timezone.utc)
+    native_call_id = _native_call_id(engine.get("observedCallId") or data.call_id)
+    remote_number = (data.phone_number or str(engine.get("number") or ""))[:32]
     call = CallSession(user_id=user.id, device_id=data.device_id, lead_id=lead.external_id if lead else None,
-                       remote_number=data.phone_number[:32], state="active", connected_at=now)
+                       remote_number=remote_number, state="active", connected_at=now,
+                       native_call_id=native_call_id, native_observed_at=now,
+                       native_bridge_connection_id=engine.get("_bridge_connection_id"))
     db.add(call)
     db.add(ActivityEvent(actor_user_id=user.id, event_type="call_answered", summary="Incoming call answered",
-                         lead_id=lead.external_id if lead else None, metadata_json={"device_id": data.device_id}))
+                         lead_id=lead.external_id if lead else None,
+                         metadata_json={"device_id": data.device_id, "native_call_id": native_call_id,
+                                        "phone_number": remote_number}))
     await db.commit()
+    engine = {k: v for k, v in engine.items() if k not in {"_bridge_user_id", "_bridge_connection_id"}}
     return {"ok": True, "call_id": call.id, "state": call.state, "lead": lead_summary(lead), "engine": engine}

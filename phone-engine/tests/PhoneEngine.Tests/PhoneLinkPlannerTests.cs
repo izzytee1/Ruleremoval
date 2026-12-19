@@ -67,7 +67,8 @@ public sealed class PhoneLinkPlannerTests
         var planner = new PhoneLinkPlanner();
         var ring = new PhoneObservation("ringing", "+12025550101", "4", false);
         var first = planner.PlanNotifications("phone-a", "iPhone", ring);
-        Assert.Contains(first, evt => evt.Name == "call.incoming" && evt.Data["ringing"] is true);
+        Assert.Contains(first, evt => evt.Name == "call.incoming" && evt.Data["ringing"] is true && evt.Data["callId"] as string == "4");
+        Assert.Contains(first, evt => evt.Name == "call.state" && evt.Data["callId"] as string == "4" && evt.Data["number"] as string == "+12025550101");
         foreach (var evt in first)
             planner.Commit(evt);
 

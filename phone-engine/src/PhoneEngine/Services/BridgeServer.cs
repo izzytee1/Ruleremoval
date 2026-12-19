@@ -40,8 +40,8 @@ public sealed class BridgeServer : IDisposable
     public Func<string, string, string?, Task<object>>? SendSmsAsync { get => _router.SendSmsAsync; set => _router.SendSmsAsync = value; }
     public Func<string?, Task<object>>? HandsetCallStateAsync { get => _router.HandsetCallStateAsync; set => _router.HandsetCallStateAsync = value; }
     public Func<string, string?, Task<object>>? CallAsync { get => _router.CallAsync; set => _router.CallAsync = value; }
-    public Func<string?, Task<object>>? AnswerAsync { get => _router.AnswerAsync; set => _router.AnswerAsync = value; }
-    public Func<string?, Task<object>>? DeclineAsync { get => _router.DeclineAsync; set => _router.DeclineAsync = value; }
+    public Func<string?, string?, string?, Task<object>>? AnswerAsync { get => _router.AnswerAsync; set => _router.AnswerAsync = value; }
+    public Func<string?, string?, string?, Task<object>>? DeclineAsync { get => _router.DeclineAsync; set => _router.DeclineAsync = value; }
     public Func<string?, string?, string?, string?, Task<object>>? HangupAsync { get => _router.HangupAsync; set => _router.HangupAsync = value; }
     public Func<string?, Task<object>>? HoldAsync { get => _router.HoldAsync; set => _router.HoldAsync = value; }
     public Func<string, string?, Task<object>>? DtmfAsync { get => _router.DtmfAsync; set => _router.DtmfAsync = value; }

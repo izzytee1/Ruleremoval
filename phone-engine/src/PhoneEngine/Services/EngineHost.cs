@@ -526,6 +526,15 @@ public sealed class EngineHost : IDisposable
                     observed.State is not ("dialing" or "outgoing_ringing" or "active" or "held"))
                     return new { ok = false, error = "The current handset call does not match this CRM dial attempt.", deviceId = connectedDeviceId };
             }
+            else if (!string.IsNullOrWhiteSpace(expectedNumber) || !string.IsNullOrWhiteSpace(observedCallId))
+            {
+                var observed = await _hfpDialer.ObserveCallAsync(_cts.Token);
+                if (observed.State == "idle" && !string.IsNullOrWhiteSpace(observedCallId))
+                    return new { ok = true, status = "Already idle", deviceId = connectedDeviceId, observedCallId };
+                if (!MatchesObservedCall(observed, expectedNumber, observedCallId) ||
+                    observed.State is not ("active" or "held" or "ringing"))
+                    return new { ok = false, error = "The current handset call does not match this CRM call.", deviceId = connectedDeviceId };
+            }
             var response = await _hfpDialer.HangUpAsync(_cts.Token);
             if (!IsHangupConfirmed(response))
                 return new { ok = false, outcomeUnknown = !HfpResponseLines(response).Any(IsHfpFailureLine),
@@ -541,7 +550,7 @@ public sealed class EngineHost : IDisposable
         }
     }
 
-    private async Task<object> AnswerAsync(string? deviceId)
+    private async Task<object> AnswerAsync(string? deviceId, string? expectedNumber, string? observedCallId)
     {
         if (!await TryEnterUserHfpAsync()) return new { ok = false, error = "Another HFP operation is already in progress." };
         try
@@ -552,21 +561,21 @@ public sealed class EngineHost : IDisposable
             if (requested is not null && !connectedDeviceId.Equals(requested, StringComparison.Ordinal))
                 return new { ok = false, error = "The requested phone does not hold the incoming HFP call.", deviceId = connectedDeviceId };
             var before = await _hfpDialer.ObserveCallAsync(_cts.Token);
-            if (!IsObservedIncomingRing(before))
-                return new { ok = false, error = "No single incoming handset call could be confirmed.", deviceId = connectedDeviceId };
+            if (!MatchesIncomingCaller(before, expectedNumber, observedCallId))
+                return new { ok = false, error = IncomingCallerMismatch(before, expectedNumber, observedCallId), deviceId = connectedDeviceId };
             var response = await _hfpDialer.AnswerAsync(_cts.Token);
             if (!IsHfpCommandConfirmed(response))
                 return new { ok = false, outcomeUnknown = !HfpResponseLines(response).Any(IsHfpFailureLine),
                     status = "Answer Not Confirmed", deviceId = connectedDeviceId };
             var after = await _hfpDialer.ObserveCallAsync(_cts.Token);
-            if (!ConfirmAnswerTransition(before, after))
+            if (!ConfirmAnswerTransition(before, after) || !MatchesIncomingCaller(before, expectedNumber, observedCallId))
                 return new { ok = false, outcomeUnknown = true, status = "Answer State Unknown", deviceId = connectedDeviceId };
-            return new { ok = true, status = "Call Answered", deviceId = connectedDeviceId };
+            return IncomingControlAck("Call Answered", connectedDeviceId, after.Number ?? before.Number, after.CallId ?? before.CallId);
         }
         finally { ExitUserHfp(); }
     }
 
-    private async Task<object> DeclineAsync(string? deviceId)
+    private async Task<object> DeclineAsync(string? deviceId, string? expectedNumber, string? observedCallId)
     {
         if (!await TryEnterUserHfpAsync()) return new { ok = false, error = "Another HFP operation is already in progress." };
         try
@@ -577,8 +586,8 @@ public sealed class EngineHost : IDisposable
             if (requested is not null && !connectedDeviceId.Equals(requested, StringComparison.Ordinal))
                 return new { ok = false, error = "The requested phone does not hold the incoming HFP call.", deviceId = connectedDeviceId };
             var before = await _hfpDialer.ObserveCallAsync(_cts.Token);
-            if (!IsObservedIncomingRing(before))
-                return new { ok = false, error = "No single incoming handset call could be confirmed.", deviceId = connectedDeviceId };
+            if (!MatchesIncomingCaller(before, expectedNumber, observedCallId))
+                return new { ok = false, error = IncomingCallerMismatch(before, expectedNumber, observedCallId), deviceId = connectedDeviceId };
             var response = await _hfpDialer.DeclineAsync(_cts.Token);
             if (!IsHangupConfirmed(response))
                 return new { ok = false, outcomeUnknown = !HfpResponseLines(response).Any(IsHfpFailureLine),
@@ -586,7 +595,7 @@ public sealed class EngineHost : IDisposable
             var after = await _hfpDialer.ObserveCallAsync(_cts.Token);
             if (after.State != "idle")
                 return new { ok = false, outcomeUnknown = true, status = "Decline State Unknown", deviceId = connectedDeviceId };
-            return new { ok = true, status = "Call Declined", deviceId = connectedDeviceId };
+            return IncomingControlAck("Call Declined", connectedDeviceId, before.Number, before.CallId);
         }
         finally { ExitUserHfp(); }
     }
@@ -639,6 +648,63 @@ public sealed class EngineHost : IDisposable
 
     internal static bool IsObservedIncomingRing((string State, string? Number, string? CallId, bool Outgoing) call)
         => call.State == "ringing" && !call.Outgoing && !string.IsNullOrWhiteSpace(call.CallId);
+
+    internal static bool MatchesIncomingCaller(
+        (string State, string? Number, string? CallId, bool Outgoing) call,
+        string? expectedNumber,
+        string? observedCallId)
+    {
+        if (!IsObservedIncomingRing(call))
+            return false;
+        if (!string.IsNullOrWhiteSpace(observedCallId) &&
+            !string.Equals(call.CallId, observedCallId, StringComparison.Ordinal))
+            return false;
+        if (!string.IsNullOrWhiteSpace(expectedNumber))
+        {
+            if (string.IsNullOrWhiteSpace(call.Number) ||
+                CallPhoneKey(call.Number) != CallPhoneKey(expectedNumber))
+                return false;
+        }
+        return true;
+    }
+
+    internal static bool MatchesObservedCall(
+        (string State, string? Number, string? CallId, bool Outgoing) call,
+        string? expectedNumber,
+        string? observedCallId)
+    {
+        if (string.IsNullOrWhiteSpace(call.CallId) && string.IsNullOrWhiteSpace(call.Number))
+            return false;
+        if (!string.IsNullOrWhiteSpace(observedCallId) &&
+            !string.Equals(call.CallId, observedCallId, StringComparison.Ordinal))
+            return false;
+        if (!string.IsNullOrWhiteSpace(expectedNumber))
+        {
+            if (string.IsNullOrWhiteSpace(call.Number) ||
+                CallPhoneKey(call.Number) != CallPhoneKey(expectedNumber))
+                return false;
+        }
+        return true;
+    }
+
+    private static string IncomingCallerMismatch(
+        (string State, string? Number, string? CallId, bool Outgoing) call,
+        string? expectedNumber,
+        string? observedCallId)
+    {
+        if (!IsObservedIncomingRing(call))
+            return "No single incoming handset call could be confirmed.";
+        if (!string.IsNullOrWhiteSpace(observedCallId) &&
+            !string.Equals(call.CallId, observedCallId, StringComparison.Ordinal))
+            return "The ringing handset call does not match this CRM incoming call.";
+        if (!string.IsNullOrWhiteSpace(expectedNumber) &&
+            (string.IsNullOrWhiteSpace(call.Number) || CallPhoneKey(call.Number) != CallPhoneKey(expectedNumber)))
+            return "The ringing caller does not match this CRM incoming call.";
+        return "No single incoming handset call could be confirmed.";
+    }
+
+    private static object IncomingControlAck(string status, string deviceId, string? number, string? callId)
+        => new { ok = true, status, deviceId, number = number ?? "", observedCallId = callId ?? "" };
 
     internal static bool ConfirmAnswerTransition(
         (string State, string? Number, string? CallId, bool Outgoing) before,

@@ -49,6 +49,8 @@ public sealed class BridgeHarness : IDisposable
         Server.RefreshCallsAsync = device => Record($"refresh-calls:{device ?? "<null>"}", new { ok = true });
         Server.SendSmsAsync = (phone, message, device) => Record($"send-sms:{phone}:{message}:{device}", new { ok = true });
         Server.CallAsync = (phone, device) => Record($"call:{phone}:{device}", new { ok = true });
+        Server.AnswerAsync = (device, number, callId) => Record($"answer:{device ?? "<null>"}:{number ?? "<null>"}:{callId ?? "<null>"}", new { ok = true });
+        Server.DeclineAsync = (device, number, callId) => Record($"decline:{device ?? "<null>"}:{number ?? "<null>"}:{callId ?? "<null>"}", new { ok = true });
         Server.HangupAsync = (device, attempt, number, callId) => Record($"hangup:{device ?? "<null>"}" + (attempt is null ? "" : $":{attempt}:{number}:{callId}"), new { ok = true });
         Server.HoldAsync = device => Record($"hold:{device ?? "<null>"}", new { ok = true });
         Server.DtmfAsync = (digit, device) => Record($"dtmf:{digit}:{device}", new { ok = true });
@@ -468,6 +470,22 @@ public class BridgeMutationTests
             deviceId = "dev-8", dialAttemptId = "attempt-1", expectedNumber = "+12125550100", observedCallId = "2"
         }));
         Assert.Equal("hangup:dev-8:attempt-1:+12125550100:2", harness.Calls[^1]);
+    }
+
+    [Fact]
+    public async Task AnswerAndDeclineForwardTheNamedCallerAndNativeCall()
+    {
+        using var harness = new BridgeHarness();
+        await harness.Client.SendAsync(harness.Authorized(HttpMethod.Post, "answer", new { deviceId = "dev-7" }));
+        Assert.Equal("answer:dev-7:<null>:<null>", harness.Calls[^1]);
+        await harness.Client.SendAsync(harness.Authorized(HttpMethod.Post, "answer", new {
+            deviceId = "dev-8", expectedNumber = "+12125550100", observedCallId = "4"
+        }));
+        Assert.Equal("answer:dev-8:+12125550100:4", harness.Calls[^1]);
+        await harness.Client.SendAsync(harness.Authorized(HttpMethod.Post, "decline", new {
+            deviceId = "dev-8", phone = "+12125550100", callId = "4"
+        }));
+        Assert.Equal("decline:dev-8:+12125550100:4", harness.Calls[^1]);
     }
 
     [Fact]

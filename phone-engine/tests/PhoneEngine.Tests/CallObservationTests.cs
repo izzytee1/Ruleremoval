@@ -32,4 +32,26 @@ public class CallObservationTests
         Assert.False(EngineHost.ConfirmAnswerTransition(ring, other));
         Assert.False(EngineHost.ConfirmAnswerTransition(ring, ring));
     }
+
+    [Fact]
+    public void IncomingControlRequiresTheNamedCallerAndNativeCall()
+    {
+        var ring = HfpDialerClient.ParseCallObservation("+CLCC: 1,1,4,0,0,\"+12025550101\",145\r\nOK");
+        var hidden = HfpDialerClient.ParseCallObservation("+CLCC: 1,1,4,0,0\r\nOK");
+        Assert.True(EngineHost.MatchesIncomingCaller(ring, "+1 (202) 555-0101", "1"));
+        Assert.False(EngineHost.MatchesIncomingCaller(ring, "+12025550102", "1"));
+        Assert.False(EngineHost.MatchesIncomingCaller(ring, "+12025550101", "2"));
+        Assert.False(EngineHost.MatchesIncomingCaller(hidden, "+12025550101", "1"));
+        Assert.True(EngineHost.MatchesIncomingCaller(ring, null, null));
+        Assert.False(EngineHost.MatchesIncomingCaller(hidden, null, "2"));
+    }
+
+    [Fact]
+    public void HangupCorrelationRejectsADifferentObservedCall()
+    {
+        var active = HfpDialerClient.ParseCallObservation("+CLCC: 4,1,0,0,0,\"+12025550101\",145\r\nOK");
+        Assert.True(EngineHost.MatchesObservedCall(active, "(202) 555-0101", "4"));
+        Assert.False(EngineHost.MatchesObservedCall(active, "+12025550101", "5"));
+        Assert.False(EngineHost.MatchesObservedCall(active, "+12025550999", "4"));
+    }
 }

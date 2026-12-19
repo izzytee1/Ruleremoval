@@ -24,8 +24,8 @@ public sealed class BridgeCommandRouter
     public Func<string?, Task<object>>? RefreshCallsAsync { get; set; }
     public Func<string, string, string?, Task<object>>? SendSmsAsync { get; set; }
     public Func<string, string?, Task<object>>? CallAsync { get; set; }
-    public Func<string?, Task<object>>? AnswerAsync { get; set; }
-    public Func<string?, Task<object>>? DeclineAsync { get; set; }
+    public Func<string?, string?, string?, Task<object>>? AnswerAsync { get; set; }
+    public Func<string?, string?, string?, Task<object>>? DeclineAsync { get; set; }
     public Func<string?, Task<object>>? HandsetCallStateAsync { get; set; }
     public Func<string?, string?, string?, string?, Task<object>>? HangupAsync { get; set; }
     public Func<string?, Task<object>>? HoldAsync { get; set; }
@@ -78,9 +78,11 @@ public sealed class BridgeCommandRouter
                     Get(payload, "phone") ?? Get(payload, "number") ?? string.Empty,
                     Get(payload, "deviceMode") ?? Get(payload, "device") ?? "selected")),
                 "answer" => await RouteMutationAsync(method, readBodyAsync, async payload => AnswerAsync is null ? Missing("Answer") : await AnswerAsync(
-                    GetControlDeviceId(payload))),
+                    GetControlDeviceId(payload), Get(payload, "expectedNumber") ?? Get(payload, "phone") ?? Get(payload, "number"),
+                    Get(payload, "observedCallId") ?? Get(payload, "callId"))),
                 "decline" => await RouteMutationAsync(method, readBodyAsync, async payload => DeclineAsync is null ? Missing("Decline") : await DeclineAsync(
-                    GetControlDeviceId(payload))),
+                    GetControlDeviceId(payload), Get(payload, "expectedNumber") ?? Get(payload, "phone") ?? Get(payload, "number"),
+                    Get(payload, "observedCallId") ?? Get(payload, "callId"))),
                 "hangup" => await RouteMutationAsync(method, readBodyAsync, async payload => HangupAsync is null ? Missing("Hangup") : await HangupAsync(
                     GetControlDeviceId(payload), Get(payload, "dialAttemptId"),
                     Get(payload, "expectedNumber"), Get(payload, "observedCallId"))),

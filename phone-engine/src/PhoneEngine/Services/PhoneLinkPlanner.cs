@@ -149,7 +149,9 @@ internal sealed class PhoneLinkPlanner
                     ["deviceName"] = deviceName,
                     ["active"] = active,
                     ["held"] = held,
-                    ["setup"] = setup
+                    ["setup"] = setup,
+                    ["callId"] = observed.CallId ?? "",
+                    ["number"] = observed.Number ?? ""
                 }));
             }
         }
