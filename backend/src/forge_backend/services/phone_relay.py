@@ -127,8 +127,11 @@ class PhoneRelayManager:
         self._pending[request_id] = future
         envelope = {"id": request_id, "path": path, "method": method, "query": query or {}, "body": body or {}}
         try:
-            await socket.send_text(json.dumps(envelope))
-            response = await asyncio.wait_for(future, timeout=timeout)
+            # The timeout covers transmission as well as the reply. A stalled
+            # WebSocket write must not hold a campaign or health check forever.
+            async with asyncio.timeout(timeout):
+                await socket.send_text(json.dumps(envelope))
+                response = await future
         except asyncio.TimeoutError as exc:
             raise PhoneRelayError(f"{self.label} did not respond in time") from exc
         except PhoneRelayError:
@@ -141,6 +144,12 @@ class PhoneRelayManager:
             raise PhoneRelayError(f"{self.label} send failed: {exc}") from exc
         finally:
             self._pending.pop(request_id, None)
+            if not future.done():
+                future.cancel()
+            elif not future.cancelled():
+                # A disconnect may fail the future while the write is stalled.
+                # Retrieve that error even if the write raised first.
+                future.exception()
         status = response.get("status")
         response_body = response.get("body")
         if not isinstance(status, int) or isinstance(status, bool) or not 200 <= status <= 599:

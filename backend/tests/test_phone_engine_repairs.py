@@ -77,7 +77,12 @@ def test_shared_routing_state_is_guarded_by_the_state_lock():
     assert "lock (_stateGate)" in select
     assert "_roundRobinCursor = (_roundRobinCursor + 1) % connected.Length;" in select
 
-    assert "lock (_stateGate) _deviceSendCounts[device.Id]" in text
+    # Counters now advance only after native sent-history reconciliation,
+    # not on provisional acceptance. Ensure the actual write stays locked.
+    import re
+    assert re.search(r"lock \(_stateGate\)\s*\{\s*foreach \(var confirmed in reconciled\)\s*"
+                     r"_deviceSendCounts\[confirmed.DeviceId\] =", text)
+    assert text.count("_deviceSendCounts[") == 1
     assert "private int SendCountFor(string deviceId)" in text
 
 

@@ -7,7 +7,7 @@ import logging
 from uuid import uuid4
 
 from anyio import CancelScope
-from fastapi import WebSocket
+from fastapi import HTTPException, WebSocket
 
 from forge_backend.core.tenant_context import current_organization_id, set_current_organization
 from forge_backend.services.phone_relay import PhoneRelayError, PhoneRelayManager
@@ -20,6 +20,10 @@ def _organization_id(value: str | None = None) -> str:
     return (value or current_organization_id.get() or "").strip()
 
 
+class BridgeAuthorizationUnavailable(PhoneRelayError):
+    """Temporary authorization infrastructure failure; no command may dispatch."""
+
+
 class _AuthenticatedRelay:
     kind: str
     owner_user_id: str | None = None
@@ -30,13 +34,20 @@ class _AuthenticatedRelay:
         try:
             user = await authenticated_bridge_user(self.authorization, self.organization_id, self.kind)
             return user.id == self.owner_user_id
-        except Exception:
-            log.warning("Phone session authorization could not be verified")
-            return False
+        except HTTPException as exc:
+            if exc.status_code in (401, 403, 404, 409):
+                return False
+            raise BridgeAuthorizationUnavailable("Bridge authorization temporarily unavailable") from exc
+        except Exception as exc:
+            log.warning("Bridge session authorization temporarily unavailable")
+            raise BridgeAuthorizationUnavailable("Bridge authorization temporarily unavailable") from exc
 
     async def send_command(self, *args, **kwargs) -> dict:
-        if not await self.connection_authorized():
-            socket = self._socket
+        socket = self._socket
+        authorized = await self.connection_authorized()
+        if self._socket is not socket:
+            raise PhoneRelayError("Bridge reconnected during authorization")
+        if not authorized:
             if socket is not None:
                 await self.release(socket)
                 registry(self.kind).discard_disconnected(self)
@@ -58,12 +69,16 @@ class _AuthenticatedRelay:
                 health = await self.send_command("/health", "GET", timeout=10)
                 if health.get("ok") is not True:
                     raise PhoneRelayError("Phone bridge health unavailable")
+            except BridgeAuthorizationUnavailable:
+                # Fail closed for commands, but retry the health check after a
+                # temporary PostgreSQL outage rather than revoke a valid login.
+                continue
             except PhoneRelayError:
                 if self._socket is websocket:
                     await self.release(websocket)
                     registry(self.kind).discard_disconnected(self)
                     try:
-                        await websocket.close(code=4401)
+                        await websocket.close(code=1011)
                     except Exception:
                         pass
                 return
@@ -74,7 +89,12 @@ class _UserPhoneRelay(_AuthenticatedRelay, PhoneRelayManager):
     label = "Your phone bridge"
 
     async def handle_event(self, message: dict) -> None:
-        if not await self.connection_authorized():
+        socket = self._socket
+        try:
+            authorized = await self.connection_authorized()
+        except BridgeAuthorizationUnavailable:
+            return
+        if not authorized or self._socket is not socket:
             return
         # Receive-loop tasks inherit this tenant, including the background
         # event task created by PhoneRelayManager.handle_event().
@@ -87,7 +107,12 @@ class _UserWaRelay(_AuthenticatedRelay, WaRelayManager):
     label = "Your WhatsApp bridge"
 
     async def handle_event(self, message: dict) -> None:
-        if await self.connection_authorized():
+        socket = self._socket
+        try:
+            authorized = await self.connection_authorized()
+        except BridgeAuthorizationUnavailable:
+            return
+        if authorized and self._socket is socket:
             set_current_organization(self.organization_id)
             await super().handle_event(message)
 
@@ -179,8 +204,12 @@ async def serve_relay(websocket: WebSocket, kind: str) -> None:
         user = await authenticated_bridge_user(authorization, websocket.headers.get("x-organization-id"), kind)
         organization_id, user_id = user._forge_organization_id, user.id
         session_id = user._forge_bridge_connection
+    except HTTPException as exc:
+        await websocket.close(code=4401 if exc.status_code in (401, 403, 404, 409) else 1011)
+        return
     except Exception:
-        await websocket.close(code=4401)
+        # A database or network error is not evidence of revoked credentials.
+        await websocket.close(code=1011)
         return
     relays = registry(kind)
     manager = relays.manager_for(user_id, organization_id, connection_key=session_id)

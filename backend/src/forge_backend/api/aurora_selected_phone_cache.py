@@ -19,26 +19,17 @@ from forge_backend.models import User
 from forge_backend.services.lead_access import hidden_phone_numbers, phone_row_visible
 from forge_backend.services.phone_engine import PhoneEngineError, phone_request
 from forge_backend.services.phone_history_identity import call_history_direction, call_history_key
-from forge_backend.services.campaign_engine import get_phone_devices, sender_devices
 
 router = APIRouter(prefix="/api/v1")
 CacheKind = Literal["calls", "messages", "contacts"]
 _CACHE_LIMIT = 500
 
 
-async def _selected_route(user: User, device_id: str) -> dict:
-    devices = sender_devices(await get_phone_devices(), user.id)
-    device = next((row for row in devices if row["id"] == device_id), None)
-    if not device:
-        raise HTTPException(409, "The selected phone is no longer connected.")
-    return {"user_id": user.id, "connection_id": device.get("bridge_connection_id")}
-
-
 async def _bridge_get(user: User, device_id: str, path: str, query: dict | None = None, *, method: str = "GET") -> dict:
     try:
         async with asyncio.timeout(10):
-            route = await _selected_route(user, device_id)
-            data = await phone_request(method, path, query={"device": "device:" + device_id, **(query or {})}, **route)
+            data = await phone_request(method, path, query={"device": "device:" + device_id, **(query or {})},
+                                       user_id=user.id, shared_device=True)
     except (PhoneEngineError, TimeoutError, UnicodeError) as exc:
         raise HTTPException(503, "Aurora phone cache is unavailable.") from exc
     if not isinstance(data, dict) or data.get("ok") is not True:

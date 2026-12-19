@@ -107,7 +107,7 @@ async def live_stream(request: Request, user: User = Depends(current_user), db: 
         try:
             yield "retry: 3000\n\n"
             from forge_backend.services.bridge_registry import phone_bridges
-            yield _frame({"type": "hello", "phone_bridge": bool(phone_bridges.connected_relays(organization_id, user_id=user_id))})
+            yield _frame({"type": "hello", "phone_bridge": bool(phone_bridges.connected_relays(organization_id))})
             while True:
                 if await request.is_disconnected():
                     break
