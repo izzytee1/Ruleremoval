@@ -13,7 +13,7 @@ from forge_backend.services.mailbox_access import is_company_mailbox, mailbox_ac
 
 async def require_provider_sent_evidence(
     db: AsyncSession, user: User, *, mailbox_id: str, message_id: str, recipient_address: str,
-    reserved_at: datetime | None,
+    reserved_at: datetime | None, envelope_addresses: set[str] | None = None,
 ) -> datetime:
     mailbox = await db.get(Mailbox, mailbox_id)
     if not mailbox or not is_company_mailbox(mailbox.email_address) or not await mailbox_accessible(db, user, mailbox):
@@ -32,11 +32,17 @@ async def require_provider_sent_evidence(
                for kind in ("to", "cc")
                for entry in (addresses.get(kind) if isinstance(addresses.get(kind), list) else [])
                if isinstance(entry, dict) and isinstance(entry.get("address"), str)}
+    # BCC stays off the provider headers. A recipient is identified when the Sent
+    # copy shows a visible envelope member and this address was on that same
+    # accepted SMTP envelope. Header text alone is never the BCC proof.
+    envelope = {normalize_email(address) for address in (envelope_addresses or set()) if address}
+    recipient_key = normalize_email(recipient_address)
+    identified = recipient_key in visible or (recipient_key in envelope and bool(visible & envelope))
     if (sent_at is None or reserved_at is None
             or as_utc(sent_at) < as_utc(reserved_at) - timedelta(minutes=2)
             or as_utc(sent_at) > datetime.now(timezone.utc) + timedelta(minutes=2)
             or not isinstance(sender_address, str)
             or normalize_email(sender_address) != normalize_email(mailbox.email_address)
-            or normalize_email(recipient_address) not in visible):
+            or not identified):
         raise HTTPException(409, "Sent-folder evidence does not identify this recipient; outcome remains unknown")
     return sent_at

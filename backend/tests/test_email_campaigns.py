@@ -549,33 +549,14 @@ def test_refused_group_switches_sender_without_resending_or_crossing_leads(api, 
     assert campaign.routing_index == 2 and campaign.state == "completed"
 
 
-def test_smtp_timeout_parks_one_job_and_the_rest_of_the_campaign_sends_once(api, monkeypatch):
+def test_pre_transmission_timeout_retries_the_unsent_recipient_once(api, monkeypatch):
     from unittest.mock import MagicMock
     from forge_backend.services import email_campaign_engine as engine
     from forge_backend.services import email_transport
 
     setup(api)
-    api.db.seed(
-        Lead(id="lead2", external_id="L-2", owner_user_id=owner, company_name="Other Co", contact_name="Other Person"),
-        LeadContactIdentity(id="ei4", lead_id="lead2", kind="email", normalized_value="other@example.com", display_value="Other@example.com"),
-    )
     campaign_id = create(api)
-    added = api.client.post(f"{BASE}/{campaign_id}/recipients/bulk", json={"recipients": [
-        {"lead_id": "lead1", "email_address": "jane@example.com"},
-        {"lead_id": "lead2", "email_address": "other@example.com"},
-    ]})
-    assert added.json()["accepted"] == 2
-
-    async def lead1_first(session):
-        from datetime import datetime, timedelta, timezone
-        later = datetime.now(timezone.utc) + timedelta(days=1)
-        rows = (await session.scalars(select(EmailCampaignRecipient).where(
-            EmailCampaignRecipient.campaign_id == campaign_id))).all()
-        for row in rows:
-            row.scheduled_for = None if row.lead_id == "lead1" else later
-        await session.commit()
-
-    api.db.run(lead1_first)
+    assert add(api, campaign_id).json()["accepted"] == 1
     review = api.client.get(f"{BASE}/{campaign_id}/audience-review").json()
     assert api.client.post(f"{BASE}/{campaign_id}/state", json={"action": "start",
         "reviewed_recipient_ids": [row["id"] for row in review]}).status_code == 200
@@ -594,20 +575,51 @@ def test_smtp_timeout_parks_one_job_and_the_rest_of_the_campaign_sends_once(api,
     monkeypatch.setattr(engine, "decrypt_secret", lambda _value: "synthetic-password")
     first = api.client.post(f"{BASE}/{campaign_id}/enqueue-next")
     assert first.status_code == 200, first.text
-    assert first.json()["sent"] is False and first.json()["reason"] == "send_outcome_uncertain"
+    assert first.json()["sent"] is False and first.json()["reason"] == "not_transmitted"
     assert attempts["count"] == 1
+    parked = api.scalar(select(EmailCampaignRecipient))
+    assert parked.status == "pending" and parked.sent_at is None and parked.message_id is None
     api.db.run(lambda session: make_recipients_due(session, campaign_id))
     second = api.client.post(f"{BASE}/{campaign_id}/enqueue-next")
     assert second.json()["accepted"] is True and second.json()["sent"] is False
     third = api.client.post(f"{BASE}/{campaign_id}/enqueue-next")
     assert third.json().get("accepted") is not True
     assert attempts["count"] == 2
-    rows = api.all(select(EmailCampaignRecipient).where(EmailCampaignRecipient.campaign_id == campaign_id))
-    by_address = {row.email_address: row for row in rows}
-    assert by_address["jane@example.com"].status == "uncertain"
-    assert by_address["jane@example.com"].sent_at is None
-    assert by_address["other@example.com"].status == "accepted"
-    assert by_address["other@example.com"].sent_at is None
+    delivered = api.scalar(select(EmailCampaignRecipient))
+    assert delivered.status == "accepted" and delivered.sent_at is None
+
+
+def test_disconnect_during_message_stays_uncertain_and_is_not_retried(api, monkeypatch):
+    import smtplib
+    from unittest.mock import MagicMock
+    from forge_backend.services import email_campaign_engine as engine
+    from forge_backend.services import email_transport
+
+    setup(api)
+    campaign_id = create(api)
+    assert add(api, campaign_id).json()["accepted"] == 1
+    review = api.client.get(f"{BASE}/{campaign_id}/audience-review").json()
+    assert api.client.post(f"{BASE}/{campaign_id}/state", json={"action": "start",
+        "reviewed_recipient_ids": [row["id"] for row in review]}).status_code == 200
+    api.db.run(lambda session: update_window(session, campaign_id))
+    attempts = {"count": 0}
+
+    def smtp(*_args, **_kwargs):
+        attempts["count"] += 1
+        connection = MagicMock()
+        connection.__enter__.return_value.send_message.side_effect = smtplib.SMTPServerDisconnected("lost")
+        return connection
+
+    monkeypatch.setattr(email_transport.smtplib, "SMTP", smtp)
+    monkeypatch.setattr(engine, "decrypt_secret", lambda _value: "synthetic-password")
+    first = api.client.post(f"{BASE}/{campaign_id}/enqueue-next")
+    assert first.json()["reason"] == "send_outcome_uncertain" and first.json()["sent"] is False
+    api.db.run(lambda session: make_recipients_due(session, campaign_id))
+    second = api.client.post(f"{BASE}/{campaign_id}/enqueue-next")
+    assert second.json().get("accepted") is not True
+    assert attempts["count"] == 1
+    row = api.scalar(select(EmailCampaignRecipient))
+    assert row.status == "uncertain" and row.sent_at is None
 
 
 def test_pause_stops_dispatch_and_resume_sends_only_the_remaining_recipient(api, monkeypatch):
@@ -712,4 +724,58 @@ def test_smtp_acceptance_is_not_sent_until_the_provider_sent_folder_matches(api,
     assert confirmed.status_code == 200, confirmed.text
     confirmed_row = api.scalar(select(EmailCampaignRecipient).where(EmailCampaignRecipient.id == recipient.id))
     assert confirmed_row.status == "sent" and confirmed_row.sent_at is not None
+
+
+def test_bcc_recipient_reconciles_from_envelope_evidence_without_a_header(api, monkeypatch):
+    from datetime import datetime, timezone
+    from forge_backend.models import MailFolder, MailMessage
+    from forge_backend.services import email_campaign_engine as engine
+
+    setup(api)
+    api.db.seed(LeadContactIdentity(id="ei2", lead_id="lead1", kind="email", normalized_value="second@example.com",
+                                    display_value="Second@example.com"))
+    api.db.run(lambda session: set_primary_email(session))
+    campaign_id = create(api)
+    added = api.client.post(f"{BASE}/{campaign_id}/recipients/bulk", json={"recipients": [
+        {"lead_id": "lead1", "email_address": "jane@example.com"},
+        {"lead_id": "lead1", "email_address": "second@example.com"},
+    ]})
+    assert added.json()["accepted"] == 2
+    review = api.client.get(f"{BASE}/{campaign_id}/audience-review").json()
+    assert api.client.post(f"{BASE}/{campaign_id}/state", json={"action": "start",
+        "reviewed_recipient_ids": [row["id"] for row in review]}).status_code == 200
+    api.db.run(lambda session: update_window(session, campaign_id))
+    calls = []
+
+    def send(**kwargs):
+        calls.append(kwargs)
+        return kwargs["message_id"]
+
+    monkeypatch.setattr(engine, "decrypt_secret", lambda _value: "synthetic-password")
+    monkeypatch.setattr(engine, "send_email", send)
+    result = api.client.post(f"{BASE}/{campaign_id}/enqueue-next")
+    assert result.json()["accepted"] is True and result.json()["sent"] is False
+    assert calls[0]["to"] == "jane@example.com" and calls[0]["bcc"] == "second@example.com"
+    assert "Bcc" not in calls[0]
+    rows = {row.email_address: row for row in api.all(select(EmailCampaignRecipient).where(EmailCampaignRecipient.campaign_id == campaign_id))}
+    assert rows["jane@example.com"].message_id == rows["second@example.com"].message_id
+
+    async def sent_copy(session):
+        session.add(MailFolder(id="sentbox", mailbox_id="mb1", remote_name="Sent", display_name="Sent", special_use="\\Sent"))
+        await session.flush()
+        session.add(MailMessage(mailbox_id="mb1", folder_id="sentbox", remote_uid="100:9",
+            message_id=rows["jane@example.com"].message_id,
+            sender_json={"address": "sender@scottdaleinvestments.com"},
+            recipients_json={"to": [{"address": "jane@example.com"}]},
+            sent_at=datetime.now(timezone.utc)))
+        await session.commit()
+
+    api.db.run(sent_copy)
+    primary = api.client.post(f"{BASE}/{campaign_id}/recipients/{rows['jane@example.com'].id}/reconcile", json={"confirmed_status": "sent"})
+    hidden = api.client.post(f"{BASE}/{campaign_id}/recipients/{rows['second@example.com'].id}/reconcile", json={"confirmed_status": "sent"})
+    assert primary.status_code == 200, primary.text
+    assert hidden.status_code == 200, hidden.text
+    confirmed = {row.email_address: row.status for row in api.all(select(EmailCampaignRecipient).where(EmailCampaignRecipient.campaign_id == campaign_id))}
+    assert confirmed == {"jane@example.com": "sent", "second@example.com": "sent"}
+
 

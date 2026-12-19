@@ -186,6 +186,23 @@ async def upsert_message(
     message_id = payload.get("message_id")
     prior_copy = None
     if row is None and message_id:
+        new_validity, new_sep, _new_uid = remote_uid.partition(":")
+        # Only a validity-prefixed UID can be a renumber of an older generation.
+        # Bare UIDs, including copies stored in another folder, stay independent.
+        if new_sep and new_validity.isdigit():
+            same_folder = (await db.scalars(select(MailMessage).where(
+                MailMessage.folder_id == folder.id,
+                MailMessage.message_id == message_id,
+            ))).all()
+            rebound = [item for item in same_folder if not _local_draft_uid(item.remote_uid)]
+            # Rebind the one matching message only when its validity prefix
+            # changed, so two copies in the same generation are not collapsed.
+            if len(rebound) == 1:
+                old_validity, old_sep, _old_uid = str(rebound[0].remote_uid).partition(":")
+                if old_sep and old_validity.isdigit() and old_validity != new_validity:
+                    row = rebound[0]
+                    row.remote_uid = remote_uid
+    if row is None and message_id:
         # A Message-ID can exist in more than one IMAP folder at once. Moving
         # the existing row loses the original folder's copy and makes it jump
         # between folders on every sync. Keep each folder/UID independently.
@@ -240,6 +257,13 @@ def _local_draft_folder(folder: MailFolder) -> bool:
     return str(folder.remote_name or "").startswith(LOCAL_DRAFT_FOLDER_PREFIX)
 
 
+def _uid_validity_prefix(remote_uid: str) -> str | None:
+    validity, sep, _uid = str(remote_uid or "").partition(":")
+    if not sep or not validity.isdigit():
+        return None
+    return validity
+
+
 async def retain_company_snapshot(
     db: AsyncSession,
     mailbox: Mailbox,
@@ -269,6 +293,13 @@ async def retain_company_snapshot(
         for message_id, remote_uid in rows:
             if _local_draft_uid(remote_uid):
                 kept_local = True
+                continue
+            # A new UIDVALIDITY generation invalidates old UIDs. Rows that were
+            # not uniquely rebound still hold CRM state the new snapshot cannot
+            # prove is gone, so they stay. Same-generation absence is a real delete.
+            prefix = _uid_validity_prefix(remote_uid)
+            if (uids is not None and prefix is not None and folder.uid_validity
+                    and prefix != str(folder.uid_validity)):
                 continue
             if uids is not None and remote_uid in uids:
                 continue

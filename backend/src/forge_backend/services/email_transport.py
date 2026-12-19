@@ -58,6 +58,13 @@ class EmailRejected(EmailTransportError):
     """Definitive non-acceptance, not an ambiguous transport loss."""
 
 
+class EmailNotTransmitted(EmailRejected):
+    """The SMTP conversation stopped before the message could be accepted.
+
+    A later attempt is safe. This must not be treated as an uncertain delivery.
+    """
+
+
 class EmailRecipientsRefused(EmailRejected):
     """The mail server rejected every recipient outright, at send time.
 
@@ -199,13 +206,10 @@ def send_email(
                 raise EmailRejected(_diagnostic("MAIL", "Mail server rejected the sender", error.smtp_code, error.smtp_error)) from None
             if isinstance(error, smtplib.SMTPDataError):
                 raise EmailRejected(_diagnostic("DATA", "Mail server rejected the message", error.smtp_code, error.smtp_error)) from None
-            # A timeout or dropped socket is not an SMTP refusal and not acceptance.
-            # The campaign parks that job; it must not be reported as sent or retried blindly.
-            problem = {
-                "message": "Email acceptance could not be confirmed. Check before retrying.",
-                "authentication": "Outgoing mail login could not be verified. Check before retrying.",
-            }.get(stage, "Could not open the outgoing mail connection. Check before retrying.")
-            raise EmailTransportError(_diagnostic(stage.upper(), problem)) from None
+            if stage == "message":
+                raise EmailTransportError(_diagnostic("MESSAGE", "Email acceptance could not be confirmed. Check before retrying.")) from None
+            problem = "Outgoing mail login could not be verified. Check before retrying." if stage == "authentication" else "Could not open the outgoing mail connection. Check before retrying."
+            raise EmailNotTransmitted(_diagnostic(stage.upper(), problem)) from None
     if sent_copy is not None:
         sent_copy(message)
     return message["Message-ID"] or ""

@@ -65,7 +65,7 @@ class TestSmtpDiagnostics(unittest.TestCase):
 
     def test_connection_timeout_is_not_acceptance_or_rejection(self):
         with patch.object(t.smtplib, 'SMTP_SSL', side_effect=TimeoutError('timed out')), self.assertLogs('uvicorn.error', level='WARNING') as capture:
-            with self.assertRaises(t.EmailTransportError) as caught:
+            with self.assertRaises(t.EmailNotTransmitted) as caught:
                 t.send_email(**self.config)
         message = str(caught.exception)
         self.assertIn('Could not open the outgoing mail connection', message)
@@ -74,7 +74,7 @@ class TestSmtpDiagnostics(unittest.TestCase):
         self.assertIn('stage=CONNECTION', capture.output[0])
 
     def test_authentication_timeout_is_not_a_login_rejection(self):
-        m, l = self.failure(TimeoutError('timed out'), at='login')
+        m, l = self.failure(TimeoutError('timed out'), at='login', cls=t.EmailNotTransmitted)
         self.assertIn('could not be verified', m)
         self.assertIn('Check before retrying', m)
         self.assertNotIn('rejected', m.lower())

@@ -17,6 +17,8 @@ class SnapshotImap:
     mail = {"INBOX": {b"1": ("\\Seen", "One"), b"2": ("\\Seen", "Two")}, "Sent": {}}
     fail_login = False
     fail_folder = None
+    validity = b"100"
+    message_ids = {}
 
     def __init__(self, host, port, timeout=None, ssl_context=None):
         self.selected = None
@@ -39,7 +41,7 @@ class SnapshotImap:
 
     def response(self, name):
         assert name == "UIDVALIDITY"
-        return name, [b"100"]
+        return name, [type(self).validity]
 
     def uid(self, command, *args):
         if command == "SEARCH":
@@ -52,9 +54,16 @@ class SnapshotImap:
         message["From"] = "sender@example.com"
         message["To"] = "rep@scottdaleinvestments.com"
         message["Subject"] = subject
+        message_id = type(self).message_ids.get(uid)
+        if message_id:
+            message["Message-ID"] = message_id
         message.set_content("Body")
         header = f"1 (FLAGS ({flags}) BODY[] {{1}}".encode()
         return "OK", [(header, message.as_bytes())]
+
+    def noop(self):
+        self.untagged_responses = {"UIDVALIDITY": [type(self).validity]}
+        return "OK", [b"NOOP"]
 
     def logout(self):
         pass
@@ -157,6 +166,102 @@ def test_interrupted_fetch_keeps_stored_mail_and_local_drafts(monkeypatch):
     assert state == "connected" and error is None
     assert ("local-draft-inbox", "Unsent CRM draft") in stored
     assert {uid for uid, _subject in stored} >= {"100:1", "100:2", "local-draft-inbox"}
+
+
+def test_uidvalidity_change_rebinds_the_message_and_keeps_the_draft(monkeypatch):
+    monkeypatch.setattr(mail_fetch.imaplib, "IMAP4_SSL", SnapshotImap)
+    SnapshotImap.mail = {"INBOX": {b"1": ("\\Seen", "One")}}
+    SnapshotImap.fail_login = False
+    SnapshotImap.fail_folder = None
+    SnapshotImap.validity = b"100"
+    SnapshotImap.message_ids = {b"1": "<same@example.com>"}
+    with temporary_database() as database:
+        _company(database)
+        assert database.run(_sync)["messages_imported"] == 1
+
+        async def attribute(session):
+            message = await session.scalar(select(MailMessage).where(MailMessage.remote_uid == "100:1"))
+            message.lead_id = "L-1"
+            session.add(MailMessage(id="draft", mailbox_id="mb", folder_id=message.folder_id,
+                                     remote_uid="local-draft-inbox", subject="Unsent CRM draft"))
+            await session.commit()
+            return message.id
+
+        original_id = database.run(attribute)
+        SnapshotImap.validity = b"200"
+        database.run(_sync)
+
+        async def load(session):
+            provider = await session.get(MailMessage, original_id)
+            draft = await session.get(MailMessage, "draft")
+            return provider, draft
+
+        provider, draft = database.run(load)
+    SnapshotImap.validity = b"100"
+    SnapshotImap.message_ids = {}
+    assert provider.remote_uid == "200:1" and provider.lead_id == "L-1" and provider.subject == "One"
+    assert draft is not None and draft.remote_uid == "local-draft-inbox"
+
+
+def test_uidvalidity_change_keeps_ambiguous_copies_instead_of_deleting_them(monkeypatch):
+    monkeypatch.setattr(mail_fetch.imaplib, "IMAP4_SSL", SnapshotImap)
+    SnapshotImap.mail = {"INBOX": {b"1": ("\\Seen", "One"), b"2": ("\\Seen", "Two")}}
+    SnapshotImap.fail_login = False
+    SnapshotImap.fail_folder = None
+    SnapshotImap.validity = b"100"
+    SnapshotImap.message_ids = {b"1": "<dup@example.com>", b"2": "<dup@example.com>"}
+    with temporary_database() as database:
+        _company(database)
+        assert database.run(_sync)["messages_imported"] == 2
+
+        async def attribute(session):
+            rows = list((await session.scalars(select(MailMessage))).all())
+            for row in rows:
+                row.lead_id = "L-" + row.remote_uid
+            await session.commit()
+            return {row.remote_uid: row.id for row in rows}
+
+        original_ids = database.run(attribute)
+        SnapshotImap.validity = b"200"
+        database.run(_sync)
+
+        async def load(session):
+            rows = list((await session.scalars(select(MailMessage))).all())
+            return {row.id: (row.remote_uid, row.lead_id) for row in rows}
+
+        stored = database.run(load)
+    SnapshotImap.validity = b"100"
+    SnapshotImap.message_ids = {}
+    assert stored[original_ids["100:1"]] == ("100:1", "L-100:1")
+    assert stored[original_ids["100:2"]] == ("100:2", "L-100:2")
+    assert {uid for uid, _lead in stored.values()} >= {"100:1", "100:2", "200:1", "200:2"}
+
+
+def test_uidvalidity_change_during_a_folder_does_not_delete_mail(monkeypatch):
+    class Flip(SnapshotImap):
+        def response(self, name):
+            if name != "UIDVALIDITY":
+                return super().response(name)
+            return name, [type(self).validity]
+
+        def noop(self):
+            type(self).validity = b"200"
+            return super().noop()
+
+    monkeypatch.setattr(mail_fetch, "SYNC_BATCH_SIZE", 1)
+    monkeypatch.setattr(mail_fetch.imaplib, "IMAP4_SSL", SnapshotImap)
+    SnapshotImap.mail = {"INBOX": {b"1": ("\\Seen", "One"), b"2": ("\\Seen", "Two")}}
+    SnapshotImap.fail_folder = None
+    SnapshotImap.validity = b"100"
+    SnapshotImap.message_ids = {}
+    with temporary_database() as database:
+        _company(database)
+        assert database.run(_sync)["messages_imported"] == 2
+        monkeypatch.setattr(mail_fetch.imaplib, "IMAP4_SSL", Flip)
+        with pytest.raises(MailFetchError, match="UIDVALIDITY"):
+            database.run(_sync)
+        _folders, messages = database.run(_stored)
+    assert {message.remote_uid for message in messages} == {"100:1", "100:2"}
 
 
 def test_private_and_send_only_mailboxes_never_open_the_provider(monkeypatch):

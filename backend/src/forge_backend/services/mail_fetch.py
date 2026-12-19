@@ -19,6 +19,7 @@ from email import message_from_bytes
 from email.header import decode_header, make_header
 from email.utils import getaddresses
 
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from starlette.concurrency import run_in_threadpool
 
@@ -237,6 +238,30 @@ def _uid_validity(client) -> str:
     raise MailFetchError("Mail folder did not provide a valid UIDVALIDITY")
 
 
+def _confirm_uid_validity(client, validity: str) -> None:
+    """A second read must not call response() again; imaplib pops that value.
+
+    NOOP asks the server whether the selected folder's UIDVALIDITY changed.
+    If the server does not repeat it, the snapshot keeps the value from SELECT.
+    """
+    noop = getattr(client, "noop", None)
+    if noop is None:
+        return
+    try:
+        noop()
+    except (OSError, imaplib.IMAP4.error) as exc:
+        raise MailFetchError("Mail synchronization failed") from exc
+    latest = getattr(client, "untagged_responses", {}).get("UIDVALIDITY")
+    if not latest:
+        return
+    value = latest[-1]
+    if not (isinstance(value, bytes) and value.isdigit() and 0 < int(value) <= 4294967295):
+        raise MailFetchError("Mail folder did not provide a valid UIDVALIDITY")
+    if value.decode("ascii") != validity:
+        raise MailFetchError("Mail folder UIDVALIDITY changed during sync")
+    client.untagged_responses.pop("UIDVALIDITY", None)
+
+
 def _fetch_folder_batches(
     host: str, port: int, username: str, password: str,
     *, max_per_folder: int | None = None,
@@ -293,6 +318,7 @@ def _fetch_folder_batches(
             uids = all_uids[start:end]
             special_use = next((flag for flag in flags if flag in {"\\sent", "\\drafts", "\\trash", "\\junk", "\\archive", "\\all"}), None)
             for index in range(0, max(1, len(uids)), SYNC_BATCH_SIZE):
+                _confirm_uid_validity(client, validity)
                 batch = uids[index:index + SYNC_BATCH_SIZE]
                 messages = []
                 for uid in batch:
@@ -351,6 +377,9 @@ async def sync_mailbox(db: AsyncSession, mailbox: Mailbox, password: str) -> dic
         raise MailFetchError("Private mail is provider-backed and cannot be synchronized to Aurora")
     if mailbox.send_only:
         raise MailFetchError("Send-only mailboxes are not synchronized")
+    locked = await db.scalar(select(Mailbox.id).where(Mailbox.id == mailbox.id).with_for_update())
+    if locked is None:
+        raise MailFetchError("Mailbox is no longer available")
     unselectable: list[str] = []
     batches = _fetch_folder_batches(mailbox.imap_host, mailbox.imap_port,
                                     mailbox.login_username or mailbox.email_address, password,
