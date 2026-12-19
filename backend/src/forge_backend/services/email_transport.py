@@ -5,7 +5,7 @@ import re
 import smtplib
 import ssl
 from email.message import EmailMessage
-from email.utils import formatdate, getaddresses, make_msgid
+from email.utils import formataddr, formatdate, getaddresses, make_msgid
 from pathlib import Path
 from typing import Callable, Iterable
 from uuid import uuid4
@@ -143,7 +143,7 @@ def send_email(
         raise EmailRejected("Production email delivery requires TLS")
     try:
         message = EmailMessage()
-        message["From"] = f"{sender_name} <{sender_address}>"
+        message["From"] = formataddr((sender_name or "", sender_address))
         message["To"] = to
         if cc:
             message["Cc"] = cc

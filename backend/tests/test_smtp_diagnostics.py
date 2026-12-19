@@ -70,5 +70,19 @@ class TestSmtpDiagnostics(unittest.TestCase):
         mail=client.send_message.call_args.args[0]
         self.assertEqual(mid,mail['Message-ID'])
         self.assertTrue(all(mail[key] for key in ('From','To','Subject','Date','Message-ID')))
+        self.assertIsNone(mail['Bcc'])
+
+    def test_quoted_display_name_and_envelope_only_bcc(self):
+        connection, client = self.client()
+        client.send_message.return_value = {}
+        config = dict(self.config, sender_name='Doe, Jane', cc='Copy@example.test', bcc='Hidden@example.test, recipient@example.test')
+        with patch.object(t.smtplib, 'SMTP_SSL', return_value=connection):
+            t.send_email(**config)
+        mail = client.send_message.call_args.args[0]
+        recipients = client.send_message.call_args.kwargs['to_addrs']
+        self.assertEqual(str(mail['From']), '"Doe, Jane" <sender@example.test>')
+        self.assertIsNone(mail['Bcc'])
+        self.assertNotIn('hidden@example.test', mail.as_string().lower())
+        self.assertEqual(recipients, ['recipient@example.test', 'Copy@example.test', 'Hidden@example.test'])
 
 if __name__=='__main__': unittest.main(verbosity=2)

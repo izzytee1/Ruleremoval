@@ -18,7 +18,7 @@ import smtplib
 import pytest
 from sqlalchemy import select
 
-from dbfixtures import temporary_database
+from dbfixtures import TEST_ORGANIZATION, temporary_database
 from forge_backend.core.bounce_detection import parse_bounce
 from forge_backend.services import email_transport
 from forge_backend.models import (
@@ -29,6 +29,7 @@ from forge_backend.models import (
     MailFolder,
     MailMessage,
     Notification,
+    Organization,
     User,
 )
 from forge_backend.services import inbound_sync
@@ -626,10 +627,32 @@ def test_marking_a_phone_identity_through_the_email_route_is_refused(api):
 
 
 @pytest.mark.parametrize("api", ["rep"], indirect=True)
-def test_a_rep_cannot_flag_an_email_on_someone_elses_lead(api):
-    api.db.seed(*a_lead_with_email(owner=ADMIN))
-    response = api.client.post("/api/v1/leads/E-lead-1/emails/lead-1-e/invalid", json={"invalid": True})
-    assert response.status_code == 404
+def test_rep_flags_a_shared_lead_email_but_not_a_protected_owner_lead(api):
+    """Rule 8 shares leads by default. Removal target 20 drops per-lead ownership
+    gates. Ben's leads stay hidden only while the owner privacy setting is on."""
+    api.db.seed(*a_lead_with_email(owner=ADMIN, email="shared@example.com"))
+    response = api.client.post("/api/v1/leads/E-lead-1/emails/lead-1-e/invalid", json={
+        "invalid": True, "reason": "Mailbox does not exist"})
+    assert response.status_code == 200, response.text
+    identity = api.scalar(select(LeadContactIdentity).where(LeadContactIdentity.id == "lead-1-e"))
+    assert identity.invalid is True and identity.invalid_reason == "Mailbox does not exist"
+    event = api.scalar(select(ActivityEvent).where(ActivityEvent.event_type == "email_marked_invalid"))
+    assert event.actor_user_id == REP and event.lead_id == "E-lead-1"
+
+    async def protect(session):
+        org = await session.get(Organization, TEST_ORGANIZATION)
+        org.owner_leads_private = True
+        await session.commit()
+
+    api.db.run(protect)
+    api.db.seed(*a_lead_with_email(lead_id="owner-lead", owner=owner, email="hidden@example.com"))
+    hidden = api.client.post("/api/v1/leads/E-owner-lead/emails/owner-lead-e/invalid", json={
+        "invalid": True, "reason": "must not apply"})
+    assert hidden.status_code == 404
+    protected = api.scalar(select(LeadContactIdentity).where(LeadContactIdentity.id == "owner-lead-e"))
+    assert protected.invalid is False and protected.invalid_reason is None
+    wrong_lead = api.client.post("/api/v1/leads/E-lead-1/emails/owner-lead-e/invalid", json={"invalid": True})
+    assert wrong_lead.status_code == 404
 
 
 @pytest.mark.parametrize('unsubscribed', [True, False])
