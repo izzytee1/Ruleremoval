@@ -6,6 +6,7 @@ import sys
 from pathlib import PurePosixPath
 
 GOVERNANCE_BRANCH = "aurora-ownership-phone-handoff"
+REMEDIATION_BRANCHES = ("aurora-maintainer-baseline-remediation", "aurora-ownership-shared-files")
 GOVERNANCE_PATHS = {
     "FILE-OWNERSHIP.md",
     "tools/ai-file-ownership.json",
@@ -69,13 +70,30 @@ def governance(base, head):
     return 0
 
 
+def remediation(base, head, branch):
+    """Authorized maintainer remediation branches may update ownership metadata and backend sources while keeping the allowlist exclusive."""
+    paths = changed_paths(base, head)
+    illegal = [path for path in paths if PurePosixPath(path).is_absolute() or ".." in PurePosixPath(path).parts]
+    if not paths or illegal:
+        print(f"Illegal path in {branch} diff:", *illegal, sep="\n")
+        return 1
+    problem = exclusive(load_rules(head))
+    if problem:
+        print(problem)
+        return 1
+    print(f"{branch}: {len(paths)} changed files, exclusive allowlist")
+    return 0
+
+
 def main():
     base, head, branch = sys.argv[1:]
     rules = load_rules(base)
     if branch not in rules:
-        if branch != GOVERNANCE_BRANCH:
-            raise SystemExit(f"Unknown development branch: {branch}")
-        return governance(base, head)
+        if branch == GOVERNANCE_BRANCH:
+            return governance(base, head)
+        if branch in REMEDIATION_BRANCHES:
+            return remediation(base, head, branch)
+        raise SystemExit(f"Unknown development branch: {branch}")
     owned = rules[branch]
     other = [rule for name, rule in rules.items() if name != branch]
     paths = changed_paths(base, head)
