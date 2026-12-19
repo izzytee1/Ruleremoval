@@ -141,10 +141,19 @@ def _session_factory() -> SessionFactory:
     return get_session_factory()
 
 
+def _event_call_id(data: dict[str, Any]) -> str:
+    value = str(data.get("callId") or data.get("observedCallId") or "").strip()
+    return value if value.isdigit() and 1 <= len(value) <= 8 else ""
+
+
 async def _incoming_call(db: AsyncSession, data: dict[str, Any], bridge_user_id: str | None = None) -> None:
+    device_id = str(data.get("deviceId") or "").strip()
+    if not device_id:
+        return
     number = str(data.get("number") or "").strip()
     lead = await resolve_lead_by_contact(db, "phone", number) if number else None
     ringing = bool(data.get("ringing"))
+    native_call_id = _event_call_id(data)
     # A call the lead owns always goes to its owner. Otherwise, a rep's own
     # PC bridge reported this -- it's ringing on that rep's own phone, not
     # the house's, so it should reach them (same rule call.state already
@@ -153,9 +162,9 @@ async def _incoming_call(db: AsyncSession, data: dict[str, Any], bridge_user_id:
     owner = lead.owner_user_id if lead else bridge_user_id
     live_hub.publish({
         "type": "call.incoming" if ringing else "call.ended",
-        "device_id": str(data.get("deviceId") or ""), "device_name": str(data.get("deviceName") or ""),
+        "device_id": device_id, "device_name": str(data.get("deviceName") or ""),
         "phone_number": number, "name": str(data.get("name") or ""), "ringing": ringing,
-        "occurred_at": _now().isoformat(), "lead": lead_summary(lead),
+        "native_call_id": native_call_id, "occurred_at": _now().isoformat(), "lead": lead_summary(lead),
     }, owner)
 
 
@@ -165,14 +174,17 @@ def _call_state(data: dict[str, Any], bridge_user_id: str | None = None) -> None
     if not bridge_user_id or not device_id:
         return
     active, held, setup = bool(data.get("active")), bool(data.get("held")), int(data.get("setup") or 0)
+    number = str(data.get("number") or "").strip()
     live_hub.publish({
         "type": "call.state", "device_id": device_id, "device_name": str(data.get("deviceName") or ""),
-        "call_id": None, "active": active, "held": held, "setup": setup,
+        "call_id": None, "native_call_id": _event_call_id(data), "phone_number": number,
+        "active": active, "held": held, "setup": setup,
         "ended": not active and setup == 0, "occurred_at": _now().isoformat(),
     }, bridge_user_id)
 
 
-async def _pull_new_texts(db: AsyncSession, bridge_user_id: str | None = None, connection_id: str | None = None) -> dict:
+async def _pull_new_texts(db: AsyncSession, bridge_user_id: str | None = None, connection_id: str | None = None,
+                          device_id: str | None = None) -> dict:
     """The engine just finished its own delta sync after a MAP NewMessage
     event, so its message list already holds the new text: read that list
     (no second Bluetooth read) and store/file what is new. Storing publishes
@@ -182,8 +194,15 @@ async def _pull_new_texts(db: AsyncSession, bridge_user_id: str | None = None, c
 
     async with _sms_lock:
         try:
-            listing = await phone_request("GET", "/messages", None, {"limit": 50}, user_id=bridge_user_id, connection_id=connection_id)
+            # Scope the read to the handset that reported the new inbox rows, so a
+            # busy second phone on the same PC cannot push them past the limit.
+            query: dict[str, Any] = {"limit": 50}
+            if device_id:
+                query["device"] = "device:" + device_id
+            listing = await phone_request("GET", "/messages", None, query, user_id=bridge_user_id, connection_id=connection_id)
             messages = phone_history_rows(listing, "messages")
+            if device_id:
+                messages = [item for item in messages if item.get("deviceId") == device_id]
         except PhoneEngineError as exc:
             return {"ok": False, "error": str(exc)}
         stored = await store_phone_messages(db, [{**item, "_authenticated_bridge_user": bridge_user_id}
@@ -220,7 +239,8 @@ async def handle_engine_event(message: dict[str, Any], session_factory: SessionF
                 _call_state(data, str(message.get("bridge_user_id") or "") or None)
             elif kind == "sms.synced":
                 # A rep's own PC bridge tags its events; read that bridge back.
-                await _pull_new_texts(db, message.get("bridge_user_id"), message.get("bridge_connection_id"))
+                event_device = str(data.get("deviceId") or "").strip() or None
+                await _pull_new_texts(db, message.get("bridge_user_id"), message.get("bridge_connection_id"), event_device)
             elif kind == "phone.changed":
                 live_hub.publish({"type": "phone.changed", "occurred_at": _now().isoformat()}, None)
             else:

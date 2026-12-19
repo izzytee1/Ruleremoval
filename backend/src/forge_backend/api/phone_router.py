@@ -6,14 +6,18 @@ from forge_backend.models import User
 from sqlalchemy.ext.asyncio import AsyncSession
 from forge_backend.core.database import db_session
 from forge_backend.services.lead_access import hidden_phone_numbers, phone_row_visible
-from forge_backend.services.phone_engine import PhoneEngineError, phone_request
+from forge_backend.services.phone_engine import PhoneEngineError, phone_request, target_phone_device
 from forge_backend.services.bridge_registry import serve_relay
 
 router = APIRouter(prefix="/api/v1/phone", tags=["phone"])
 
-async def _call(method: str, path: str, *, payload: dict | None = None, query: dict | None = None, user: User) -> dict:
+async def _call(method: str, path: str, *, payload: dict | None = None, query: dict | None = None,
+                user: User, shared_device: bool = False) -> dict:
+    route = {"user_id": user.id}
+    if shared_device:
+        route["shared_device"] = True
     try:
-        result = await phone_request(method, path, payload, query, user_id=user.id)
+        result = await phone_request(method, path, payload, query, **route)
     except PhoneEngineError as exc:
         raise HTTPException(status_code=503, detail=str(exc)) from exc
     if result.get("ok") is False:
@@ -23,7 +27,18 @@ async def _call(method: str, path: str, *, payload: dict | None = None, query: d
 
 
 async def _history(method, path, kind, user, db, query=None):
-    result = await _call(method, path, query=query, user=user)
+    device_id = target_phone_device(None, query)
+    result = await _call(method, path, query=query, user=user, shared_device=device_id is not None)
+    if device_id is not None:
+        # Native refreshes can return cached rows from other phones on the
+        # same PC. Only the requested handset may supply selected history.
+        if result.get("ok") is not True or result.get("deviceId") != device_id:
+            raise HTTPException(502, "The selected phone did not confirm the refresh")
+        result = {k: v for k, v in result.items() if k not in ("_bridge_user_id", "_bridge_connection_id")}
+        if isinstance(result.get(kind), list):
+            result[kind] = [row for row in result[kind] if isinstance(row, dict) and row.get("deviceId") == device_id]
+            if "count" in result:
+                result["count"] = len(result[kind])
     if user.role == "owner":
         return result
     hidden = await hidden_phone_numbers(db, user)

@@ -18,13 +18,17 @@ public sealed class EngineHost : IDisposable
     private readonly SemaphoreSlim _hfpGate = new(1, 1);
     private readonly SemaphoreSlim _deviceRefreshGate = new(1, 1);
     private readonly object _stateGate = new();
+    private int _hfpUserWaiters;
+    private Task? _linkTask;
+    private DateTimeOffset _lastInventoryRefresh = DateTimeOffset.MinValue;
+    private long _linkEpoch;
+    private string? _connectedPhoneSet;
     private readonly List<EngineMessage> _messages = new();
     private readonly List<ContactRecord> _contacts = new();
     private readonly List<CallHistoryRecord> _calls = new();
     private readonly Dictionary<string, int> _deviceSendCounts = new(StringComparer.OrdinalIgnoreCase);
     private int _roundRobinCursor;
     private string? _preferredDeviceId;
-    private bool _callHeld;
     private string? _dialAttemptId;
     private string? _dialAttemptDeviceId;
     private bool _disposed;
@@ -58,6 +62,7 @@ public sealed class EngineHost : IDisposable
         _bridge.Start();
         _relay?.Start();
         await SyncConnectedPhoneDataAsync();
+        _linkTask = MaintainSelectedPhoneLinkAsync(_cts.Token);
         _log.Info("ENGINE", "Headless phone engine started.");
     }
 
@@ -205,11 +210,18 @@ public sealed class EngineHost : IDisposable
         return new { ok = true, deviceCount = devices.Length, devices, roundRobinCursor };
     }
 
-    private Task<object> MessagesAsync(int limit)
+    private Task<object> MessagesAsync(int limit, string? deviceMode)
     {
+        // An explicit handset must be filtered before the recent-history limit.
+        // Unqualified reads retain the existing whole-bridge cache behavior.
+        var deviceId = string.IsNullOrEmpty(deviceMode) || deviceMode == "all" ? null :
+            deviceMode.StartsWith("device:", StringComparison.Ordinal) ? deviceMode["device:".Length..] : deviceMode;
         EngineMessage[] rows;
-        lock (_stateGate) rows = SortMessages(_messages).Take(limit).ToArray();
-        return Task.FromResult<object>(new { ok = true, count = rows.Length, messages = rows.Select(ToBridgeMessage).ToArray() });
+        if (deviceId is not null)
+            rows = SelectMessageRows(_history.Load(limit, deviceId), limit, deviceId);
+        else
+            lock (_stateGate) rows = SelectMessageRows(_messages, limit, null);
+        return Task.FromResult<object>(new { ok = true, deviceId, count = rows.Length, messages = rows.Select(ToBridgeMessage).ToArray() });
     }
 
     private async Task<object> RefreshInboxAsync(int limit, string? deviceMode)
@@ -217,7 +229,7 @@ public sealed class EngineHost : IDisposable
         await _mapGate.WaitAsync(_cts.Token);
         try
         {
-            var device = await SelectDeviceAsync(deviceMode);
+            var device = await SelectDeviceAsync(deviceMode, updateSelection: false);
             if (device is null) return new { ok = false, error = "No connected mobile phone device available." };
             await EnsureMapSessionForDeviceAsync(device);
 
@@ -295,26 +307,34 @@ public sealed class EngineHost : IDisposable
                 });
             }
 
-            EngineMessage[] reconciled;
-            lock (_stateGate)
-            {
-                reconciled = _messages.Where(existing => IsReconciledProvisional(existing, fresh)).ToArray();
-            }
-            _history.Delete(reconciled);
-            _history.Upsert(fresh);
+            // Accepted evidence may be older than the startup cache. Match
+            // it from the persistent store, scoped to this exact handset.
+            var knownMessages = _history.KnownMessageKeys(device.Id);
+            var notifyInbox = PhoneSyncSignals.HasNewInbox(knownMessages, fresh.Select(row => (row.Folder, row.Handle)));
+            var reconciled = _history.LoadPendingSent(device.Id)
+                .Where(existing => IsReconciledProvisional(existing, fresh)).ToArray();
+            _history.Reconcile(fresh, reconciled);
 
             lock (_stateGate)
             {
                 foreach (var confirmed in reconciled)
                     _deviceSendCounts[confirmed.DeviceId] = _deviceSendCounts.GetValueOrDefault(confirmed.DeviceId) + 1;
-                var keep = _messages.Where(existing => !reconciled.Contains(existing)).ToList();
+                var reconciledKeys = reconciled.Select(row => (row.DeviceId, row.Folder, row.Handle)).ToHashSet();
+                var keep = _messages.Where(existing => !reconciledKeys.Contains((existing.DeviceId, existing.Folder, existing.Handle))).ToList();
                 keep.AddRange(fresh);
                 _messages.Clear();
                 _messages.AddRange(DeduplicateMessages(keep));
             }
 
-            EngineMessage[] responseRows;
-            lock (_stateGate) responseRows = SortMessages(_messages).Take(limit).ToArray();
+            var responseRows = SelectMessageRows(_history.Load(limit, device.Id), limit, device.Id);
+            if (notifyInbox)
+            {
+                PublishEngineEvent("sms.synced", new Dictionary<string, object?>
+                {
+                    ["deviceId"] = device.Id,
+                    ["deviceName"] = device.Name
+                });
+            }
             return new { ok = true, device = device.Name, deviceId = device.Id, count = responseRows.Length, messages = responseRows.Select(ToBridgeMessage).ToArray() };
         }
         finally
@@ -330,11 +350,17 @@ public sealed class EngineHost : IDisposable
         return Task.FromResult<object>(new { ok = true, count = rows.Length, contacts = rows });
     }
 
-    private Task<object> CallsAsync()
+    private Task<object> CallsAsync(string? deviceMode)
     {
+        // An explicit handset must be filtered before the listing is returned.
+        // Unqualified reads retain the existing whole-bridge cache behavior.
+        var deviceId = string.IsNullOrEmpty(deviceMode) || deviceMode == "all" ? null :
+            deviceMode.StartsWith("device:", StringComparison.Ordinal) ? deviceMode["device:".Length..] : deviceMode;
         CallHistoryRecord[] rows;
         lock (_stateGate) rows = _calls.OrderByDescending(c => ParseTimestamp(c.Timestamp) ?? DateTimeOffset.MinValue).ToArray();
-        return Task.FromResult<object>(new { ok = true, count = rows.Length, calls = rows });
+        if (deviceId is not null)
+            rows = rows.Where(c => c.DeviceId.Equals(deviceId, StringComparison.OrdinalIgnoreCase)).ToArray();
+        return Task.FromResult<object>(new { ok = true, deviceId, count = rows.Length, calls = rows });
     }
 
     private async Task<object> RefreshPbapAsync(string? deviceMode, bool includeContacts, bool includeCalls)
@@ -342,7 +368,7 @@ public sealed class EngineHost : IDisposable
         await _pbapGate.WaitAsync(_cts.Token);
         try
         {
-            var device = await SelectDeviceAsync(deviceMode);
+            var device = await SelectDeviceAsync(deviceMode, updateSelection: false);
             if (device is null) return new { ok = false, error = "No connected mobile phone device available." };
             var result = await _pbapData.SyncAsync(device, 250, includeContacts, includeCalls, _cts.Token);
             lock (_stateGate)
@@ -426,7 +452,7 @@ public sealed class EngineHost : IDisposable
     private async Task<object> CallAsync(string phone, string? deviceMode)
     {
         if (string.IsNullOrWhiteSpace(phone)) return new { ok = false, error = "phone is required" };
-        if (!await _hfpGate.WaitAsync(0)) return new { ok = false, error = "Another HFP operation is already in progress." };
+        if (!await TryEnterUserHfpAsync()) return new { ok = false, error = "Another HFP operation is already in progress." };
         try
         {
             var device = await SelectDeviceAsync(deviceMode);
@@ -446,14 +472,13 @@ public sealed class EngineHost : IDisposable
                     status = HfpResponseLines(response).Any(IsHfpFailureLine) ? "Call Rejected" : "Dial Outcome Unknown" };
             }
             // The dial acknowledgment is not handset call history. PBAP supplies history.
-            _callHeld = false;
             _dialAttemptId = Guid.NewGuid().ToString("N");
             _dialAttemptDeviceId = device.Id;
             return new { ok = true, device = device.Name, deviceId = device.Id, phoneMasked = CoreProtocolUtil.MaskPhone(phone), status = "Dial Accepted", dialAttemptId = _dialAttemptId };
         }
         finally
         {
-            _hfpGate.Release();
+            ExitUserHfp();
         }
     }
 
@@ -480,14 +505,14 @@ public sealed class EngineHost : IDisposable
 
     private async Task<object> HangupAsync(string? deviceId, string? dialAttemptId, string? expectedNumber, string? observedCallId)
     {
-        if (!await _hfpGate.WaitAsync(0)) return new { ok = false, error = "Another HFP operation is already in progress." };
+        if (!await TryEnterUserHfpAsync()) return new { ok = false, error = "Another HFP operation is already in progress." };
         try
         {
             if (!_hfpDialer.IsConnected) return new { ok = false, error = "No active HFP connection." };
             var connectedDeviceId = _hfpDialer.ConnectedDeviceId ?? string.Empty;
-            var requested = deviceId?.StartsWith("device:", StringComparison.OrdinalIgnoreCase) == true ? deviceId[7..] : deviceId;
+            var requested = deviceId;
             // A caller that names a device must not end a call another phone is carrying.
-            if (!string.IsNullOrWhiteSpace(requested) && !connectedDeviceId.Equals(requested, StringComparison.OrdinalIgnoreCase))
+            if (requested is not null && !connectedDeviceId.Equals(requested, StringComparison.Ordinal))
             {
                 return new { ok = false, error = "The requested phone does not hold the active HFP call.", deviceId = connectedDeviceId };
             }
@@ -507,91 +532,369 @@ public sealed class EngineHost : IDisposable
                     observed.State is not ("dialing" or "outgoing_ringing" or "active" or "held"))
                     return new { ok = false, error = "The current handset call does not match this CRM dial attempt.", deviceId = connectedDeviceId };
             }
+            else if (!string.IsNullOrWhiteSpace(expectedNumber) || !string.IsNullOrWhiteSpace(observedCallId))
+            {
+                var observed = await _hfpDialer.ObserveCallAsync(_cts.Token);
+                if (observed.State == "idle" && !string.IsNullOrWhiteSpace(observedCallId))
+                    return new { ok = true, status = "Already idle", deviceId = connectedDeviceId, observedCallId };
+                if (!MatchesObservedCall(observed, expectedNumber, observedCallId) ||
+                    observed.State is not ("active" or "held" or "ringing"))
+                    return new { ok = false, error = "The current handset call does not match this CRM call.", deviceId = connectedDeviceId };
+            }
             var response = await _hfpDialer.HangUpAsync(_cts.Token);
-            var confirmed = IsHangupConfirmed(response);
-            if (confirmed) _callHeld = false;
-            return new { ok = confirmed, status = confirmed ? "Call Ended" : "Hangup Not Confirmed", deviceId = connectedDeviceId, dialAttemptId, rawResponse = response };
+            if (!IsHangupConfirmed(response))
+                return new { ok = false, outcomeUnknown = !HfpResponseLines(response).Any(IsHfpFailureLine),
+                    status = "Hangup Not Confirmed", deviceId = connectedDeviceId, dialAttemptId };
+            var after = await _hfpDialer.ObserveCallAsync(_cts.Token);
+            if (after.State != "idle")
+                return new { ok = false, outcomeUnknown = true, status = "Hangup State Unknown", deviceId = connectedDeviceId, dialAttemptId };
+            return new { ok = true, status = "Call Ended", deviceId = connectedDeviceId, dialAttemptId, observedCallId };
         }
         finally
         {
-            _hfpGate.Release();
+            ExitUserHfp();
         }
     }
 
-    private async Task<object> AnswerAsync(string? deviceId)
+    private async Task<object> AnswerAsync(string? deviceId, string? expectedNumber, string? observedCallId)
     {
-        if (!await _hfpGate.WaitAsync(0)) return new { ok = false, error = "Another HFP operation is already in progress." };
+        if (!await TryEnterUserHfpAsync()) return new { ok = false, error = "Another HFP operation is already in progress." };
         try
         {
             if (!_hfpDialer.IsConnected) return new { ok = false, error = "No active HFP connection." };
             var connectedDeviceId = _hfpDialer.ConnectedDeviceId ?? string.Empty;
-            var requested = deviceId?.StartsWith("device:", StringComparison.OrdinalIgnoreCase) == true ? deviceId[7..] : deviceId;
-            if (!string.IsNullOrWhiteSpace(requested) && !connectedDeviceId.Equals(requested, StringComparison.OrdinalIgnoreCase))
+            var requested = deviceId;
+            if (requested is not null && !connectedDeviceId.Equals(requested, StringComparison.Ordinal))
                 return new { ok = false, error = "The requested phone does not hold the incoming HFP call.", deviceId = connectedDeviceId };
+            var before = await _hfpDialer.ObserveCallAsync(_cts.Token);
+            if (!MatchesIncomingCaller(before, expectedNumber, observedCallId))
+                return new { ok = false, error = IncomingCallerMismatch(before, expectedNumber, observedCallId), deviceId = connectedDeviceId };
             var response = await _hfpDialer.AnswerAsync(_cts.Token);
-            var confirmed = IsHfpCommandConfirmed(response);
-            if (confirmed) _callHeld = false;
-            return new { ok = confirmed, status = confirmed ? "Call Answered" : "Answer Not Confirmed", deviceId = connectedDeviceId, rawResponse = response };
+            if (!IsHfpCommandConfirmed(response))
+                return new { ok = false, outcomeUnknown = !HfpResponseLines(response).Any(IsHfpFailureLine),
+                    status = "Answer Not Confirmed", deviceId = connectedDeviceId };
+            var after = await _hfpDialer.ObserveCallAsync(_cts.Token);
+            if (!ConfirmAnswerTransition(before, after) || !MatchesIncomingCaller(before, expectedNumber, observedCallId))
+                return new { ok = false, outcomeUnknown = true, status = "Answer State Unknown", deviceId = connectedDeviceId };
+            return IncomingControlAck("Call Answered", connectedDeviceId, after.Number ?? before.Number, after.CallId ?? before.CallId);
         }
-        finally { _hfpGate.Release(); }
+        finally { ExitUserHfp(); }
     }
 
-    private async Task<object> DeclineAsync(string? deviceId)
+    private async Task<object> DeclineAsync(string? deviceId, string? expectedNumber, string? observedCallId)
     {
-        if (!await _hfpGate.WaitAsync(0)) return new { ok = false, error = "Another HFP operation is already in progress." };
+        if (!await TryEnterUserHfpAsync()) return new { ok = false, error = "Another HFP operation is already in progress." };
         try
         {
             if (!_hfpDialer.IsConnected) return new { ok = false, error = "No active HFP connection." };
             var connectedDeviceId = _hfpDialer.ConnectedDeviceId ?? string.Empty;
-            var requested = deviceId?.StartsWith("device:", StringComparison.OrdinalIgnoreCase) == true ? deviceId[7..] : deviceId;
-            if (!string.IsNullOrWhiteSpace(requested) && !connectedDeviceId.Equals(requested, StringComparison.OrdinalIgnoreCase))
+            var requested = deviceId;
+            if (requested is not null && !connectedDeviceId.Equals(requested, StringComparison.Ordinal))
                 return new { ok = false, error = "The requested phone does not hold the incoming HFP call.", deviceId = connectedDeviceId };
+            var before = await _hfpDialer.ObserveCallAsync(_cts.Token);
+            if (!MatchesIncomingCaller(before, expectedNumber, observedCallId))
+                return new { ok = false, error = IncomingCallerMismatch(before, expectedNumber, observedCallId), deviceId = connectedDeviceId };
             var response = await _hfpDialer.DeclineAsync(_cts.Token);
-            var confirmed = IsHangupConfirmed(response);
-            if (confirmed) _callHeld = false;
-            return new { ok = confirmed, status = confirmed ? "Call Declined" : "Decline Not Confirmed", deviceId = connectedDeviceId, rawResponse = response };
+            if (!IsHangupConfirmed(response))
+                return new { ok = false, outcomeUnknown = !HfpResponseLines(response).Any(IsHfpFailureLine),
+                    status = "Decline Not Confirmed", deviceId = connectedDeviceId };
+            var after = await _hfpDialer.ObserveCallAsync(_cts.Token);
+            if (after.State != "idle")
+                return new { ok = false, outcomeUnknown = true, status = "Decline State Unknown", deviceId = connectedDeviceId };
+            return IncomingControlAck("Call Declined", connectedDeviceId, before.Number, before.CallId);
         }
-        finally { _hfpGate.Release(); }
+        finally { ExitUserHfp(); }
     }
 
-    private async Task<object> HoldAsync(string? deviceId)
+    private async Task<object> HoldAsync(string? deviceId, string? expectedNumber, string? observedCallId)
     {
-        if (!await _hfpGate.WaitAsync(0)) return new { ok = false, error = "Another HFP operation is already in progress." };
+        if (!await TryEnterUserHfpAsync()) return new { ok = false, error = "Another HFP operation is already in progress." };
         try
         {
             if (!_hfpDialer.IsConnected) return new { ok = false, error = "No active HFP connection." };
             var connectedDeviceId = _hfpDialer.ConnectedDeviceId ?? string.Empty;
-            var requested = deviceId?.StartsWith("device:", StringComparison.OrdinalIgnoreCase) == true ? deviceId[7..] : deviceId;
+            var requested = deviceId;
             // Same guard as hangup: a caller naming a device must not toggle hold on a call another phone is carrying.
-            if (!string.IsNullOrWhiteSpace(requested) && !connectedDeviceId.Equals(requested, StringComparison.OrdinalIgnoreCase))
+            if (requested is not null && !connectedDeviceId.Equals(requested, StringComparison.Ordinal))
             {
                 return new { ok = false, error = "The requested phone does not hold the active HFP call.", deviceId = connectedDeviceId };
             }
+            var before = await _hfpDialer.ObserveCallAsync(_cts.Token);
+            if (before.State is not ("active" or "held") || string.IsNullOrWhiteSpace(before.CallId))
+                return new { ok = false, error = "No single active or held handset call could be confirmed.", deviceId = connectedDeviceId };
+            if (!MatchesObservedCall(before, expectedNumber, observedCallId))
+                return new { ok = false, error = "The current handset call does not match this CRM call.", deviceId = connectedDeviceId };
             var response = await _hfpDialer.ToggleHoldAsync(_cts.Token);
-            var failed = !IsHfpCommandConfirmed(response);
-            if (!failed) _callHeld = !_callHeld;
-            return new { ok = !failed, held = _callHeld, status = failed ? "Hold Failed" : (_callHeld ? "On Hold" : "Resumed"), deviceId = connectedDeviceId, rawResponse = response };
+            if (!IsHfpCommandConfirmed(response))
+                return new { ok = false, outcomeUnknown = !HfpResponseLines(response).Any(IsHfpFailureLine),
+                    status = "Hold Not Confirmed", deviceId = connectedDeviceId };
+            var after = await _hfpDialer.ObserveCallAsync(_cts.Token);
+            var held = ConfirmHoldTransition(before, after);
+            if (held is null || !MatchesObservedCall(after, expectedNumber, observedCallId))
+                return new { ok = false, outcomeUnknown = true, status = "Hold State Unknown", deviceId = connectedDeviceId };
+            return new { ok = true, held = held.Value, status = held.Value ? "On Hold" : "Resumed", deviceId = connectedDeviceId,
+                number = after.Number ?? before.Number ?? "", observedCallId = after.CallId ?? before.CallId ?? "" };
         }
         finally
         {
-            _hfpGate.Release();
+            ExitUserHfp();
         }
     }
 
-    private async Task<object> DtmfAsync(string digit, string? deviceId)
+    internal static bool? ConfirmHoldTransition(
+        (string State, string? Number, string? CallId, bool Outgoing) before,
+        (string State, string? Number, string? CallId, bool Outgoing) after)
+    {
+        if (!SameObservedCall(before, after))
+            return null;
+        return (before.State, after.State) switch
+        {
+            ("active", "held") => true,
+            ("held", "active") => false,
+            _ => null
+        };
+    }
+
+    internal static bool IsObservedIncomingRing((string State, string? Number, string? CallId, bool Outgoing) call)
+        => call.State == "ringing" && !call.Outgoing && !string.IsNullOrWhiteSpace(call.CallId);
+
+    internal static bool MatchesIncomingCaller(
+        (string State, string? Number, string? CallId, bool Outgoing) call,
+        string? expectedNumber,
+        string? observedCallId)
+    {
+        if (!IsObservedIncomingRing(call))
+            return false;
+        if (!string.IsNullOrWhiteSpace(observedCallId) &&
+            !string.Equals(call.CallId, observedCallId, StringComparison.Ordinal))
+            return false;
+        if (!string.IsNullOrWhiteSpace(expectedNumber))
+        {
+            if (string.IsNullOrWhiteSpace(call.Number) ||
+                CallPhoneKey(call.Number) != CallPhoneKey(expectedNumber))
+                return false;
+        }
+        return true;
+    }
+
+    internal static bool MatchesObservedCall(
+        (string State, string? Number, string? CallId, bool Outgoing) call,
+        string? expectedNumber,
+        string? observedCallId)
+    {
+        if (string.IsNullOrWhiteSpace(call.CallId) && string.IsNullOrWhiteSpace(call.Number))
+            return false;
+        if (!string.IsNullOrWhiteSpace(observedCallId) &&
+            !string.Equals(call.CallId, observedCallId, StringComparison.Ordinal))
+            return false;
+        if (!string.IsNullOrWhiteSpace(expectedNumber))
+        {
+            if (string.IsNullOrWhiteSpace(call.Number) ||
+                CallPhoneKey(call.Number) != CallPhoneKey(expectedNumber))
+                return false;
+        }
+        return true;
+    }
+
+    private static string IncomingCallerMismatch(
+        (string State, string? Number, string? CallId, bool Outgoing) call,
+        string? expectedNumber,
+        string? observedCallId)
+    {
+        if (!IsObservedIncomingRing(call))
+            return "No single incoming handset call could be confirmed.";
+        if (!string.IsNullOrWhiteSpace(observedCallId) &&
+            !string.Equals(call.CallId, observedCallId, StringComparison.Ordinal))
+            return "The ringing handset call does not match this CRM incoming call.";
+        if (!string.IsNullOrWhiteSpace(expectedNumber) &&
+            (string.IsNullOrWhiteSpace(call.Number) || CallPhoneKey(call.Number) != CallPhoneKey(expectedNumber)))
+            return "The ringing caller does not match this CRM incoming call.";
+        return "No single incoming handset call could be confirmed.";
+    }
+
+    private static object IncomingControlAck(string status, string deviceId, string? number, string? callId)
+        => new { ok = true, status, deviceId, number = number ?? "", observedCallId = callId ?? "" };
+
+    internal static bool ConfirmAnswerTransition(
+        (string State, string? Number, string? CallId, bool Outgoing) before,
+        (string State, string? Number, string? CallId, bool Outgoing) after)
+        => IsObservedIncomingRing(before) && after.State == "active" && SameObservedCall(before, after);
+
+    private static bool SameObservedCall(
+        (string State, string? Number, string? CallId, bool Outgoing) before,
+        (string State, string? Number, string? CallId, bool Outgoing) after)
+        => !string.IsNullOrWhiteSpace(before.CallId) && before.CallId == after.CallId &&
+            before.Outgoing == after.Outgoing &&
+            (before.Number is null || (after.Number is not null && CallPhoneKey(before.Number) == CallPhoneKey(after.Number)));
+
+    private async Task<object> DtmfAsync(string digit, string? deviceId, string? expectedNumber, string? observedCallId)
     {
         if (digit.Length != 1 || !"0123456789*#".Contains(digit[0]))
             return new { ok = false, error = "Invalid DTMF digit." };
-        if (!await _hfpGate.WaitAsync(0)) return new { ok = false, error = "Another HFP operation is already in progress." };
+        if (!await TryEnterUserHfpAsync()) return new { ok = false, error = "Another HFP operation is already in progress." };
         try
         {
             if (!_hfpDialer.IsConnected) return new { ok = false, error = "No active HFP connection." };
             var connectedDeviceId = _hfpDialer.ConnectedDeviceId ?? string.Empty;
-            var requested = deviceId?.StartsWith("device:", StringComparison.OrdinalIgnoreCase) == true ? deviceId[7..] : deviceId;
-            if (string.IsNullOrWhiteSpace(requested) || !connectedDeviceId.Equals(requested, StringComparison.OrdinalIgnoreCase))
+            var requested = deviceId;
+            if (string.IsNullOrWhiteSpace(requested) || !connectedDeviceId.Equals(requested, StringComparison.Ordinal))
                 return new { ok = false, error = "The requested phone does not hold the active HFP call." };
+            var before = await _hfpDialer.ObserveCallAsync(_cts.Token);
+            if (before.State is not ("active" or "held") || string.IsNullOrWhiteSpace(before.CallId))
+                return new { ok = false, error = "No single active or held handset call could be confirmed.", deviceId = connectedDeviceId };
+            if (!MatchesObservedCall(before, expectedNumber, observedCallId))
+                return new { ok = false, error = "The current handset call does not match this CRM call.", deviceId = connectedDeviceId };
             var confirmed = IsHfpCommandConfirmed(await _hfpDialer.SendDtmfAsync(digit, _cts.Token));
-            return new { ok = confirmed, status = confirmed ? "DTMF Accepted" : "DTMF Not Confirmed", deviceId = connectedDeviceId };
+            if (!confirmed)
+                return new { ok = false, status = "DTMF Not Confirmed", deviceId = connectedDeviceId };
+            var after = await _hfpDialer.ObserveCallAsync(_cts.Token);
+            if (after.State is not ("active" or "held") || !SameObservedCall(before, after) ||
+                !MatchesObservedCall(after, expectedNumber, observedCallId))
+                return new { ok = false, outcomeUnknown = true, status = "DTMF State Unknown", deviceId = connectedDeviceId };
+            return new { ok = true, status = "DTMF Accepted", deviceId = connectedDeviceId,
+                number = after.Number ?? before.Number ?? "", observedCallId = after.CallId ?? before.CallId ?? "" };
+        }
+        finally
+        {
+            ExitUserHfp();
+        }
+    }
+
+    private async Task<bool> TryEnterUserHfpAsync()
+    {
+        Interlocked.Increment(ref _hfpUserWaiters);
+        try
+        {
+            if (await _hfpGate.WaitAsync(TimeSpan.FromSeconds(5)))
+                return true;
+        }
+        catch
+        {
+            Interlocked.Decrement(ref _hfpUserWaiters);
+            throw;
+        }
+        Interlocked.Decrement(ref _hfpUserWaiters);
+        return false;
+    }
+
+    private void ExitUserHfp()
+    {
+        _hfpGate.Release();
+        Interlocked.Decrement(ref _hfpUserWaiters);
+    }
+
+    private async Task MaintainSelectedPhoneLinkAsync(CancellationToken ct)
+    {
+        var planner = new PhoneLinkPlanner();
+        while (!ct.IsCancellationRequested && !_disposed)
+        {
+            try
+            {
+                await Task.Delay(TimeSpan.FromSeconds(4), ct);
+                var epoch = _relay?.ConnectionEpoch ?? 0;
+                if (epoch != _linkEpoch)
+                {
+                    // A new socket did not receive frames queued on the previous one.
+                    planner.ResetAnnouncements();
+                    _linkEpoch = epoch;
+                }
+                await MaintainSelectedPhoneLinkOnceAsync(planner, ct);
+            }
+            catch (OperationCanceledException) when (ct.IsCancellationRequested)
+            {
+                break;
+            }
+            catch (ObjectDisposedException)
+            {
+                break;
+            }
+            catch (Exception ex)
+            {
+                _log.Warn("HFP", $"Selected phone link maintenance failed: {ex.Message}");
+            }
+        }
+    }
+
+    private async Task MaintainSelectedPhoneLinkOnceAsync(PhoneLinkPlanner planner, CancellationToken ct)
+    {
+        var now = DateTimeOffset.UtcNow;
+        var inventoryReliable = false;
+        if (now - _lastInventoryRefresh >= TimeSpan.FromSeconds(15))
+        {
+            try
+            {
+                await RefreshDevicesCoreAsync();
+                _lastInventoryRefresh = now;
+                inventoryReliable = true;
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                _log.Warn("HFP", $"Paired phone refresh failed: {ex.Message}");
+            }
+        }
+
+        string? desiredId;
+        string connectedKey;
+        lock (_stateGate)
+        {
+            var connected = _bluetooth.CurrentDevices
+                .Where(IsLikelyMobilePhone)
+                .Where(IsConnectedDevice)
+                .Select(device => device.Id)
+                .OrderBy(id => id, StringComparer.Ordinal)
+                .ToArray();
+            connectedKey = string.Join("\n", connected);
+            desiredId = _preferredDeviceId is null
+                ? null
+                : connected.FirstOrDefault(id => id.Equals(_preferredDeviceId, StringComparison.OrdinalIgnoreCase));
+        }
+        if (inventoryReliable)
+            AnnounceConnectedPhones(connectedKey);
+        if (Volatile.Read(ref _hfpUserWaiters) > 0 || !await _hfpGate.WaitAsync(0, ct))
+            return;
+        try
+        {
+            if (Volatile.Read(ref _hfpUserWaiters) > 0)
+                return;
+            var linkedId = _hfpDialer.IsConnected ? _hfpDialer.ConnectedDeviceId : null;
+            var decision = planner.Decide(now, desiredId, linkedId, linkedId is not null, commandBusy: false, inventoryReliable);
+            switch (decision.Action)
+            {
+                case PhoneLinkAction.Connect:
+                    var target = FindDevice(decision.DeviceId);
+                    if (target is null)
+                        return;
+                    try
+                    {
+                        await _hfpDialer.ConnectAsync(target, ct);
+                        await _hfpDialer.InitializeAsync(ct);
+                        planner.NoteConnected();
+                        await PublishHandsetObservationAsync(planner, target.Id, target.Name, ct);
+                    }
+                    catch (Exception ex) when (ex is not OperationCanceledException)
+                    {
+                        planner.NoteLinkFault(DateTimeOffset.UtcNow);
+                        _log.Warn("HFP", $"Could not attach HFP for {target.Name}: {ex.Message}");
+                    }
+                    break;
+                case PhoneLinkAction.Observe:
+                    var observedId = decision.DeviceId ?? linkedId ?? string.Empty;
+                    var observedDevice = FindDevice(observedId);
+                    try
+                    {
+                        await PublishHandsetObservationAsync(planner, observedId, observedDevice?.Name ?? string.Empty, ct);
+                    }
+                    catch (Exception ex) when (ex is not OperationCanceledException)
+                    {
+                        planner.NoteLinkFault(DateTimeOffset.UtcNow);
+                        _log.Warn("HFP", $"HFP observation failed: {ex.Message}");
+                    }
+                    break;
+                case PhoneLinkAction.Release:
+                    await _hfpDialer.DisconnectAsync();
+                    planner.NoteReleased();
+                    break;
+            }
         }
         finally
         {
@@ -599,9 +902,48 @@ public sealed class EngineHost : IDisposable
         }
     }
 
-    private async Task<DeviceRecord?> SelectDeviceAsync(string? mode)
+    private async Task PublishHandsetObservationAsync(PhoneLinkPlanner planner, string deviceId, string deviceName, CancellationToken ct)
     {
-        if (!_bluetooth.CurrentDevices.Any()) await RefreshDevicesCoreAsync();
+        var observed = await _hfpDialer.ObserveCallAsync(ct);
+        var snapshot = new PhoneObservation(observed.State, observed.Number, observed.CallId, observed.Outgoing);
+        planner.NoteObservation(snapshot);
+        foreach (var evt in planner.PlanNotifications(deviceId, deviceName, snapshot))
+        {
+            if (PublishEngineEvent(evt.Name, evt.Data))
+                planner.Commit(evt);
+        }
+    }
+
+    private DeviceRecord? FindDevice(string? id)
+        => id is null ? null : _bluetooth.CurrentDevices.FirstOrDefault(device => device.Id.Equals(id, StringComparison.Ordinal));
+
+    private void AnnounceConnectedPhones(string connectedKey)
+    {
+        if (_connectedPhoneSet is null)
+        {
+            _connectedPhoneSet = connectedKey;
+            return;
+        }
+        if (_connectedPhoneSet == connectedKey)
+            return;
+        var previous = _connectedPhoneSet;
+        _connectedPhoneSet = connectedKey;
+        if (!PublishEngineEvent("phone.changed", new Dictionary<string, object?>()))
+            _connectedPhoneSet = previous;
+    }
+
+    private bool PublishEngineEvent(string name, IReadOnlyDictionary<string, object?> data)
+    {
+        if (_relay is null)
+            return true;
+        return _relay.TryPublishEvent(name, data);
+    }
+
+    private async Task<DeviceRecord?> SelectDeviceAsync(string? mode, bool updateSelection = true)
+    {
+        // Cached Windows inventory may outlive a disconnected or newly paired
+        // handset. Refresh before opening a profile, not only on an empty cache.
+        await RefreshDevicesCoreAsync();
         var connected = _bluetooth.CurrentDevices
             .Where(IsLikelyMobilePhone)
             .Where(IsConnectedDevice)
@@ -610,32 +952,33 @@ public sealed class EngineHost : IDisposable
             .ToArray();
         if (connected.Length == 0) return null;
 
-        DeviceRecord chosen;
-        var requested = mode?.StartsWith("device:", StringComparison.OrdinalIgnoreCase) == true ? mode[7..] : mode;
-        var exact = !string.IsNullOrWhiteSpace(requested) && !string.Equals(requested, "selected", StringComparison.OrdinalIgnoreCase) && !string.Equals(requested, "roundrobin", StringComparison.OrdinalIgnoreCase) && !string.Equals(requested, "round-robin", StringComparison.OrdinalIgnoreCase)
-            ? connected.FirstOrDefault(d => d.Id.Equals(requested, StringComparison.OrdinalIgnoreCase))
-            : null;
-        // An explicit phone must never silently send through a different phone.
-        if (exact is null && !string.IsNullOrWhiteSpace(requested) &&
-            !string.Equals(requested, "selected", StringComparison.OrdinalIgnoreCase) &&
-            !string.Equals(requested, "roundrobin", StringComparison.OrdinalIgnoreCase) &&
-            !string.Equals(requested, "round-robin", StringComparison.OrdinalIgnoreCase) &&
-            !string.Equals(requested, "all", StringComparison.OrdinalIgnoreCase)) return null;
         lock (_stateGate)
         {
-            if (exact is not null) chosen = exact;
-            else if (string.Equals(mode, "roundrobin", StringComparison.OrdinalIgnoreCase) || string.Equals(mode, "round-robin", StringComparison.OrdinalIgnoreCase))
-            {
-                chosen = connected[_roundRobinCursor % connected.Length];
+            var chosen = ResolveConnectedDevice(connected, mode, _preferredDeviceId, _roundRobinCursor);
+            if (chosen is null || !updateSelection) return chosen;
+            if (IsRoundRobinMode(mode))
                 _roundRobinCursor = (_roundRobinCursor + 1) % connected.Length;
-            }
-            else
-            {
-                chosen = connected.FirstOrDefault(d => d.Id.Equals(_preferredDeviceId, StringComparison.OrdinalIgnoreCase)) ?? connected[0];
-            }
             _preferredDeviceId = chosen.Id;
+            return chosen;
         }
-        return chosen;
+    }
+
+    private static bool IsRoundRobinMode(string? mode)
+        => string.Equals(mode, "roundrobin", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(mode, "round-robin", StringComparison.OrdinalIgnoreCase);
+
+    internal static DeviceRecord? ResolveConnectedDevice(DeviceRecord[] connected, string? mode, string? preferredDeviceId, int roundRobinCursor)
+    {
+        if (connected.Length == 0) return null;
+        // A device: selector always names a literal handset, even if the
+        // suffix resembles a routing mode. Never fall back for a missing ID.
+        if (mode?.StartsWith("device:", StringComparison.OrdinalIgnoreCase) == true)
+            return connected.FirstOrDefault(d => d.Id.Equals(mode[7..], StringComparison.OrdinalIgnoreCase));
+        if (IsRoundRobinMode(mode))
+            return connected[roundRobinCursor % connected.Length];
+        if (string.IsNullOrWhiteSpace(mode) || string.Equals(mode, "selected", StringComparison.OrdinalIgnoreCase) || string.Equals(mode, "all", StringComparison.OrdinalIgnoreCase))
+            return connected.FirstOrDefault(d => d.Id.Equals(preferredDeviceId, StringComparison.OrdinalIgnoreCase)) ?? connected[0];
+        return connected.FirstOrDefault(d => d.Id.Equals(mode, StringComparison.OrdinalIgnoreCase));
     }
 
     private async Task EnsureMapSessionForDeviceAsync(DeviceRecord device)
@@ -717,10 +1060,14 @@ public sealed class EngineHost : IDisposable
     private static IEnumerable<EngineMessage> DeduplicateMessages(IEnumerable<EngineMessage> messages)
         => SortMessages(messages.GroupBy(m => $"{m.DeviceId}|{m.Folder}|{m.Handle}", StringComparer.OrdinalIgnoreCase).Select(g => g.Last()));
 
+    internal static EngineMessage[] SelectMessageRows(IEnumerable<EngineMessage> messages, int limit, string? deviceId)
+        => SortMessages(deviceId is null ? messages : messages.Where(m => string.Equals(m.DeviceId, deviceId, StringComparison.Ordinal)))
+            .Take(limit).ToArray();
+
     private static IEnumerable<EngineMessage> SortMessages(IEnumerable<EngineMessage> messages)
         => messages.OrderByDescending(m => ParseTimestamp(m.Date) ?? DateTimeOffset.MinValue).ThenByDescending(m => m.Handle, StringComparer.OrdinalIgnoreCase);
 
-    private static bool IsReconciledProvisional(EngineMessage existing, IReadOnlyList<EngineMessage> fresh)
+    internal static bool IsReconciledProvisional(EngineMessage existing, IReadOnlyList<EngineMessage> fresh)
     {
         const string prefix = "local-sent-map-";
         if (!existing.Handle.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)) return false;
@@ -747,7 +1094,7 @@ public sealed class EngineHost : IDisposable
         Preview = message.Body.Length > 160 ? message.Body[..160] + "..." : message.Body
     };
 
-    private static DateTimeOffset? ParseTimestamp(string value)
+    internal static DateTimeOffset? ParseTimestamp(string value)
     {
         if (string.IsNullOrWhiteSpace(value)) return null;
         var formats = new[]
@@ -755,8 +1102,12 @@ public sealed class EngineHost : IDisposable
             "yyyyMMdd'T'HHmmss'Z'", "yyyyMMdd'T'HHmmss", "yyyyMMdd'T'HHmmsszzz", "yyyyMMddHHmmss",
             "yyyy-MM-dd'T'HH:mm:ss'Z'", "yyyy-MM-dd'T'HH:mm:sszzz", "M/d/yyyy h:mm:ss tt", "M/d/yyyy h:mm tt"
         };
-        if (DateTimeOffset.TryParseExact(value.Trim(), formats, System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.AssumeLocal, out var exact)) return exact;
-        return DateTimeOffset.TryParse(value, out var parsed) ? parsed : null;
+        var trimmed = value.Trim();
+        var styles = trimmed.EndsWith("Z", StringComparison.OrdinalIgnoreCase)
+            ? System.Globalization.DateTimeStyles.AssumeUniversal
+            : System.Globalization.DateTimeStyles.AssumeLocal;
+        if (DateTimeOffset.TryParseExact(trimmed, formats, System.Globalization.CultureInfo.InvariantCulture, styles, out var exact)) return exact;
+        return DateTimeOffset.TryParse(trimmed, System.Globalization.CultureInfo.InvariantCulture, styles, out var parsed) ? parsed : null;
     }
 
     private static bool IsLikelyMobilePhone(DeviceRecord device)
@@ -812,6 +1163,8 @@ public sealed class EngineHost : IDisposable
         if (_disposed) return;
         _disposed = true;
         _cts.Cancel();
+        try { _linkTask?.Wait(TimeSpan.FromSeconds(2)); }
+        catch { /* Maintenance stops with the engine. */ }
         _relay?.Dispose();
         _bridge.Dispose();
         _mapSession.Dispose();

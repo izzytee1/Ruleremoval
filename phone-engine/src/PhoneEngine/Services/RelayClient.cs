@@ -1,6 +1,6 @@
 using System.Net.WebSockets;
-using System.Text;
 using System.Text.Json;
+using System.Threading.Channels;
 
 namespace PhoneEngine.Services;
 
@@ -17,14 +17,24 @@ public sealed class RelayClient : IDisposable
 {
     private static readonly TimeSpan InitialRetryDelay = TimeSpan.FromSeconds(2);
     private static readonly TimeSpan MaxRetryDelay = TimeSpan.FromSeconds(60);
+    private static readonly TimeSpan ConnectTimeout = TimeSpan.FromSeconds(15);
+    private static readonly TimeSpan SendTimeout = TimeSpan.FromSeconds(10);
+    private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
+    internal const int EventQueueCapacity = 16;
 
     private readonly DiagnosticLogger _log;
     private readonly BridgeCommandRouter _router;
     private readonly string _relayUrl;
     private readonly CrmRelaySession _session;
-    private readonly JsonSerializerOptions _jsonOptions = new(JsonSerializerDefaults.Web);
+    private readonly Channel<byte[]> _events = Channel.CreateBounded<byte[]>(new BoundedChannelOptions(EventQueueCapacity)
+    {
+        // TryWrite returns false when full instead of blocking the phone.
+        FullMode = BoundedChannelFullMode.Wait,
+        SingleReader = true,
+        SingleWriter = false
+    });
     private readonly CancellationTokenSource _cts = new();
-    private readonly SemaphoreSlim _sendGate = new(1, 1);
+    private long _connectionEpoch;
     private Task? _loopTask;
     private bool _disposed;
 
@@ -36,10 +46,43 @@ public sealed class RelayClient : IDisposable
         _session = session;
     }
 
+    public long ConnectionEpoch => Interlocked.Read(ref _connectionEpoch);
+
+    /// <summary>
+    /// Queue one unsolicited phone event. There is no command id, so the CRM
+    /// cannot mistake it for a reply, and a full or disconnected queue drops
+    /// the frame instead of blocking the phone or replaying a command.
+    /// </summary>
+    public bool TryPublishEvent(string name, IReadOnlyDictionary<string, object?> data)
+    {
+        if (_disposed)
+            return false;
+        try
+        {
+            return _events.Writer.TryWrite(BuildEventFrame(name, data));
+        }
+        catch (ArgumentOutOfRangeException)
+        {
+            return false;
+        }
+    }
+
+    internal static byte[] BuildEventFrame(string name, IReadOnlyDictionary<string, object?> data)
+    {
+        if (name is not ("call.incoming" or "call.state" or "sms.synced" or "phone.changed"))
+            throw new ArgumentOutOfRangeException(nameof(name));
+        return JsonSerializer.SerializeToUtf8Bytes(new Dictionary<string, object?>
+        {
+            ["event"] = name,
+            ["data"] = data
+        }, JsonOptions);
+    }
+
     public void Start()
     {
-        if (_loopTask is not null) return;
-        _loopTask = Task.Run(() => RunForeverAsync(_cts.Token));
+        if (_loopTask is not null || _disposed) return;
+        var token = _cts.Token;
+        _loopTask = Task.Run(() => RunForeverAsync(token));
     }
 
     private async Task RunForeverAsync(CancellationToken ct)
@@ -81,63 +124,137 @@ public sealed class RelayClient : IDisposable
         using var socket = new ClientWebSocket();
         socket.Options.SetRequestHeader("Authorization", "Bearer " + _session.Token);
         socket.Options.SetRequestHeader("X-Organization-ID", _session.OrganizationId);
-        await socket.ConnectAsync(new Uri(_relayUrl), ct);
-        _log.Info("RELAY", $"Connected to {_relayUrl}");
-
-        var buffer = new byte[16 * 1024];
-        while (socket.State == WebSocketState.Open && !ct.IsCancellationRequested)
+        using (var handshake = CancellationTokenSource.CreateLinkedTokenSource(ct))
         {
-            using var stream = new MemoryStream();
-            WebSocketReceiveResult result;
-            do
-            {
-                result = await socket.ReceiveAsync(buffer, ct);
-                if (result.MessageType == WebSocketMessageType.Close)
-                    return (int?)result.CloseStatus is not (4401 or 4403);
-                stream.Write(buffer, 0, result.Count);
-            } while (!result.EndOfMessage);
-
-            var raw = stream.ToArray();
-            // Fire-and-forget: a slow command (an active HFP call) must not
-            // block the read loop from answering an unrelated device poll
-            // that arrives while it is in flight. EngineHost's own gates
-            // (_hfpGate, _mapGate, _pbapGate) already serialize conflicting
-            // hardware operations, the same way concurrent HTTP requests do.
-            _ = HandleCommandAsync(socket, raw, ct);
+            handshake.CancelAfter(ConnectTimeout);
+            await socket.ConnectAsync(new Uri(_relayUrl), handshake.Token);
         }
-        return true;
-    }
+        _log.Info("RELAY", $"Connected to {_relayUrl}");
+        Interlocked.Increment(ref _connectionEpoch);
 
-    private async Task HandleCommandAsync(ClientWebSocket socket, byte[] raw, CancellationToken ct)
-    {
-        string? requestId = null;
+        using var connection = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        var connectionToken = connection.Token;
+        // Each socket has its own write gate. In-flight hardware commands may
+        // outlive a disconnect; their replies must never block a new socket.
+        // The managed gate stays alive with those commands (no WaitHandle).
+        var sendGate = new SemaphoreSlim(1, 1);
+        var pump = PumpEventsAsync(socket, sendGate, connectionToken);
         try
         {
-            var envelope = JsonSerializer.Deserialize<RelayCommand>(raw, _jsonOptions)
+            var buffer = new byte[16 * 1024];
+            while (socket.State == WebSocketState.Open && !connectionToken.IsCancellationRequested)
+            {
+                using var stream = new MemoryStream();
+                WebSocketReceiveResult result;
+                do
+                {
+                    result = await socket.ReceiveAsync(buffer, connectionToken);
+                    if (result.MessageType == WebSocketMessageType.Close)
+                        return (int?)result.CloseStatus is not (4401 or 4403);
+                    stream.Write(buffer, 0, result.Count);
+                } while (!result.EndOfMessage);
+
+                // Do not wait for hardware commands in the read loop. EngineHost
+                // serializes conflicting operations; never replay a command
+                // whose reply was lost during a disconnect.
+                _ = HandleCommandAsync(socket, sendGate, stream.ToArray(), connectionToken);
+            }
+            return true;
+        }
+        finally
+        {
+            connection.Cancel();
+            try { await pump.WaitAsync(TimeSpan.FromSeconds(1)); }
+            catch { /* The pump stops with this socket. */ }
+            while (_events.Reader.TryRead(out _)) { }
+        }
+    }
+
+    private async Task PumpEventsAsync(WebSocket socket, SemaphoreSlim gate, CancellationToken ct)
+    {
+        try
+        {
+            while (await _events.Reader.WaitToReadAsync(ct))
+            {
+                while (_events.Reader.TryRead(out var frame))
+                    await SendFrameAsync(socket, gate, frame, SendTimeout, ct);
+            }
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+        }
+        catch (Exception ex)
+        {
+            // A dropped notification is announced again from the next observation.
+            // It is never turned into another AT or MAP command.
+            _log.Warn("RELAY", $"Relay event was not delivered: {ex.Message}");
+        }
+    }
+
+    private async Task HandleCommandAsync(ClientWebSocket socket, SemaphoreSlim sendGate, byte[] raw, CancellationToken ct)
+    {
+        string? requestId = null;
+        RelayResponse response;
+        try
+        {
+            ct.ThrowIfCancellationRequested();
+            var envelope = JsonSerializer.Deserialize<RelayCommand>(raw, JsonOptions)
                 ?? throw new InvalidOperationException("Empty relay command");
             requestId = envelope.Id;
             var query = envelope.Query ?? new Dictionary<string, string?>();
             var body = envelope.Body ?? new Dictionary<string, JsonElement>();
+            ct.ThrowIfCancellationRequested();
             var outcome = await _router.RouteAsync(envelope.Path, envelope.Method, query, () => Task.FromResult(body));
-            await SendAsync(socket, new RelayResponse(requestId, outcome.StatusCode, outcome.Body), ct);
+            response = new RelayResponse(requestId, outcome.StatusCode, outcome.Body);
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            return;
         }
         catch (Exception ex)
         {
             _log.Error("RELAY", $"Command handling failed: {ex.Message}");
-            if (requestId is not null)
-            {
-                try { await SendAsync(socket, new RelayResponse(requestId, 500, new { ok = false, error = "Bridge request failed. Check engine logs." }), ct); }
-                catch { /* the connection is likely already gone; the reconnect loop recovers it */ }
-            }
+            if (requestId is null) return;
+            response = new RelayResponse(requestId, 500, new { ok = false, error = "Bridge request failed. Check engine logs." });
+        }
+
+        // Dispatch may already have affected a handset. A failed reply must
+        // not be retried, converted into a second reply, or moved to a new socket.
+        if (ct.IsCancellationRequested) return;
+        try
+        {
+            var json = JsonSerializer.SerializeToUtf8Bytes(response, JsonOptions);
+            await SendFrameAsync(socket, sendGate, json, SendTimeout, ct);
+        }
+        catch (Exception ex)
+        {
+            if (!ct.IsCancellationRequested)
+                _log.Warn("RELAY", $"Relay reply lost; command outcome may be uncertain: {ex.Message}");
         }
     }
 
-    private async Task SendAsync(ClientWebSocket socket, RelayResponse response, CancellationToken ct)
+    internal static async Task SendFrameAsync(WebSocket socket, SemaphoreSlim gate, byte[] json, TimeSpan timeout, CancellationToken ct)
     {
-        var json = JsonSerializer.SerializeToUtf8Bytes(response, _jsonOptions);
-        await _sendGate.WaitAsync(ct);
-        try { await socket.SendAsync(json, WebSocketMessageType.Text, endOfMessage: true, ct); }
-        finally { _sendGate.Release(); }
+        using var deadline = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        deadline.CancelAfter(timeout);
+        var entered = false;
+        try
+        {
+            await gate.WaitAsync(deadline.Token);
+            entered = true;
+            await socket.SendAsync(new ArraySegment<byte>(json), WebSocketMessageType.Text, true, deadline.Token);
+        }
+        catch
+        {
+            // A partially written frame is not recoverable on this connection.
+            // Abort only this socket so the receive loop reconnects.
+            socket.Abort();
+            throw;
+        }
+        finally
+        {
+            if (entered) gate.Release();
+        }
     }
 
     public void Dispose()
@@ -146,7 +263,6 @@ public sealed class RelayClient : IDisposable
         _disposed = true;
         _cts.Cancel();
         _cts.Dispose();
-        _sendGate.Dispose();
     }
 
     private sealed record RelayCommand(string Id, string Path, string Method, Dictionary<string, string?>? Query, Dictionary<string, JsonElement>? Body);

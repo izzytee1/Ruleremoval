@@ -19,6 +19,12 @@ API_PORT = 18781
 UI_PORT = 3000
 
 
+def frontend_available() -> bool:
+    if os.environ.get('AURORA_BACKEND_ONLY', '').strip().lower() in {'1', 'true', 'yes'}:
+        return False
+    return (ROOT / 'frontend/node_modules/vite').is_dir()
+
+
 def validate_config() -> str:
     url = os.environ.get('FORGE_DATABASE_URL', '')
     parsed = urlsplit(url)
@@ -27,10 +33,9 @@ def validate_config() -> str:
         raise ValueError('FORGE_DATABASE_URL must identify an isolated loopback PostgreSQL database ending in _test')
     if len(os.environ.get('FORGE_SECRET_KEY', '').strip()) < 32:
         raise ValueError('FORGE_SECRET_KEY must contain at least 32 characters')
-    if not shutil.which('node'):
-        raise ValueError('Node.js is required')
-    if not (ROOT / 'frontend/node_modules/vite').is_dir():
-        raise ValueError('Install frontend dependencies with npm ci first')
+    needs_node = frontend_available() or (ROOT / 'wa-engine/node_modules/express').is_dir()
+    if needs_node and not shutil.which('node'):
+        raise ValueError('Node.js is required when starting the frontend or WhatsApp engine')
     return url.replace('postgresql+asyncpg://', 'postgresql://', 1)
 
 
@@ -83,14 +88,16 @@ def main() -> int:
     processes: list[subprocess.Popen] = []
     try:
         dsn = validate_config()
-        if not port_is_free(API_PORT) or not port_is_free(UI_PORT):
+        start_ui = frontend_available()
+        if not port_is_free(API_PORT) or (start_ui and not port_is_free(UI_PORT)):
             raise RuntimeError('A required port is already in use; stop the other service before starting Aurora')
         asyncio.run(validate_database(dsn))
         env = os.environ.copy()
         env.update({'FORGE_CONFIG_FILE': '', 'FORGE_ENV': 'development', 'FORGE_AUTH_BACKEND': 'crm',
                     'FORGE_SESSION_COOKIE_SECURE': 'false',
-                    'FORGE_ALLOWED_ORIGINS': f'http://127.0.0.1:{UI_PORT},http://localhost:{UI_PORT}',
-                    'FORGE_BACKGROUND_TASKS_ENABLED': env.get('FORGE_BACKGROUND_TASKS_ENABLED', 'false'),
+                    'FORGE_ALLOWED_ORIGINS': env.get('FORGE_ALLOWED_ORIGINS') or f'http://127.0.0.1:{UI_PORT},http://localhost:{UI_PORT}',
+                    'FORGE_BACKGROUND_TASKS_ENABLED': env.get('FORGE_BACKGROUND_TASKS_ENABLED', 'true'),
+                    'FORGE_AURORA_EMAIL_AUTOSYNC_ENABLED': env.get('FORGE_AURORA_EMAIL_AUTOSYNC_ENABLED', 'true'),
                     'FORGE_STORAGE_LOCAL_ROOT': env.get('FORGE_STORAGE_LOCAL_ROOT') or str(ROOT / 'runtime/documents'),
                     'PYTHONPATH': str(ROOT / 'backend/src')})
         handoff = secrets.token_urlsafe(32)
@@ -99,12 +106,16 @@ def main() -> int:
                                 '--port', str(API_PORT), '--no-access-log'], cwd=ROOT / 'backend', env=api_env)
         processes.append(api)
         wait_http(f'http://127.0.0.1:{API_PORT}/health', api, 'forge-crm-backend')
-        ui = subprocess.Popen(['node', str(ROOT / 'frontend/node_modules/vite/bin/vite.js'),
-                               '--host', '127.0.0.1', '--port', str(UI_PORT), '--strictPort'],
-                              cwd=ROOT / 'frontend', env=env)
-        processes.append(ui)
-        wait_http(f'http://127.0.0.1:{UI_PORT}/', ui)
-        print(f'Aurora is ready at http://127.0.0.1:{UI_PORT}/', flush=True)
+        ui = None
+        if start_ui:
+            ui = subprocess.Popen(['node', str(ROOT / 'frontend/node_modules/vite/bin/vite.js'),
+                                   '--host', '127.0.0.1', '--port', str(UI_PORT), '--strictPort'],
+                                  cwd=ROOT / 'frontend', env=env)
+            processes.append(ui)
+            wait_http(f'http://127.0.0.1:{UI_PORT}/', ui)
+            print(f'Aurora is ready at http://127.0.0.1:{UI_PORT}/', flush=True)
+        else:
+            print(f'Aurora backend is ready at http://127.0.0.1:{API_PORT}/ (headless backend-only mode)', flush=True)
         native_env = {key: value for key, value in os.environ.items()
                       if not key.upper().startswith("FORGE_") and key.upper() != "AURORA_LOCAL_LAUNCHER_HANDOFF"}
         native_env.update({"PHONE_ENGINE_RELAY_URL": f"ws://127.0.0.1:{API_PORT}/api/v1/phone/relay",
@@ -122,7 +133,7 @@ def main() -> int:
         else:
             print("WhatsApp: installed dependencies not available.", flush=True)
         # A native approval timeout or a disconnected device must not stop CRM.
-        while api.poll() is None and ui.poll() is None:
+        while api.poll() is None and (ui is None or ui.poll() is None):
             time.sleep(1)
         raise RuntimeError('The API or UI stopped unexpectedly')
     except KeyboardInterrupt:

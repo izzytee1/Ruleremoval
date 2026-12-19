@@ -13,8 +13,26 @@ from fastapi import WebSocket
 log = logging.getLogger(__name__)
 
 
+SOCKET_CLOSE_TIMEOUT_SECONDS = 2.0
+
+
+async def close_relay_socket(socket: WebSocket, *, code: int) -> None:
+    """A stale transport must not hold connection recovery or command failure open."""
+    try:
+        async with asyncio.timeout(SOCKET_CLOSE_TIMEOUT_SECONDS):
+            await socket.close(code=code)
+    except Exception:
+        # The registry has already detached the obsolete socket. Its eventual
+        # disconnect cannot remove a replacement connection.
+        pass
+
+
 class PhoneRelayError(RuntimeError):
     pass
+
+
+class PhoneRelayUnavailable(PhoneRelayError):
+    """A command could not be dispatched; no socket write was attempted."""
 
 
 class PhoneRelayManager:
@@ -55,10 +73,7 @@ class PhoneRelayManager:
             # A single personal bridge is expected; a reconnect (the engine
             # restarted, or a network blip) replaces the stale connection
             # rather than queuing behind it forever.
-            try:
-                await previous.close(code=4409)
-            except Exception:
-                pass
+            await close_relay_socket(previous, code=4409)
         peer = getattr(websocket, "client", None)
         peer_name = f"{peer.host}:{peer.port}" if peer else "unknown"
         if previous is not None and previous is not websocket:
@@ -121,14 +136,24 @@ class PhoneRelayManager:
     ) -> dict[str, Any]:
         socket = self._socket
         if socket is None:
-            raise PhoneRelayError(f"{self.label} is not connected")
+            raise PhoneRelayUnavailable(f"{self.label} is not connected")
         request_id = uuid.uuid4().hex
         future: asyncio.Future = asyncio.get_running_loop().create_future()
         self._pending[request_id] = future
-        envelope = {"id": request_id, "path": path, "method": method, "query": query or {}, "body": body or {}}
+        # Native RelayClient reads URL query parameters as strings or null.
+        # Normalize at the wire boundary, not the internal structured API;
+        # the WhatsApp relay also forwards these as URLSearchParams.
+        wire_query = {
+            key: None if value is None else str(value).lower() if isinstance(value, bool) else str(value)
+            for key, value in (query or {}).items()
+        }
+        envelope = {"id": request_id, "path": path, "method": method, "query": wire_query, "body": body or {}}
         try:
-            await socket.send_text(json.dumps(envelope))
-            response = await asyncio.wait_for(future, timeout=timeout)
+            # The timeout covers transmission as well as the reply. A stalled
+            # WebSocket write must not hold a campaign or health check forever.
+            async with asyncio.timeout(timeout):
+                await socket.send_text(json.dumps(envelope))
+                response = await future
         except asyncio.TimeoutError as exc:
             raise PhoneRelayError(f"{self.label} did not respond in time") from exc
         except PhoneRelayError:
@@ -141,6 +166,12 @@ class PhoneRelayManager:
             raise PhoneRelayError(f"{self.label} send failed: {exc}") from exc
         finally:
             self._pending.pop(request_id, None)
+            if not future.done():
+                future.cancel()
+            elif not future.cancelled():
+                # A disconnect may fail the future while the write is stalled.
+                # Retrieve that error even if the write raised first.
+                future.exception()
         status = response.get("status")
         response_body = response.get("body")
         if not isinstance(status, int) or isinstance(status, bool) or not 200 <= status <= 599:

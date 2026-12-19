@@ -16,20 +16,20 @@ public sealed class BridgeCommandRouter
     public Func<Task<object>>? HealthAsync { get; set; }
     public Func<Task<object>>? DevicesAsync { get; set; }
     public Func<Task<object>>? RefreshDevicesAsync { get; set; }
-    public Func<int, Task<object>>? MessagesAsync { get; set; }
+    public Func<int, string?, Task<object>>? MessagesAsync { get; set; }
     public Func<int, string?, Task<object>>? RefreshInboxAsync { get; set; }
     public Func<Task<object>>? ContactsAsync { get; set; }
     public Func<string?, Task<object>>? RefreshContactsAsync { get; set; }
-    public Func<Task<object>>? CallsAsync { get; set; }
+    public Func<string?, Task<object>>? CallsAsync { get; set; }
     public Func<string?, Task<object>>? RefreshCallsAsync { get; set; }
     public Func<string, string, string?, Task<object>>? SendSmsAsync { get; set; }
     public Func<string, string?, Task<object>>? CallAsync { get; set; }
-    public Func<string?, Task<object>>? AnswerAsync { get; set; }
-    public Func<string?, Task<object>>? DeclineAsync { get; set; }
+    public Func<string?, string?, string?, Task<object>>? AnswerAsync { get; set; }
+    public Func<string?, string?, string?, Task<object>>? DeclineAsync { get; set; }
     public Func<string?, Task<object>>? HandsetCallStateAsync { get; set; }
     public Func<string?, string?, string?, string?, Task<object>>? HangupAsync { get; set; }
-    public Func<string?, Task<object>>? HoldAsync { get; set; }
-    public Func<string, string?, Task<object>>? DtmfAsync { get; set; }
+    public Func<string?, string?, string?, Task<object>>? HoldAsync { get; set; }
+    public Func<string, string?, string?, string?, Task<object>>? DtmfAsync { get; set; }
 
     public BridgeCommandRouter(DiagnosticLogger? log = null)
     {
@@ -62,12 +62,12 @@ public sealed class BridgeCommandRouter
                 "" or "health" => Ok(HealthAsync is null ? new { ok = true, service = "Phone Engine Bridge" } : await HealthAsync()),
                 "devices" => Ok(DevicesAsync is null ? Missing("Devices") : await DevicesAsync()),
                 "refresh-devices" => Ok(RefreshDevicesAsync is null ? Missing("Refresh devices") : await RefreshDevicesAsync()),
-                "messages" => Ok(MessagesAsync is null ? Missing("Messages") : await MessagesAsync(ParseInt(query.GetValueOrDefault("limit"), 250))),
+                "messages" => Ok(MessagesAsync is null ? Missing("Messages") : await MessagesAsync(ParseInt(query.GetValueOrDefault("limit"), 250), query.GetValueOrDefault("device"))),
                 "refresh-inbox" => Ok(RefreshInboxAsync is null ? Missing("Refresh inbox") : await RefreshInboxAsync(ParseInt(query.GetValueOrDefault("limit"), 250), query.GetValueOrDefault("device"))),
                 "diagnostics" => Ok(new { ok = true, entries = (_log?.Entries ?? Array.Empty<PhoneEngine.Models.DiagnosticLogEntry>()).TakeLast(Math.Clamp(ParseInt(query.GetValueOrDefault("limit"), 200), 1, 500)) }),
                 "contacts" => Ok(ContactsAsync is null ? Missing("Contacts") : await ContactsAsync()),
                 "refresh-contacts" => Ok(RefreshContactsAsync is null ? Missing("Refresh contacts") : await RefreshContactsAsync(query.GetValueOrDefault("device"))),
-                "calls" => Ok(CallsAsync is null ? Missing("Calls") : await CallsAsync()),
+                "calls" => Ok(CallsAsync is null ? Missing("Calls") : await CallsAsync(query.GetValueOrDefault("device"))),
                 "refresh-calls" => Ok(RefreshCallsAsync is null ? Missing("Refresh calls") : await RefreshCallsAsync(query.GetValueOrDefault("device"))),
                 "handset-call-state" => Ok(HandsetCallStateAsync is null ? Missing("Handset call state") : await HandsetCallStateAsync(query.GetValueOrDefault("deviceId"))),
                 "send-sms" => await RouteMutationAsync(method, readBodyAsync, async payload => SendSmsAsync is null ? Missing("SMS") : await SendSmsAsync(
@@ -78,16 +78,21 @@ public sealed class BridgeCommandRouter
                     Get(payload, "phone") ?? Get(payload, "number") ?? string.Empty,
                     Get(payload, "deviceMode") ?? Get(payload, "device") ?? "selected")),
                 "answer" => await RouteMutationAsync(method, readBodyAsync, async payload => AnswerAsync is null ? Missing("Answer") : await AnswerAsync(
-                    Get(payload, "deviceId") ?? Get(payload, "device"))),
+                    GetControlDeviceId(payload), Get(payload, "expectedNumber") ?? Get(payload, "phone") ?? Get(payload, "number"),
+                    Get(payload, "observedCallId") ?? Get(payload, "callId"))),
                 "decline" => await RouteMutationAsync(method, readBodyAsync, async payload => DeclineAsync is null ? Missing("Decline") : await DeclineAsync(
-                    Get(payload, "deviceId") ?? Get(payload, "device"))),
+                    GetControlDeviceId(payload), Get(payload, "expectedNumber") ?? Get(payload, "phone") ?? Get(payload, "number"),
+                    Get(payload, "observedCallId") ?? Get(payload, "callId"))),
                 "hangup" => await RouteMutationAsync(method, readBodyAsync, async payload => HangupAsync is null ? Missing("Hangup") : await HangupAsync(
-                    Get(payload, "deviceId") ?? Get(payload, "device"), Get(payload, "dialAttemptId"),
+                    GetControlDeviceId(payload), Get(payload, "dialAttemptId"),
                     Get(payload, "expectedNumber"), Get(payload, "observedCallId"))),
                 "hold" => await RouteMutationAsync(method, readBodyAsync, async payload => HoldAsync is null ? Missing("Hold") : await HoldAsync(
-                    Get(payload, "deviceId") ?? Get(payload, "device"))),
+                    GetControlDeviceId(payload), Get(payload, "expectedNumber") ?? Get(payload, "phone") ?? Get(payload, "number"),
+                    Get(payload, "observedCallId") ?? Get(payload, "callId"))),
                 "dtmf" => await RouteMutationAsync(method, readBodyAsync, async payload => DtmfAsync is null ? Missing("DTMF") : await DtmfAsync(
-                    Get(payload, "digit") ?? string.Empty, Get(payload, "deviceId") ?? Get(payload, "device"))),
+                    Get(payload, "digit") ?? string.Empty, GetControlDeviceId(payload),
+                    Get(payload, "expectedNumber") ?? Get(payload, "phone") ?? Get(payload, "number"),
+                    Get(payload, "observedCallId") ?? Get(payload, "callId"))),
                 _ => Ok(new { ok = false, error = "Unknown endpoint.", endpoints = Endpoints() })
             };
         }
@@ -112,6 +117,16 @@ public sealed class BridgeCommandRouter
     private static BridgeCommandResult Ok(object body) => new(200, body);
 
     private static object Missing(string name) => new { ok = false, error = $"{name} handler not configured." };
+
+    private static string? GetControlDeviceId(Dictionary<string, JsonElement> payload)
+    {
+        // deviceId is already an exact native identity. Only the older
+        // device selector alias accepts a device: prefix.
+        var literal = Get(payload, "deviceId");
+        if (literal is not null) return literal;
+        var selector = Get(payload, "device");
+        return selector?.StartsWith("device:", StringComparison.OrdinalIgnoreCase) == true ? selector[7..] : selector;
+    }
 
     public static string? Get(Dictionary<string, JsonElement> payload, string name)
     {

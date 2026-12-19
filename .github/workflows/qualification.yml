@@ -36,7 +36,7 @@ jobs:
           # The protected base does not list this handoff branch until this pull
           # request merges. Do not load a checker from the pull request head.
           # Re-apply only the fixed metadata rule below, and only for that branch.
-          if [ "$WORK_BRANCH" != "aurora-ownership-phone-handoff" ] && [ "$WORK_BRANCH" != "aurora-maintainer-baseline-remediation" ]; then
+          if [ "$WORK_BRANCH" != "aurora-ownership-phone-handoff" ] && [ "$WORK_BRANCH" != "aurora-maintainer-baseline-remediation" ] && [ "$WORK_BRANCH" != "aurora-ownership-shared-files" ]; then
             exit "$code"
           fi
           if ! grep -qx "Unknown development branch: $WORK_BRANCH" /tmp/ownership-check.txt; then

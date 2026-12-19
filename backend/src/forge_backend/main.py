@@ -91,7 +91,14 @@ def running_campaign_query():
 async def campaign_scheduler(*, email_only: bool = False) -> None:
     while True:
         try:
-            for organization_id in await active_organization_ids():
+            organization_ids = await active_organization_ids()
+        except asyncio.CancelledError:
+            raise
+        except Exception:
+            log.warning("campaign_scheduler failed to list organizations", exc_info=True)
+            organization_ids = []
+        for organization_id in organization_ids:
+            try:
                 async with get_session_factory()() as session:
                     await set_request_context(session, organization_id=organization_id)
                     ids = [] if email_only else list((await session.scalars(running_campaign_query().with_only_columns(SmsCampaign.id)
@@ -126,17 +133,24 @@ async def campaign_scheduler(*, email_only: bool = False) -> None:
                         except Exception:
                             await session.rollback()
                             log.warning("email_campaign_scheduler: org=%s campaign %s failed", organization_id, campaign_id, exc_info=True)
-        except asyncio.CancelledError:
-            raise
-        except Exception:
-            log.warning("campaign_scheduler cycle failed", exc_info=True)
+            except asyncio.CancelledError:
+                raise
+            except Exception:
+                log.warning("campaign_scheduler cycle failed for org=%s", organization_id, exc_info=True)
         await asyncio.sleep(2.5)
 
 
 async def cascade_scheduler() -> None:
     while True:
         try:
-            for organization_id in await active_organization_ids():
+            organization_ids = await active_organization_ids()
+        except asyncio.CancelledError:
+            raise
+        except Exception:
+            log.warning("cascade_scheduler failed to list organizations", exc_info=True)
+            organization_ids = []
+        for organization_id in organization_ids:
+            try:
                 async with get_session_factory()() as session:
                     await set_request_context(session, organization_id=organization_id)
                     ids = list((await session.scalars(select(CascadeRun.id).where(CascadeRun.outcome.is_(None)))).all())
@@ -154,69 +168,100 @@ async def cascade_scheduler() -> None:
                         except Exception:
                             await session.rollback()
                             log.warning("cascade_scheduler: org=%s run %s failed", organization_id, run_id, exc_info=True)
-        except asyncio.CancelledError:
-            raise
-        except Exception:
-            log.warning("cascade_scheduler cycle failed", exc_info=True)
+            except asyncio.CancelledError:
+                raise
+            except Exception:
+                log.warning("cascade_scheduler cycle failed for org=%s", organization_id, exc_info=True)
         await asyncio.sleep(5)
 
 
 async def inbound_scheduler() -> None:
     while True:
         try:
-            for organization_id in await active_organization_ids():
-                async with get_session_factory()() as session:
-                    await set_request_context(session, organization_id=organization_id)
-                    await run_inbound_cycle(session)
-                    result = await enrich_pending_whatsapp_leads(session)
-                    await session.commit()
-                    if result["checked"]:
-                        log.info("WhatsApp automatic sweep org=%s checked=%s found=%s", organization_id, result["checked"], result["found"])
-                await run_private_campaign_cycle(organization_id)
+            organization_ids = await active_organization_ids()
         except asyncio.CancelledError:
             raise
         except Exception:
-            log.warning("inbound_scheduler cycle failed", exc_info=True)
+            log.warning("inbound_scheduler failed to list organizations", exc_info=True)
+            organization_ids = []
+        for organization_id in organization_ids:
+            try:
+                async with get_session_factory()() as session:
+                    await set_request_context(session, organization_id=organization_id)
+                    await run_inbound_cycle(session)
+                    try:
+                        result = await enrich_pending_whatsapp_leads(session)
+                        await session.commit()
+                    except asyncio.CancelledError:
+                        raise
+                    except Exception:
+                        await session.rollback()
+                        log.warning("WhatsApp automatic sweep failed for org=%s", organization_id, exc_info=True)
+                    else:
+                        if result["checked"]:
+                            log.info("WhatsApp automatic sweep org=%s checked=%s found=%s", organization_id, result["checked"], result["found"])
+                await run_private_campaign_cycle(organization_id)
+            except asyncio.CancelledError:
+                raise
+            except Exception:
+                log.warning("inbound_scheduler cycle failed for org=%s", organization_id, exc_info=True)
         await asyncio.sleep(INBOUND_POLL_SECONDS)
 
 
 async def aurora_mail_scheduler() -> None:
     while True:
         try:
-            for organization_id in await active_organization_ids():
+            organization_ids = await active_organization_ids()
+        except asyncio.CancelledError:
+            raise
+        except Exception:
+            log.warning("Aurora receive-only mail sync failed to list organizations", exc_info=True)
+            organization_ids = []
+        for organization_id in organization_ids:
+            try:
                 async with get_session_factory()() as session:
                     await set_request_context(session, organization_id=organization_id)
                     await sync_inbound_email(session)
                     await session.commit()
-        except asyncio.CancelledError:
-            raise
-        except Exception:
-            log.warning("Aurora receive-only mail sync failed")
+            except asyncio.CancelledError:
+                raise
+            except Exception:
+                log.warning("Aurora receive-only mail sync failed for org=%s", organization_id, exc_info=True)
         await asyncio.sleep(INBOUND_POLL_SECONDS)
 
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
     await validate_database_security()
-    tasks = []
+    tasks: list[asyncio.Task] = []
     if settings.background_tasks_enabled:
-        tasks = [asyncio.create_task(campaign_scheduler()), asyncio.create_task(inbound_scheduler()), asyncio.create_task(cascade_scheduler())]
+        tasks = [
+            asyncio.create_task(campaign_scheduler(), name="campaign-scheduler"),
+            asyncio.create_task(inbound_scheduler(), name="inbound-scheduler"),
+            asyncio.create_task(cascade_scheduler(), name="cascade-scheduler"),
+        ]
         if aurora_phone_inventory.enabled():
-            tasks.append(asyncio.create_task(aurora_phone_inventory.run_inventory()))
+            tasks.append(asyncio.create_task(aurora_phone_inventory.run_inventory(), name="aurora-phone-inventory"))
     else:
         log.warning("Aurora background jobs disabled by configuration")
         if settings.aurora_email_campaigns_enabled:
             tasks.append(asyncio.create_task(campaign_scheduler(email_only=True), name="aurora-email-campaigns"))
         if settings.aurora_email_autosync_enabled:
             tasks.append(asyncio.create_task(aurora_mail_scheduler(), name="aurora-email-only"))
+    _app.state.background_tasks = list(tasks)
+    _app.state.background_task_names = [task.get_name() for task in tasks]
     try:
         yield
     finally:
         for task in tasks:
             task.cancel()
-        for task in tasks:
-            with suppress(asyncio.CancelledError):
-                await task
+        if tasks:
+            results = await asyncio.gather(*tasks, return_exceptions=True)
+            for task, outcome in zip(tasks, results):
+                if isinstance(outcome, Exception) and not isinstance(outcome, asyncio.CancelledError):
+                    log.warning("Background task %s raised during shutdown", task.get_name(), exc_info=outcome)
+        _app.state.background_tasks = []
+        _app.state.background_task_names = []
 
 
 app = FastAPI(title="Forge CRM Backend", version="0.9.1", docs_url="/docs", redoc_url=None, lifespan=lifespan)

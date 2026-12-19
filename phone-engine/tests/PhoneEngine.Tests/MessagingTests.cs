@@ -329,6 +329,79 @@ public class MessageHistoryStoreTests : IDisposable
     }
 
     [Fact]
+    public void ReopenedHistoryFiltersDeviceBeforeLimitAndKeepsExactIdentity()
+    {
+        _store.Upsert(new[]
+        {
+            Message("other-2", device: "other", date: "2026-12-18T17:00:00Z"),
+            Message("other-1", device: "other", date: "2026-12-18T16:00:00Z"),
+            Message("selected-2", device: "selected", date: "2026-12-18T15:00:00Z"),
+            Message("selected-1", device: "selected", date: "2026-12-18T14:00:00Z"),
+            Message("case-distinct", device: "SELECTED", date: "2026-12-18T18:00:00Z")
+        });
+        var reopened = new MessageHistoryStore(new DiagnosticLogger(), _folder);
+        Assert.Equal(new[] { "selected-2", "selected-1" }, reopened.Load(2, "selected").Select(m => m.Handle).ToArray());
+        Assert.Empty(reopened.Load(2, "missing"));
+    }
+
+    [Fact]
+    public void PersistentLimitUsesActualTimestampRatherThanLexicalDate()
+    {
+        _store.Upsert(new[]
+        {
+            Message("later", date: "2026-12-18T10:30:00-05:00"),
+            Message("earlier", date: "20261218T150000Z"),
+            Message("invalid", date: "not-a-timestamp")
+        });
+        Assert.Equal("later", Assert.Single(_store.Load(1, "dev-1")).Handle);
+        Assert.Equal(new[] { "later", "earlier", "invalid" }, _store.Load(3, "dev-1").Select(m => m.Handle).ToArray());
+        Assert.Equal(TimeSpan.Zero, EngineHost.ParseTimestamp("20261218T150000Z")!.Value.Offset);
+    }
+
+    [Fact]
+    public void OldAcceptedEvidenceRemainsEligibleBeyondStartupHistoryWindow()
+    {
+        var old = Message("local-sent-map-native-1", folder: "Sent", date: "2026-09-01T00:00:00Z");
+        var other = Message("local-sent-map-native-1", folder: "Sent", device: "other", date: "2026-09-01T00:00:00Z");
+        var unmapped = Message("local-sent-unmapped", folder: "Sent", date: "2026-09-01T00:00:00Z");
+        _store.Upsert(new[] { old, other, unmapped });
+        _store.Upsert(Enumerable.Range(0, 2001).Select(i => Message("new-" + i, date: "2026-12-18T00:00:00Z")));
+        var reopened = new MessageHistoryStore(new DiagnosticLogger(), _folder);
+        Assert.DoesNotContain(reopened.Load(), row => row.Handle == old.Handle);
+        var confirmed = Message("native-1", folder: "Sent", date: "2026-12-18T00:01:00Z");
+        var candidates = reopened.LoadPendingSent("dev-1");
+        Assert.Equal(old.Handle, Assert.Single(candidates).Handle);
+        var reconciled = candidates.Where(row => EngineHost.IsReconciledProvisional(row, new[] { confirmed })).ToArray();
+        Assert.Single(reconciled);
+        reopened.Reconcile(new[] { confirmed }, reconciled);
+        Assert.Empty(reopened.LoadPendingSent("dev-1"));
+        Assert.Single(reopened.LoadPendingSent("other"));
+    }
+
+    [Fact]
+    public void ReconciliationRollsBackProvisionalDeletionWhenConfirmedInsertFails()
+    {
+        var provisional = Message("local-sent-1", folder: "Sent");
+        var confirmed = Message("confirmed-1", folder: "Sent");
+        _store.Upsert(new[] { provisional, Message("unrelated") });
+        using (var connection = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={_store.DatabasePath}"))
+        {
+            connection.Open();
+            using var command = connection.CreateCommand();
+            command.CommandText = "CREATE TRIGGER fail_insert BEFORE INSERT ON message_history WHEN NEW.handle = 'confirmed-1' BEGIN SELECT RAISE(ABORT, 'synthetic insert failure'); END;";
+            command.ExecuteNonQuery();
+            Assert.Throws<Microsoft.Data.Sqlite.SqliteException>(() => _store.Reconcile(new[] { confirmed }, new[] { provisional }));
+            Assert.Equal(new[] { "local-sent-1", "unrelated" }, _store.Load().Select(m => m.Handle).OrderBy(h => h).ToArray());
+            command.CommandText = "DROP TRIGGER fail_insert;";
+            command.ExecuteNonQuery();
+        }
+        _store.Reconcile(new[] { confirmed }, new[] { provisional });
+        _store.Reconcile(new[] { confirmed }, new[] { provisional });
+        var reopened = new MessageHistoryStore(new DiagnosticLogger(), _folder);
+        Assert.Equal(new[] { "confirmed-1", "unrelated" }, reopened.Load().Select(m => m.Handle).OrderBy(h => h).ToArray());
+    }
+
+    [Fact]
     public void EmptyUpsertAndDeleteBatchesAreNoOps()
     {
         _store.Upsert(Array.Empty<EngineMessage>());
@@ -420,5 +493,25 @@ public class MessageHistoryStoreTests : IDisposable
         var loaded = Assert.Single(_store.Load());
         Assert.Equal("h'1; DROP TABLE message_history; --", loaded.Handle);
         Assert.Equal("'; DELETE FROM message_history; --", loaded.Body);
+    }
+}
+
+
+public class SelectedMessageCacheTests
+{
+    [Fact]
+    public void SelectedHandsetIsFilteredBeforeTheRecentLimit()
+    {
+        var rows = new[]
+        {
+            new EngineMessage { DeviceId = "other", Handle = "4", Date = "2026-12-18T15:00:00Z" },
+            new EngineMessage { DeviceId = "other", Handle = "3", Date = "2026-12-18T14:00:00Z" },
+            new EngineMessage { DeviceId = "selected-phone", Handle = "2", Date = "2026-12-18T13:00:00Z" },
+            new EngineMessage { DeviceId = "selected-phone", Handle = "1", Date = "2026-12-18T12:00:00Z" }
+        };
+        Assert.Equal(new[] { "2", "1" }, EngineHost.SelectMessageRows(rows, 2, "selected-phone").Select(row => row.Handle));
+        Assert.Equal(new[] { "4", "3" }, EngineHost.SelectMessageRows(rows, 2, null).Select(row => row.Handle));
+        Assert.Empty(EngineHost.SelectMessageRows(rows, 2, "missing"));
+        Assert.Empty(EngineHost.SelectMessageRows(rows, 2, ""));
     }
 }
