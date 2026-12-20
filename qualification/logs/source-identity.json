@@ -1,0 +1,14 @@
+{
+  "commit": "1480f3f7141d8717c405ab39ca8a442e77c239d6",
+  "tracked_files": 445,
+  "archive_differences": [],
+  "archive_extra": [
+    "START-HERE.txt",
+    "deliverables/QUALIFICATION-REPORT.md",
+    "deliverables/GOOGLE-AI-STUDIO-FRONTEND-GUIDE.md",
+    "deliverables/BUILD-MANIFEST.json",
+    "deliverables/openapi.json",
+    "deliverables/SHA256SUMS.txt",
+    "deliverables/WINDOWS-INSTALL-GUIDE.md"
+  ]
+}

@@ -1,0 +1,5 @@
+Historical upgrade preserves explicit privacy: [{'id': 'qual-private', 'owner_leads_private': True}, {'id': 'qual-shared', 'owner_leads_private': False}]
+Rollback preserves previous state
+Correctly denied: CREATE TABLE public.qualification_forbidden(id int)
+Correctly denied: DELETE FROM public.outbound_reservations
+Restricted role flags and forced RLS verified {'rolsuper': False, 'rolbypassrls': False, 'rolcreatedb': False, 'rolcreaterole': False, 'rolreplication': False}

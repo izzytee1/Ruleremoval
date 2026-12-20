@@ -1,0 +1,20 @@
+Traceback (most recent call last):
+  File "/workspace/Ruleremoval/qualification/database_probe.py", line 40, in <module>
+    asyncio.run(main())
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/runners.py", line 195, in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/runners.py", line 118, in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/base_events.py", line 691, in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+  File "/workspace/Ruleremoval/qualification/database_probe.py", line 19, in main
+    await c.execute("INSERT INTO organizations(id,name,share_owner_leads) VALUES ('qual-shared','Synthetic shared',true),('qual-private','Synthetic private',false)")
+  File "/workspace/aurora-venv/lib/python3.12/site-packages/asyncpg/connection.py", line 377, in execute
+    result = await self._protocol.query(query, timeout)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "asyncpg/protocol/protocol.pyx", line 341, in query
+asyncpg.exceptions.NotNullViolationError: null value in column "slug" of relation "organizations" violates not-null constraint
+DETAIL:  Failing row contains (qual-shared, Synthetic shared, null, t, 2026-12-19 09:24:09.903014+00, {}, t).

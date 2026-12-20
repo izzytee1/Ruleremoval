@@ -1,0 +1,60 @@
+backend/tests/test_object_storage_and_database.py:282:        .with_for_update(skip_locked=True)
+backend/tests/test_failure_paths.py:774:def test_blank_contact_values_are_skipped_when_identities_are_upserted():
+backend/tests/postgres/test_reservations.py:23:        pytest.skip("Disposable PostgreSQL URL not supplied; run the documented PostgreSQL gate")
+backend/tests/test_auto_send_cascade.py:352:        assert sorted(attempts) == [("+12125550100", "accepted"), ("+12125550101", "accepted"), ("+12125550102", "skipped")]
+backend/tests/test_auto_send_cascade.py:381:        assert ("whatsapp", "+1notlinked", "skipped", "Not confirmed on WhatsApp") in results
+backend/tests/test_auto_send_cascade.py:388:def test_emailing_phase_skips_when_no_mailbox_is_connected():
+backend/tests/test_auto_send_cascade.py:403:        assert attempts == [("primary@example.com", "skipped", "No connected mailbox")]
+backend/tests/test_auto_send_cascade.py:723:        # call_index only advances when a number is skipped/failed, not when
+backend/tests/test_auto_send_cascade.py:725:        # status=="ignore" used to skip the call outright (pre "no
+backend/tests/test_auto_send_cascade.py:728:        assert attempts[0][0] != "skipped"
+backend/tests/test_auto_send_cascade.py:777:def test_texting_phase_skips_a_number_opted_out_of_sms(monkeypatch):
+backend/tests/test_auto_send_cascade.py:798:        assert any(status == "skipped" and "opted out" in reason for status, reason in attempts)
+backend/tests/test_auto_send_cascade.py:915:def test_emailing_phase_skips_when_held_by_sending_policy():
+backend/tests/test_auto_send_cascade.py:916:    """Removal Target 69 retired legacy lead_cooldown_hours/get_policy; Retained Rule 20 still skips
+backend/tests/test_auto_send_cascade.py:933:            assert any(a.channel == "email" and a.status == "skipped" for a in attempts)
+backend/tests/test_master07_security.py:110:    query = running_campaign_query().where(SmsCampaign.id == 'campaign-1').with_for_update(skip_locked=True)
+backend/tests/test_backend_function_coverage.py:550:    # to be skipped for a do-not-engage/unsubscribed/ignore lead.
+backend/tests/test_live_events.py:96:def test_a_stalled_tab_is_skipped_instead_of_growing_forever():
+backend/tests/test_scanner_manual_ocr.py:57:        pytest.skip('Native OCR CLI tools required')
+backend/tests/test_scanner_manual_ocr.py:189:        pytest.skip('Native OCR CLI tools required')
+backend/tests/test_grok_shared_startup_and_mail_sync.py:177:def test_sync_inbound_email_skips_overlapping_mailbox_sync(monkeypatch):
+backend/tests/test_grok_shared_startup_and_mail_sync.py:223:        assert second_res["mailboxes_skipped"] == 1
+backend/tests/test_grok_shared_startup_and_mail_sync.py:394:def test_desktop_launcher_backend_only_flag_skips_installed_frontend(monkeypatch, tmp_path):
+backend/tests/test_mail_connect.py:155:def test_autoconnect_skips_a_candidate_whose_smtp_side_refuses(fake_transport):
+backend/tests/test_backend_continuation.py:153:        pytest.skip("Durable manual-send reservation requires isolated PostgreSQL")
+backend/tests/scanner_engine/test_native_ocr.py:16:    pytest.skip('A readable TrueType font is required for the synthetic PDF fixture')
+backend/tests/scanner_engine/test_native_ocr.py:21:        pytest.skip('Ghostscript and Tesseract required for the native OCR gate')
+backend/tests/scanner_engine/test_native_ocr.py:58:        pytest.skip('Poppler and Tesseract required')
+backend/tests/scanner_engine/test_native_ocr.py:83:        pytest.skip('Ghostscript is required to generate the password-protected fixture')
+backend/tests/scanner_engine/test_native_ocr.py:100:        pytest.skip('Poppler and Tesseract required')
+backend/tests/test_email_campaigns.py:224:    assert api.scalar(select(EmailCampaignRecipient)).status == "skipped"
+backend/tests/test_email_campaigns.py:546:        "blocked@example.com": "skipped", "other@example.com": "accepted",
+backend/tests/test_routes_communications.py:335:    assert api.scalar(select(SmsCampaignRecipient)).status == "skipped"
+backend/tests/test_routes_communications.py:484:    assert api.scalar(select(SmsCampaignRecipient)).status == "skipped"
+backend/tests/test_aurora_email_setup.py:42:        pytest.skip("Durable scheduler reservation test requires isolated PostgreSQL")
+backend/tests/test_rep_bridges_and_controls.py:173:def test_a_number_not_on_whatsapp_is_skipped_not_retried(monkeypatch):
+backend/tests/test_rep_bridges_and_controls.py:248:        assert database.run(lambda s: s.get(SmsCampaignRecipient, "r1")).status == "skipped"
+backend/tests/test_routes_leads_and_campaigns.py:107:def test_registry_sync_skips_records_without_an_external_id(api):
+backend/tests/test_routes_leads_and_campaigns.py:143:    assert recipient.status == "skipped"
+backend/tests/test_routes_leads_and_campaigns.py:242:    assert api.scalar(select(SmsCampaignRecipient)).status == "skipped"
+backend/tests/test_routes_leads_and_campaigns.py:524:    assert blocked.status_code == 200 and blocked.json()["recipients_skipped"] == 1
+backend/tests/test_routes_leads_and_campaigns.py:1004:def test_campaign_recipient_whose_phone_belongs_to_different_lead_is_skipped(api, monkeypatch, channel):
+backend/tests/test_routes_leads_and_campaigns.py:1022:    assert api.scalar(select(SmsCampaignRecipient)).status == "skipped"
+backend/tests/test_master10_backend.py:97:        pytest.skip('GPG and Bash are required for backup stream validation')
+backend/tests/test_master10_backend.py:110:        pytest.skip('GPG agent is unavailable in this execution environment: ' + exc.stderr.decode(errors='replace').splitlines()[-1])
+backend/tests/test_inbound_sync.py:141:def test_a_message_missing_its_key_fields_is_skipped(message):
+backend/tests/test_inbound_sync.py:516:def test_a_call_missing_its_key_fields_is_skipped(call):
+backend/tests/test_inbound_sync.py:745:def test_an_email_with_no_sender_address_is_skipped_safely():
+backend/tests/test_inbound_sync.py:993:            pytest.skip("Concurrent history imports require isolated PostgreSQL")
+backend/tests/test_send_limits_end_to_end.py:155:def test_a_mailbox_whose_stored_password_cannot_be_read_is_skipped(monkeypatch):
+backend/tests/test_invalid_email.py:11:the address stays visible on the lead (never removed), and sending skips it.
+backend/tests/test_invalid_email.py:133:def test_a_group_with_no_final_recipient_is_skipped_in_favor_of_one_that_has_it():
+backend/tests/test_invalid_email.py:148:def test_a_final_recipient_with_no_address_after_the_prefix_is_skipped():
+backend/tests/test_invalid_email.py:161:def test_a_group_with_an_address_but_no_action_or_status_is_skipped():
+backend/tests/test_invalid_email.py:345:def test_set_email_invalid_skips_the_event_when_there_is_no_actor_and_no_lead_owner():
+backend/tests/test_key_pool_manager.py:285:def test_get_active_key_skips_a_key_whose_stored_secret_cannot_be_decrypted():
+backend/tests/test_key_pool_manager.py:288:    rotation should skip it and try the next key instead."""
+backend/tests/test_key_pool_manager.py:318:def test_get_active_key_skips_a_cooled_down_candidate_that_sorts_before_an_available_one():
+backend/tests/test_key_pool_manager.py:321:    loop must actually skip past the first candidate it checks, not just
+backend/tests/test_key_pool_manager.py:330:            # Still within the cooldown window, so "cooled" is skipped.

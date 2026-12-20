@@ -1,0 +1,131 @@
+bringing up nodes...
+bringing up nodes...
+
+........................................................................ [  3%]
+........................................................................ [  7%]
+........................................................................ [ 11%]
+........................................................................ [ 15%]
+........................................................................ [ 19%]
+........................................................................ [ 22%]
+........................................................................ [ 26%]
+........................................................................ [ 30%]
+........................................................................ [ 34%]
+........................................................................ [ 38%]
+........................................................................ [ 42%]
+........................................................................ [ 45%]
+........................................................................ [ 49%]
+........................................................................ [ 53%]
+........................................................................ [ 57%]
+........................................................................ [ 61%]
+........................................................................ [ 65%]
+........................................................................ [ 68%]
+........................................................................ [ 72%]
+........................................................................ [ 76%]
+........................................................................ [ 80%]
+........................................................................ [ 84%]
+........................................................................ [ 87%]
+........................................................................ [ 91%]
+........................................................................ [ 95%]
+........................................................................ [ 99%]
+...........                                                              [100%]
+- generated xml file: /workspace/Ruleremoval/qualification/logs/regression.xml -
+================================ tests coverage ================================
+_______________ coverage: platform linux, python 3.12.14-final-0 _______________
+
+Name                                                   Stmts   Miss Branch BrPart  Cover
+----------------------------------------------------------------------------------------
+src/forge_backend/__init__.py                              0      0      0      0   100%
+src/forge_backend/api/account_settings.py                139     18     20      5    82%
+src/forge_backend/api/ai_draft_router.py                  92      4     10      0    96%
+src/forge_backend/api/aurora_selected_phone_cache.py     108     36     40      8    58%
+src/forge_backend/api/auth_router.py                     101     12     16      2    83%
+src/forge_backend/api/campaign_schedule.py                10      0      0      0   100%
+src/forge_backend/api/cascade_router.py                  136     18     30      2    84%
+src/forge_backend/api/dependencies.py                    136     26     62      9    79%
+src/forge_backend/api/email_campaign_router.py           345     58    122     34    78%
+src/forge_backend/api/key_pool_router.py                  48      0      0      0   100%
+src/forge_backend/api/lead_scoring_router.py              26      0      2      0   100%
+src/forge_backend/api/live_router.py                     157     66     50      4    51%
+src/forge_backend/api/phone_router.py                     74      0     18      0   100%
+src/forge_backend/api/private_campaign_router.py         121     74     38      1    30%
+src/forge_backend/api/reps_router.py                      57      4      0      0    93%
+src/forge_backend/api/router.py                         2405    221    836    111    89%
+src/forge_backend/api/scanner_router.py                  776    202    284     50    70%
+src/forge_backend/api/ui_router.py                       294     33     86     12    86%
+src/forge_backend/api/voice_agent_router.py              123     29     10      2    74%
+src/forge_backend/api/wa_router.py                        70      9     10      2    84%
+src/forge_backend/api/workspace_preferences.py            55      3     12      3    91%
+src/forge_backend/core/bounce_detection.py                79      5     40      4    92%
+src/forge_backend/core/config.py                         147      3     48      3    97%
+src/forge_backend/core/crypto.py                          41      2     12      2    92%
+src/forge_backend/core/database.py                        46      0     18      0   100%
+src/forge_backend/core/mail_autoconfig.py                 35      2     12      2    91%
+src/forge_backend/core/request_security.py                44      0     20      0   100%
+src/forge_backend/core/security.py                        68      4     14      2    93%
+src/forge_backend/core/tenant_context.py                   5      0      0      0   100%
+src/forge_backend/main.py                                266     57     56      8    77%
+src/forge_backend/models/__init__.py                       9      0      0      0   100%
+src/forge_backend/models/ai_draft_entities.py             35      0      0      0   100%
+src/forge_backend/models/cascade_entities.py              60      0      0      0   100%
+src/forge_backend/models/entities.py                     427      3     12      1    98%
+src/forge_backend/models/key_pool_entities.py             35      0      0      0   100%
+src/forge_backend/models/lead_scoring_entities.py         15      1      0      0    93%
+src/forge_backend/models/outbound_entities.py             23      0      0      0   100%
+src/forge_backend/models/scanner_entities.py              97      0      0      0   100%
+src/forge_backend/models/tenant_entities.py               36      1      0      0    97%
+src/forge_backend/models/voice_agent_entities.py          22      0      0      0   100%
+src/forge_backend/services/account_management.py          36      4      6      1    88%
+src/forge_backend/services/aurora_lead_history.py        122     30     46     12    70%
+src/forge_backend/services/aurora_phone_inventory.py      58     11     14      4    76%
+src/forge_backend/services/auto_reply_drafts.py          182     21     52      6    86%
+src/forge_backend/services/auto_send_cascade.py          390     28    138     20    91%
+src/forge_backend/services/bridge_pairing.py              85     10     28      8    84%
+src/forge_backend/services/bridge_registry.py            183     25     36      8    83%
+src/forge_backend/services/campaign_audience.py           78      6     32      5    86%
+src/forge_backend/services/campaign_engine.py            276     20     86      6    92%
+src/forge_backend/services/campaign_review.py             22      0     10      0   100%
+src/forge_backend/services/crm_sessions.py                21      0      0      0   100%
+src/forge_backend/services/email_campaign_engine.py      201     30     56      9    84%
+src/forge_backend/services/email_sent_evidence.py         25      1      6      1    94%
+src/forge_backend/services/email_tracking.py              27      3     14      3    85%
+src/forge_backend/services/email_transport.py            133      2     48      3    97%
+src/forge_backend/services/inbound_sync.py               417     21    148     16    93%
+src/forge_backend/services/key_pool_manager.py           117      1     34      1    99%
+src/forge_backend/services/lead_access.py                 80      1     30      1    98%
+src/forge_backend/services/lead_assignment.py             31      0      8      0   100%
+src/forge_backend/services/lead_filters.py               170     18    100     13    86%
+src/forge_backend/services/lead_identity.py              325     10    178      9    96%
+src/forge_backend/services/lead_quality.py               117      1     56      1    99%
+src/forge_backend/services/lead_scoring.py                92      0     32      0   100%
+src/forge_backend/services/lead_workbook.py               97     19     58     14    76%
+src/forge_backend/services/live_events.py                138     19     30      5    86%
+src/forge_backend/services/mail_autoconnect.py            82      7     16      1    92%
+src/forge_backend/services/mail_deliverability.py         75      2     34      4    94%
+src/forge_backend/services/mail_fetch.py                 293     36    114     22    84%
+src/forge_backend/services/mail_sync.py                  193      6     82      6    96%
+src/forge_backend/services/mailbox_access.py              61      5     22      5    88%
+src/forge_backend/services/mca_learning.py                41      0     10      0   100%
+src/forge_backend/services/notifications.py                8      0      0      0   100%
+src/forge_backend/services/object_storage.py             240     34     60      8    85%
+src/forge_backend/services/outbound_reservations.py       61      2     18      2    95%
+src/forge_backend/services/phone_engine.py                97      8     58      4    90%
+src/forge_backend/services/phone_history_identity.py      11      1      2      1    85%
+src/forge_backend/services/phone_relay.py                110      8     34      5    90%
+src/forge_backend/services/private_campaigns.py          154    123     46      2    16%
+src/forge_backend/services/private_mail.py                74     16     30      9    74%
+src/forge_backend/services/private_schedule_store.py     154    124     58      0    14%
+src/forge_backend/services/scanner_authorization.py       25      1      4      1    93%
+src/forge_backend/services/scanner_commit.py             188     36     78     17    76%
+src/forge_backend/services/scanner_intake.py             224     29     72     10    87%
+src/forge_backend/services/scanner_sensitive.py           15      0      4      0   100%
+src/forge_backend/services/scanner_v44_engine.py          90     15     32      5    84%
+src/forge_backend/services/sending_policy.py             166     80     64      8    43%
+src/forge_backend/services/voice_agent.py                240     17     74     12    91%
+src/forge_backend/services/voice_command.py              102     34     28      6    63%
+src/forge_backend/services/wa_engine.py                   38      7     16      2    80%
+src/forge_backend/services/wa_relay.py                    10      2      0      0    80%
+src/forge_backend/services/whatsapp_enrichment.py         71     34     22      4    51%
+----------------------------------------------------------------------------------------
+TOTAL                                                  13009   1799   4102    547    84%
+Coverage JSON written to file ../qualification/logs/coverage.json
+1883 passed in 347.45s (0:05:47)

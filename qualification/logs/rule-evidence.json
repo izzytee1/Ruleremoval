@@ -1,0 +1,4137 @@
+[
+  {
+    "group": 1,
+    "name": "Username/password login",
+    "status": "PARTIAL",
+    "remaining": "Synthetic identity only",
+    "evidence": [
+      {
+        "id": "tests.test_authentication::test_a_hashed_password_verifies_and_a_wrong_one_does_not",
+        "seconds": 0.335,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_authentication::test_thesame_password_hashes_differently_each_time",
+        "seconds": 0.51,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_authentication::test_a_malformed_or_empty_stored_hash_never_verifies[]",
+        "seconds": 0.002,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_authentication::test_a_malformed_or_empty_stored_hash_never_verifies[not-a-hash]",
+        "seconds": 0.001,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_authentication::test_a_malformed_or_empty_stored_hash_never_verifies[pbkdf2_sha256$bad$parts]",
+        "seconds": 0.002,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_authentication::test_a_malformed_or_empty_stored_hash_never_verifies[md5$1$aa$bb]",
+        "seconds": 0.002,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_authentication::test_a_token_verifies_back_to_the_user_id_it_was_issued_for",
+        "seconds": 0.001,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_authentication::test_a_token_signed_with_a_different_key_is_rejected",
+        "seconds": 0.001,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_authentication::test_an_expired_token_is_rejected",
+        "seconds": 0.001,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_authentication::test_a_malformed_token_is_rejected_without_raising[]",
+        "seconds": 0.001,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_authentication::test_a_malformed_token_is_rejected_without_raising[no-dot-here]",
+        "seconds": 0.001,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_authentication::test_a_malformed_token_is_rejected_without_raising[a.b.c]",
+        "seconds": 0.002,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_authentication::test_a_malformed_token_is_rejected_without_raising[onlyonepart]",
+        "seconds": 0.002,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_authentication::test_a_malformed_token_is_rejected_without_raising[.]",
+        "seconds": 0.003,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_authentication::test_a_malformed_token_is_rejected_without_raising[payload.]",
+        "seconds": 0.002,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_authentication::test_flipping_one_character_of_the_signature_invalidates_the_token",
+        "seconds": 0.001,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_authentication::test_a_token_cannot_be_edited_to_claim_a_different_user",
+        "seconds": 0.002,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_authentication::test_logging_in_with_the_right_password_returns_a_working_token",
+        "seconds": 1.547,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_authentication::test_login_is_case_insensitive_on_username",
+        "seconds": 1.197,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_authentication::test_login_rejects_bad_credentials_without_saying_which_part_was_wrong[repone-wrong password]",
+        "seconds": 1.224,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_authentication::test_login_rejects_bad_credentials_without_saying_which_part_was_wrong[nobody-by-this-name-correct horse]",
+        "seconds": 1.658,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_authentication::test_login_rejects_bad_credentials_without_saying_which_part_was_wrong[repone-]",
+        "seconds": 1.621,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_authentication::test_a_deactivated_user_cannot_log_in_even_with_the_right_password",
+        "seconds": 1.511,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_authentication::test_a_user_with_no_password_set_yet_cannot_log_in",
+        "seconds": 1.14,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_authentication::test_missing_credentials_are_refused_by_default",
+        "seconds": 1.23,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_authentication::test_a_malformed_authorization_header_is_refused[not-bearer-at-all]",
+        "seconds": 1.106,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_authentication::test_a_malformed_authorization_header_is_refused[Bearer]",
+        "seconds": 0.868,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_authentication::test_a_malformed_authorization_header_is_refused[Bearer ]",
+        "seconds": 1.104,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_authentication::test_a_malformed_authorization_header_is_refused[Basic dXNlcjpwYXNz]",
+        "seconds": 0.955,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_authentication::test_a_tampered_token_is_refused",
+        "seconds": 1.454,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_authentication::test_a_token_for_a_since_deactivated_user_stops_working",
+        "seconds": 1.836,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_authentication::test_a_token_for_a_deleted_user_stops_working",
+        "seconds": 1.737,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_authentication::test_a_rep_token_is_refused_by_owner_only_routes",
+        "seconds": 2.056,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_authentication::test_a_owner_token_reaches_owner_only_routes",
+        "seconds": 1.577,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_authentication::test_changing_a_password_immediately_invalidates_the_old_one",
+        "seconds": 1.975,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_authentication::test_password_change_revokes_old_tokens",
+        "seconds": 1.923,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_authentication::test_the_command_security_route_no_longer_claims_no_login",
+        "seconds": 1.666,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_authentication::test_http_only_cookie_is_issued_and_revoked_after_password_reset",
+        "seconds": 1.535,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_smtp_diagnostics.TestSmtpDiagnostics::test_authentication_timeout_is_not_a_login_rejection",
+        "seconds": 0.017,
+        "result": "passed"
+      }
+    ]
+  },
+  {
+    "group": 2,
+    "name": "Signed sessions and ordinary expiry",
+    "status": "PARTIAL",
+    "remaining": "No multi-day soak",
+    "evidence": [
+      {
+        "id": "tests.test_authentication::test_a_hashed_password_verifies_and_a_wrong_one_does_not",
+        "seconds": 0.335,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_authentication::test_thesame_password_hashes_differently_each_time",
+        "seconds": 0.51,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_authentication::test_a_malformed_or_empty_stored_hash_never_verifies[]",
+        "seconds": 0.002,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_authentication::test_a_malformed_or_empty_stored_hash_never_verifies[not-a-hash]",
+        "seconds": 0.001,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_authentication::test_a_malformed_or_empty_stored_hash_never_verifies[pbkdf2_sha256$bad$parts]",
+        "seconds": 0.002,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_authentication::test_a_malformed_or_empty_stored_hash_never_verifies[md5$1$aa$bb]",
+        "seconds": 0.002,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_authentication::test_a_token_verifies_back_to_the_user_id_it_was_issued_for",
+        "seconds": 0.001,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_authentication::test_a_token_signed_with_a_different_key_is_rejected",
+        "seconds": 0.001,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_authentication::test_an_expired_token_is_rejected",
+        "seconds": 0.001,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_authentication::test_a_malformed_token_is_rejected_without_raising[]",
+        "seconds": 0.001,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_authentication::test_a_malformed_token_is_rejected_without_raising[no-dot-here]",
+        "seconds": 0.001,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_authentication::test_a_malformed_token_is_rejected_without_raising[a.b.c]",
+        "seconds": 0.002,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_authentication::test_a_malformed_token_is_rejected_without_raising[onlyonepart]",
+        "seconds": 0.002,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_authentication::test_a_malformed_token_is_rejected_without_raising[.]",
+        "seconds": 0.003,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_authentication::test_a_malformed_token_is_rejected_without_raising[payload.]",
+        "seconds": 0.002,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_authentication::test_flipping_one_character_of_the_signature_invalidates_the_token",
+        "seconds": 0.001,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_authentication::test_a_token_cannot_be_edited_to_claim_a_different_user",
+        "seconds": 0.002,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_authentication::test_logging_in_with_the_right_password_returns_a_working_token",
+        "seconds": 1.547,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_authentication::test_login_is_case_insensitive_on_username",
+        "seconds": 1.197,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_authentication::test_login_rejects_bad_credentials_without_saying_which_part_was_wrong[repone-wrong password]",
+        "seconds": 1.224,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_authentication::test_login_rejects_bad_credentials_without_saying_which_part_was_wrong[nobody-by-this-name-correct horse]",
+        "seconds": 1.658,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_authentication::test_login_rejects_bad_credentials_without_saying_which_part_was_wrong[repone-]",
+        "seconds": 1.621,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_authentication::test_a_deactivated_user_cannot_log_in_even_with_the_right_password",
+        "seconds": 1.511,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_authentication::test_a_user_with_no_password_set_yet_cannot_log_in",
+        "seconds": 1.14,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_authentication::test_missing_credentials_are_refused_by_default",
+        "seconds": 1.23,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_authentication::test_a_malformed_authorization_header_is_refused[not-bearer-at-all]",
+        "seconds": 1.106,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_authentication::test_a_malformed_authorization_header_is_refused[Bearer]",
+        "seconds": 0.868,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_authentication::test_a_malformed_authorization_header_is_refused[Bearer ]",
+        "seconds": 1.104,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_authentication::test_a_malformed_authorization_header_is_refused[Basic dXNlcjpwYXNz]",
+        "seconds": 0.955,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_authentication::test_a_tampered_token_is_refused",
+        "seconds": 1.454,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_authentication::test_a_token_for_a_since_deactivated_user_stops_working",
+        "seconds": 1.836,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_authentication::test_a_token_for_a_deleted_user_stops_working",
+        "seconds": 1.737,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_authentication::test_a_rep_token_is_refused_by_owner_only_routes",
+        "seconds": 2.056,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_authentication::test_a_owner_token_reaches_owner_only_routes",
+        "seconds": 1.577,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_authentication::test_changing_a_password_immediately_invalidates_the_old_one",
+        "seconds": 1.975,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_authentication::test_password_change_revokes_old_tokens",
+        "seconds": 1.923,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_authentication::test_the_command_security_route_no_longer_claims_no_login",
+        "seconds": 1.666,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_authentication::test_http_only_cookie_is_issued_and_revoked_after_password_reset",
+        "seconds": 1.535,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_smtp_diagnostics.TestSmtpDiagnostics::test_authentication_timeout_is_not_a_login_rejection",
+        "seconds": 0.017,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_account_settings::test_direct_create_reset_and_deactivate",
+        "seconds": 4.405,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_account_settings_contract::test_rep_creation_requires_password_but_cannot_choose_role",
+        "seconds": 0.001,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_account_settings_contract::test_account_pages_and_unique_routes",
+        "seconds": 0.038,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_account_settings::test_unauthenticated_account_creation_requires_login",
+        "seconds": 0.503,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_account_settings::test_reject_owner_creation_and_removed_invite",
+        "seconds": 1.263,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_account_settings::test_passive_session_does_not_refresh_or_enforce_idle_timeout",
+        "seconds": 1.878,
+        "result": "passed"
+      }
+    ]
+  },
+  {
+    "group": 3,
+    "name": "Logout ends access",
+    "status": "PARTIAL",
+    "remaining": "No browser session integration",
+    "evidence": [
+      {
+        "id": "tests.test_routes_communications::test_wa_logout_is_proxied",
+        "seconds": 1.04,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_chatgpt_phone_operations::test_pairing_uses_persisted_login_and_logout_revokes_bridge",
+        "seconds": 1.64,
+        "result": "passed"
+      },
+      {
+        "id": "tests.postgres.test_auth_rls::test_logout_revokes_bearer_and_parent_linked_helper",
+        "seconds": 0.534,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_wa_relay::test_logout_round_trips_through_the_relay",
+        "seconds": 1.045,
+        "result": "passed"
+      }
+    ]
+  },
+  {
+    "group": 4,
+    "name": "Ben-only rep administration",
+    "status": "PARTIAL",
+    "remaining": "Synthetic owner; no real Ben identity used",
+    "evidence": [
+      {
+        "id": "tests.test_rep_bridges_and_controls::test_retired_manual_bridge_registration_is_not_available[rep]",
+        "seconds": 1.785,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_rep_bridges_and_controls::test_wa_request_goes_through_the_reps_own_bridge",
+        "seconds": 0.014,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_rep_bridges_and_controls::test_a_rep_without_a_connected_bridge_never_falls_back_to_the_house_account",
+        "seconds": 0.003,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_rep_bridges_and_controls::test_command_reps_shows_every_user_with_controls_and_bridges",
+        "seconds": 1.234,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_rep_bridges_and_controls::test_removed_bulk_campaign_routes_absent",
+        "seconds": 0.002,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_rep_bridges_and_controls::test_a_whatsapp_blast_goes_out_from_the_owners_own_whatsapp",
+        "seconds": 1.063,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_rep_bridges_and_controls::test_a_whatsapp_blast_waits_while_the_owners_whatsapp_is_offline",
+        "seconds": 0.994,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_rep_bridges_and_controls::test_a_number_not_on_whatsapp_is_skipped_not_retried",
+        "seconds": 1.192,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_rep_bridges_and_controls::test_campaigns_accept_the_whatsapp_channel",
+        "seconds": 1.934,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_rep_bridges_and_controls::test_retired_manual_bridge_assignment_is_not_available[rep]",
+        "seconds": 1.163,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_rep_bridges_and_controls::test_retired_manual_bridge_assignment_is_not_available[owner]",
+        "seconds": 1.316,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_rep_bridges_and_controls::test_owner_sends_from_a_reps_own_whatsapp",
+        "seconds": 1.186,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_rep_bridges_and_controls::test_a_rep_cannot_send_from_someone_elses_whatsapp[rep]",
+        "seconds": 1.078,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_rep_bridges_and_controls::test_individual_paused_campaign_keeps_recipient_pending",
+        "seconds": 0.004,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_rep_bridges_and_controls::test_optout_added_after_queueing_blocks_whatsapp_dispatch",
+        "seconds": 0.984,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_rep_bridges_and_controls::test_queued_campaign_rechecks_owner_and_recipient_before_provider[inactive_membership]",
+        "seconds": 1.012,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_rep_bridges_and_controls::test_phone_relay_refuses_legacy_house_token",
+        "seconds": 0.007,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_account_settings::test_direct_create_reset_and_deactivate",
+        "seconds": 4.405,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_account_settings_contract::test_rep_creation_requires_password_but_cannot_choose_role",
+        "seconds": 0.001,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_account_settings_contract::test_account_pages_and_unique_routes",
+        "seconds": 0.038,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_account_settings::test_unauthenticated_account_creation_requires_login",
+        "seconds": 0.503,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_account_settings::test_reject_owner_creation_and_removed_invite",
+        "seconds": 1.263,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_account_settings::test_passive_session_does_not_refresh_or_enforce_idle_timeout",
+        "seconds": 1.878,
+        "result": "passed"
+      }
+    ]
+  },
+  {
+    "group": 5,
+    "name": "Unique accounts",
+    "status": "PARTIAL",
+    "remaining": "Concurrent signup behavior limited to existing suite",
+    "evidence": [
+      {
+        "id": "tests.test_account_settings::test_direct_create_reset_and_deactivate",
+        "seconds": 4.405,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_account_settings_contract::test_rep_creation_requires_password_but_cannot_choose_role",
+        "seconds": 0.001,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_account_settings_contract::test_account_pages_and_unique_routes",
+        "seconds": 0.038,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_account_settings::test_unauthenticated_account_creation_requires_login",
+        "seconds": 0.503,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_account_settings::test_reject_owner_creation_and_removed_invite",
+        "seconds": 1.263,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_account_settings::test_passive_session_does_not_refresh_or_enforce_idle_timeout",
+        "seconds": 1.878,
+        "result": "passed"
+      }
+    ]
+  },
+  {
+    "group": 6,
+    "name": "Deactivation revokes access",
+    "status": "PARTIAL",
+    "remaining": "Synthetic account lifecycle",
+    "evidence": [
+      {
+        "id": "tests.test_auto_send_cascade::test_queued_cascade_rechecks_live_authorization_before_dispatch[deactivated_user]",
+        "seconds": 1.257,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_failure_paths::test_bulk_recipients_are_refused_once_the_template_is_deactivated",
+        "seconds": 1.132,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_authentication::test_a_deactivated_user_cannot_log_in_even_with_the_right_password",
+        "seconds": 1.511,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_authentication::test_a_token_for_a_since_deactivated_user_stops_working",
+        "seconds": 1.836,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_deliverability_and_owner_controls::test_only_owner_may_list_deactivated_accounts",
+        "seconds": 2.229,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_routes_against_database::test_listing_users_marks_the_caller_and_hides_deactivated_accounts",
+        "seconds": 1.031,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_routes_against_database::test_archiving_an_sms_template_deactivates_the_campaign_copy",
+        "seconds": 1.335,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_routes_against_database::test_switching_a_template_to_email_deactivates_the_sms_copy_and_keeps_a_subject",
+        "seconds": 1.229,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_scanner_permissions::test_scanner_deactivation_during_engine_discards_upload",
+        "seconds": 1.857,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_account_settings::test_direct_create_reset_and_deactivate",
+        "seconds": 4.405,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_account_settings_contract::test_rep_creation_requires_password_but_cannot_choose_role",
+        "seconds": 0.001,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_account_settings_contract::test_account_pages_and_unique_routes",
+        "seconds": 0.038,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_account_settings::test_unauthenticated_account_creation_requires_login",
+        "seconds": 0.503,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_account_settings::test_reject_owner_creation_and_removed_invite",
+        "seconds": 1.263,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_account_settings::test_passive_session_does_not_refresh_or_enforce_idle_timeout",
+        "seconds": 1.878,
+        "result": "passed"
+      }
+    ]
+  },
+  {
+    "group": 7,
+    "name": "Owner work-account switch and return",
+    "status": "PARTIAL",
+    "remaining": "No frontend one-click verification",
+    "evidence": [
+      {
+        "id": "tests.test_auto_send_cascade::test_lead_settings_master_switch_defaults_off",
+        "seconds": 0.832,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_auto_send_cascade::test_start_cascade_rejects_when_master_switch_is_off",
+        "seconds": 0.936,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_auto_send_cascade::test_router_start_returns_409_when_master_switch_is_off",
+        "seconds": 1.402,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_auto_reply_drafts::test_owner_cannot_change_a_reps_mode_without_switching_work_account",
+        "seconds": 1.062,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_auto_reply_drafts::test_router_owner_cannot_change_a_reps_mode_without_switching",
+        "seconds": 1.206,
+        "result": "passed"
+      },
+      {
+        "id": "tests.scanner_engine.test_mca_detection::test_originator_switch_uses_identity_cadence_and_account",
+        "seconds": 0.155,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_email_campaigns::test_refused_group_switches_sender_without_resending_or_crossing_leads",
+        "seconds": 2.944,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_routes_against_database::test_switching_a_template_to_email_deactivates_the_sms_copy_and_keeps_a_subject",
+        "seconds": 1.229,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_team_access::test_visibility_switch_owner_only_and_legacy_campaign_controls_absent",
+        "seconds": 0.003,
+        "result": "passed"
+      }
+    ]
+  },
+  {
+    "group": 8,
+    "name": "Default shared and owner privacy",
+    "status": "PARTIAL",
+    "remaining": "Seeded privacy upgrade also passed; no production migration audit",
+    "evidence": [
+      {
+        "id": "tests.test_shared_sheet_and_import::test_move_only_visible_leads",
+        "seconds": 0.126,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_shared_sheet_and_import::test_sheet_wide_changes_respect_owner_visibility[rename]",
+        "seconds": 0.094,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_shared_sheet_and_import::test_sheet_wide_changes_respect_owner_visibility[archive]",
+        "seconds": 0.085,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_shared_sheet_and_import::test_sheet_wide_changes_respect_owner_visibility[restore]",
+        "seconds": 0.043,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_shared_sheet_and_import::test_sheet_sync_protects_hidden_leads_and_manages_shared_sheets",
+        "seconds": 0.066,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_shared_sheet_and_import::test_shared_template_listing",
+        "seconds": 0.081,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_shared_sheet_and_import::test_import_never_releases_held_work[sms]",
+        "seconds": 0.004,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_shared_sheet_and_import::test_import_never_releases_held_work[email]",
+        "seconds": 0.002,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_shared_sheet_and_import::test_mixed_rep_sheet_can_be_listed_without_browsing_owner_rows",
+        "seconds": 0.086,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_account_settings::test_direct_create_reset_and_deactivate",
+        "seconds": 4.405,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_continuation_privacy::test_hidden_and_unknown_leads_are_indistinguishable[False-forge_backend.api.cascade_router]",
+        "seconds": 0.002,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_continuation_privacy::test_hidden_and_unknown_leads_are_indistinguishable[False-forge_backend.api.lead_scoring_router]",
+        "seconds": 0.002,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_continuation_privacy::test_hidden_and_unknown_leads_are_indistinguishable[True-forge_backend.api.cascade_router]",
+        "seconds": 0.003,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_continuation_privacy::test_hidden_and_unknown_leads_are_indistinguishable[True-forge_backend.api.lead_scoring_router]",
+        "seconds": 0.003,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_account_settings_contract::test_rep_creation_requires_password_but_cannot_choose_role",
+        "seconds": 0.001,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_account_settings_contract::test_account_pages_and_unique_routes",
+        "seconds": 0.038,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_account_settings::test_unauthenticated_account_creation_requires_login",
+        "seconds": 0.503,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_account_settings::test_reject_owner_creation_and_removed_invite",
+        "seconds": 1.263,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_account_settings::test_passive_session_does_not_refresh_or_enforce_idle_timeout",
+        "seconds": 1.878,
+        "result": "passed"
+      }
+    ]
+  },
+  {
+    "group": 9,
+    "name": "Live phones associated with authenticated rep",
+    "status": "PARTIAL",
+    "remaining": "Physical pairing/grouping pending",
+    "evidence": [
+      {
+        "id": "tests.test_rep_bridges_and_controls::test_retired_manual_bridge_registration_is_not_available[rep]",
+        "seconds": 1.785,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_rep_bridges_and_controls::test_wa_request_goes_through_the_reps_own_bridge",
+        "seconds": 0.014,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_rep_bridges_and_controls::test_a_rep_without_a_connected_bridge_never_falls_back_to_the_house_account",
+        "seconds": 0.003,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_rep_bridges_and_controls::test_command_reps_shows_every_user_with_controls_and_bridges",
+        "seconds": 1.234,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_rep_bridges_and_controls::test_removed_bulk_campaign_routes_absent",
+        "seconds": 0.002,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_rep_bridges_and_controls::test_a_whatsapp_blast_goes_out_from_the_owners_own_whatsapp",
+        "seconds": 1.063,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_rep_bridges_and_controls::test_a_whatsapp_blast_waits_while_the_owners_whatsapp_is_offline",
+        "seconds": 0.994,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_rep_bridges_and_controls::test_a_number_not_on_whatsapp_is_skipped_not_retried",
+        "seconds": 1.192,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_rep_bridges_and_controls::test_campaigns_accept_the_whatsapp_channel",
+        "seconds": 1.934,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_rep_bridges_and_controls::test_retired_manual_bridge_assignment_is_not_available[rep]",
+        "seconds": 1.163,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_rep_bridges_and_controls::test_retired_manual_bridge_assignment_is_not_available[owner]",
+        "seconds": 1.316,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_rep_bridges_and_controls::test_owner_sends_from_a_reps_own_whatsapp",
+        "seconds": 1.186,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_rep_bridges_and_controls::test_a_rep_cannot_send_from_someone_elses_whatsapp[rep]",
+        "seconds": 1.078,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_rep_bridges_and_controls::test_individual_paused_campaign_keeps_recipient_pending",
+        "seconds": 0.004,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_rep_bridges_and_controls::test_optout_added_after_queueing_blocks_whatsapp_dispatch",
+        "seconds": 0.984,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_rep_bridges_and_controls::test_queued_campaign_rechecks_owner_and_recipient_before_provider[inactive_membership]",
+        "seconds": 1.012,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_rep_bridges_and_controls::test_phone_relay_refuses_legacy_house_token",
+        "seconds": 0.007,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_aurora_phone_inventory.PhoneInventoryTests::test_dedup_by_identity_not_display_name",
+        "seconds": 0.011,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_aurora_phone_inventory.PhoneInventoryTests::test_disabled_or_stale_never_exposes_inventory",
+        "seconds": 0.037,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_aurora_phone_inventory.PhoneInventoryTests::test_refreshes_without_browser_and_fails_closed",
+        "seconds": 0.008,
+        "result": "passed"
+      }
+    ]
+  },
+  {
+    "group": 10,
+    "name": "Automatic local PhoneEngine token",
+    "status": "PARTIAL",
+    "remaining": "Windows unit suite passed; physical launch pending",
+    "evidence": [
+      {
+        "id": "tests.test_master09_backend::test_phone_bridge_rejects_unavailable_or_foreign_device_before_fallback",
+        "seconds": 0.035,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_phone_bridge::test_every_phone_read_route_maps_to_engine[GET-/api/v1/phone/health-request_kwargs0-expected_engine0]",
+        "seconds": 0.035,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_phone_bridge::test_every_phone_read_route_maps_to_engine[GET-/api/v1/phone/devices-request_kwargs1-expected_engine1]",
+        "seconds": 0.031,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_phone_bridge::test_every_phone_read_route_maps_to_engine[POST-/api/v1/phone/devices/refresh-request_kwargs2-expected_engine2]",
+        "seconds": 0.049,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_phone_bridge::test_every_phone_read_route_maps_to_engine[GET-/api/v1/phone/messages?limit=17-request_kwargs3-expected_engine3]",
+        "seconds": 0.018,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_phone_bridge::test_every_phone_read_route_maps_to_engine[POST-/api/v1/phone/messages/refresh?limit=19-request_kwargs4-expected_engine4]",
+        "seconds": 0.017,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_phone_bridge::test_every_phone_read_route_maps_to_engine[GET-/api/v1/phone/contacts-request_kwargs5-expected_engine5]",
+        "seconds": 0.055,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_phone_bridge::test_every_phone_read_route_maps_to_engine[POST-/api/v1/phone/contacts/refresh-request_kwargs6-expected_engine6]",
+        "seconds": 0.029,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_phone_bridge::test_every_phone_read_route_maps_to_engine[GET-/api/v1/phone/calls-request_kwargs7-expected_engine7]",
+        "seconds": 0.06,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_phone_bridge::test_every_phone_read_route_maps_to_engine[POST-/api/v1/phone/calls/refresh-request_kwargs8-expected_engine8]",
+        "seconds": 0.03,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_phone_bridge::test_phone_engine_false_result_becomes_bad_gateway",
+        "seconds": 0.065,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_phone_bridge::test_phone_engine_connection_error_becomes_service_unavailable",
+        "seconds": 0.026,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_phone_bridge::test_phone_client_sends_a_scoped_relay_command",
+        "seconds": 0.005,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_phone_bridge::test_rep_phone_health_uses_own_authenticated_bridge",
+        "seconds": 0.003,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_phone_bridge::test_known_disconnected_phone_never_falls_back",
+        "seconds": 0.011,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_headless_contracts::test_phone_bridge_routes_exist_and_require_identity",
+        "seconds": 0.002,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_master11_bridge_security::test_unscoped_bearer_is_not_a_bridge_credential[phone]",
+        "seconds": 0.001,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_master11_bridge_security::test_unscoped_bearer_is_not_a_bridge_credential[wa]",
+        "seconds": 0.009,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_master11_bridge_security::test_no_unauthenticated_house_or_direct_fallback[phone_request-PhoneEngineError]",
+        "seconds": 0.002,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_master11_bridge_security::test_no_unauthenticated_house_or_direct_fallback[wa_request-WaEngineError]",
+        "seconds": 0.001,
+        "result": "passed"
+      }
+    ]
+  },
+  {
+    "group": 11,
+    "name": "Detection and disconnect cleanup",
+    "status": "PARTIAL",
+    "remaining": "Physical Bluetooth pending",
+    "evidence": [
+      {
+        "id": "tests.test_chat1_phone_routing::test_phone_relay_rejects_permanent_token_without_crm_session",
+        "seconds": 0.003,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_chat1_phone_routing::test_phone_relay_uses_current_session_and_cleans_up_on_disconnect",
+        "seconds": 0.003,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_phone_relay::test_send_command_round_trips_through_a_connected_socket",
+        "seconds": 0.012,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_phone_relay::test_a_bridge_error_response_becomes_a_relay_error",
+        "seconds": 0.013,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_phone_relay::test_a_command_with_no_reply_times_out_rather_than_hanging_forever",
+        "seconds": 0.104,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_phone_relay::test_sending_with_no_socket_connected_raises_immediately",
+        "seconds": 0.003,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_phone_relay::test_a_disconnect_rejects_any_command_still_waiting_on_a_reply",
+        "seconds": 0.012,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_phone_relay::test_an_unrelated_second_connection_does_not_clear_the_first",
+        "seconds": 0.001,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_phone_relay::test_a_reconnect_replaces_the_stale_socket_and_closes_it",
+        "seconds": 0.001,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_phone_relay::test_failed_handshake_does_not_replace_a_working_bridge",
+        "seconds": 0.001,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_phone_relay::test_malformed_reply_does_not_break_an_in_flight_command",
+        "seconds": 0.001,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_phone_relay::test_connecting_without_a_token_is_refused",
+        "seconds": 0.013,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_phone_relay::test_connecting_with_the_wrong_token_is_refused",
+        "seconds": 0.018,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_phone_relay::test_a_correct_session_is_accepted_and_marks_the_bridge_connected_then_released",
+        "seconds": 0.007,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_phone_relay::test_disconnected_relay_is_removed_before_watchdog_cleanup",
+        "seconds": 0.002,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_phone_relay::test_permanent_token_cannot_connect_remote_relay",
+        "seconds": 0.006,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_phone_relay::test_phone_request_round_trips_through_the_real_endpoint",
+        "seconds": 0.025,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_phone_relay::test_phone_query_matches_native_string_dictionary[GET-/messages-query0-expected_query0]",
+        "seconds": 0.002,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_phone_relay::test_phone_query_matches_native_string_dictionary[POST-/refresh-inbox-query1-expected_query1]",
+        "seconds": 0.002,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_phone_relay::test_phone_query_matches_native_string_dictionary[GET-/calls-None-expected_query2]",
+        "seconds": 0.002,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_rep_bridges_and_controls::test_phone_relay_refuses_legacy_house_token",
+        "seconds": 0.007,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_aurora_phone_inventory.PhoneInventoryTests::test_dedup_by_identity_not_display_name",
+        "seconds": 0.011,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_aurora_phone_inventory.PhoneInventoryTests::test_disabled_or_stale_never_exposes_inventory",
+        "seconds": 0.037,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_aurora_phone_inventory.PhoneInventoryTests::test_refreshes_without_browser_and_fails_closed",
+        "seconds": 0.008,
+        "result": "passed"
+      }
+    ]
+  },
+  {
+    "group": 12,
+    "name": "Selected phone routing",
+    "status": "PARTIAL",
+    "remaining": "Physical selected handset pending",
+    "evidence": [
+      {
+        "id": "tests.test_chat1_phone_routing::test_duplicate_reports_do_not_duplicate_a_phone",
+        "seconds": 0.001,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_chat1_phone_routing::test_simultaneous_duplicate_ids_are_unavailable",
+        "seconds": 0.002,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_chat1_phone_routing::test_moved_phone_resolves_to_current_connected_report",
+        "seconds": 0.001,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_chat1_phone_routing::test_same_address_across_different_device_ids_is_ambiguous",
+        "seconds": 0.001,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_chat1_phone_routing::test_rotation_resumes_from_persisted_last_sender_and_wraps",
+        "seconds": 0.005,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_chat1_phone_routing::test_fixed_waits_without_substitution",
+        "seconds": 0.003,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_chat1_phone_routing::test_pool_validation_rejects_unknown_and_duplicate_ids",
+        "seconds": 0.003,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_chat1_phone_routing::test_manual_route_uses_current_bridge_after_phone_moves",
+        "seconds": 0.002,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_chat1_phone_routing::test_campaign_inventory_is_grouped_by_verified_active_members",
+        "seconds": 0.004,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_chat1_phone_routing::test_two_pcs_same_member_are_distinct_and_tenant_scoped",
+        "seconds": 0.001,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_chat1_phone_routing::test_same_rep_duplicate_id_on_two_pcs_is_not_routable",
+        "seconds": 0.001,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_chat1_phone_routing::test_exact_device_routes_to_correct_pc_even_when_rep_has_two",
+        "seconds": 0.002,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_chat1_phone_routing::test_revoked_phone_session_cannot_receive_a_command",
+        "seconds": 0.004,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_chat1_phone_routing::test_phone_event_requires_current_session_authorization[False]",
+        "seconds": 0.006,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_chat1_phone_routing::test_phone_event_requires_current_session_authorization[True]",
+        "seconds": 0.002,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_chat1_phone_routing::test_phone_relay_rejects_permanent_token_without_crm_session",
+        "seconds": 0.003,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_chat1_phone_routing::test_phone_relay_uses_current_session_and_cleans_up_on_disconnect",
+        "seconds": 0.003,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_chat1_phone_routing::test_relay_removes_disconnected_registry_entries[False-phone]",
+        "seconds": 0.003,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_chat1_phone_routing::test_relay_removes_disconnected_registry_entries[False-wa]",
+        "seconds": 0.002,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_chat1_phone_routing::test_relay_removes_disconnected_registry_entries[True-phone]",
+        "seconds": 0.005,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_chat1_phone_routing::test_relay_removes_disconnected_registry_entries[True-wa]",
+        "seconds": 0.026,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_chat1_phone_routing::test_disconnected_registry_cleanup_preserves_inflight_handshake[phone]",
+        "seconds": 0.001,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_chat1_phone_routing::test_disconnected_registry_cleanup_preserves_inflight_handshake[wa]",
+        "seconds": 0.002,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_chatgpt_exact_phone_dispatch::test_mutations_bind_exact_native_device[selector0-second]",
+        "seconds": 0.005,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_chatgpt_exact_phone_dispatch::test_mutations_bind_exact_native_device[selector1-second]",
+        "seconds": 0.005,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_chatgpt_exact_phone_dispatch::test_mutations_bind_exact_native_device[selector2-all]",
+        "seconds": 0.005,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_chatgpt_exact_phone_dispatch::test_mutations_bind_exact_native_device[selector3-device:second]",
+        "seconds": 0.005,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_chatgpt_exact_phone_dispatch::test_mutations_bind_exact_native_device[selector4-second]",
+        "seconds": 0.006,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_chatgpt_exact_phone_dispatch::test_invalid_or_conflicting_identity_never_dispatches[selector0]",
+        "seconds": 0.003,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_chatgpt_exact_phone_dispatch::test_invalid_or_conflicting_identity_never_dispatches[selector1]",
+        "seconds": 0.003,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_chatgpt_exact_phone_dispatch::test_invalid_or_conflicting_identity_never_dispatches[selector2]",
+        "seconds": 0.001,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_chatgpt_exact_phone_dispatch::test_invalid_or_conflicting_identity_never_dispatches[selector3]",
+        "seconds": 0.004,
+        "result": "passed"
+      }
+    ]
+  },
+  {
+    "group": 13,
+    "name": "Truthful results and independent actions",
+    "status": "PARTIAL",
+    "remaining": "Real carrier/provider outcomes pending",
+    "evidence": [
+      {
+        "id": "tests.test_smtp_diagnostics.TestSmtpDiagnostics::test_attachment_stays_on_the_message_and_bcc_stays_off_it",
+        "seconds": 0.045,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_smtp_diagnostics.TestSmtpDiagnostics::test_auth",
+        "seconds": 0.033,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_smtp_diagnostics.TestSmtpDiagnostics::test_authentication_timeout_is_not_a_login_rejection",
+        "seconds": 0.017,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_smtp_diagnostics.TestSmtpDiagnostics::test_connection_timeout_is_not_acceptance_or_rejection",
+        "seconds": 0.01,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_smtp_diagnostics.TestSmtpDiagnostics::test_disconnect_does_not_claim_rejection_or_suggest_retry",
+        "seconds": 0.011,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_smtp_diagnostics.TestSmtpDiagnostics::test_empty_reply_is_not_confused_with_a_provider_reason",
+        "seconds": 0.01,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_smtp_diagnostics.TestSmtpDiagnostics::test_missing_header",
+        "seconds": 0.018,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_smtp_diagnostics.TestSmtpDiagnostics::test_quoted_display_name_and_envelope_only_bcc",
+        "seconds": 0.01,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_smtp_diagnostics.TestSmtpDiagnostics::test_recipients",
+        "seconds": 0.01,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_smtp_diagnostics.TestSmtpDiagnostics::test_sender",
+        "seconds": 0.01,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_smtp_diagnostics.TestSmtpDiagnostics::test_success_and_headers",
+        "seconds": 0.038,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_smtp_diagnostics.TestSmtpDiagnostics::test_unknown",
+        "seconds": 0.012,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_chat2_independent_operations::test_distinct_jobs_can_share_destination[EmailCampaignRecipient-email_address-repeat@example.test-extra0]",
+        "seconds": 0.029,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_chat2_independent_operations::test_distinct_jobs_can_share_destination[SmsCampaignRecipient-phone_number-+12125550100-extra1]",
+        "seconds": 0.018,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_chat2_independent_operations::test_manual_operations_do_not_require_a_key",
+        "seconds": 0.004,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_chat2_independent_operations::test_invalid_flag_is_not_unsubscribe",
+        "seconds": 0.004,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_chat2_independent_operations::test_private_manual_send_twice_without_key",
+        "seconds": 0.004,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_chat2_independent_operations::test_campaign_dispatch_keeps_independent_jobs_separate",
+        "seconds": 0.021,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_sms_sent_evidence::test_sms_acceptance_requires_exact_authenticated_sent_folder_evidence[sms-rep]",
+        "seconds": 1.031,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_sms_sent_evidence::test_sms_acceptance_requires_exact_authenticated_sent_folder_evidence[sms-other]",
+        "seconds": 0.934,
+        "result": "passed"
+      }
+    ]
+  },
+  {
+    "group": 14,
+    "name": "WhatsApp connection authentication",
+    "status": "PARTIAL",
+    "remaining": "Actual authenticated provider session pending",
+    "evidence": [
+      {
+        "id": "tests.test_wa_relay::test_wrong_or_missing_token_is_refused",
+        "seconds": 0.73,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_wa_relay::test_qr_round_trips_through_the_relay",
+        "seconds": 1.124,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_wa_relay::test_logout_round_trips_through_the_relay",
+        "seconds": 1.045,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_wa_relay::test_profile_check_marks_whatsapp_numbers_mobile",
+        "seconds": 1.619,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_wa_relay::test_inline_query_is_moved_into_the_envelope",
+        "seconds": 0.012,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_master11_bridge_security::test_unscoped_bearer_is_not_a_bridge_credential[phone]",
+        "seconds": 0.001,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_master11_bridge_security::test_unscoped_bearer_is_not_a_bridge_credential[wa]",
+        "seconds": 0.009,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_master11_bridge_security::test_no_unauthenticated_house_or_direct_fallback[phone_request-PhoneEngineError]",
+        "seconds": 0.002,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_master11_bridge_security::test_no_unauthenticated_house_or_direct_fallback[wa_request-WaEngineError]",
+        "seconds": 0.001,
+        "result": "passed"
+      }
+    ]
+  },
+  {
+    "group": 15,
+    "name": "WhatsApp normal linking",
+    "status": "PARTIAL",
+    "remaining": "WhatsApp 10 tests also pass; QR scan pending",
+    "evidence": [
+      {
+        "id": "tests.test_wa_relay::test_wrong_or_missing_token_is_refused",
+        "seconds": 0.73,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_wa_relay::test_qr_round_trips_through_the_relay",
+        "seconds": 1.124,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_wa_relay::test_logout_round_trips_through_the_relay",
+        "seconds": 1.045,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_wa_relay::test_profile_check_marks_whatsapp_numbers_mobile",
+        "seconds": 1.619,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_wa_relay::test_inline_query_is_moved_into_the_envelope",
+        "seconds": 0.012,
+        "result": "passed"
+      }
+    ]
+  },
+  {
+    "group": 16,
+    "name": "Exact company-domain sharing",
+    "status": "PARTIAL",
+    "remaining": "Five independent domain boundary probes also pass",
+    "evidence": [
+      {
+        "id": "tests.test_member_mailbox_access::test_mailbox_domain_scope_is_identical_for_owner_and_rep",
+        "seconds": 0.07,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_member_mailbox_access::test_anonymous_identity_is_denied_without_database_lookup",
+        "seconds": 0.002,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_member_mailbox_access::test_removed_control_and_grant_routes_and_scheduler",
+        "seconds": 0.004,
+        "result": "passed"
+      }
+    ]
+  },
+  {
+    "group": 17,
+    "name": "Personal mail default-off and provider-only privacy",
+    "status": "PARTIAL",
+    "remaining": "Historical backups/browser persistence and live-provider consent flows untested",
+    "evidence": [
+      {
+        "id": "tests.test_private_provider_mail::test_company_domain[work@scottdaleinvestments.com-True]",
+        "seconds": 0.001,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_private_provider_mail::test_company_domain[ Work@SCOTTDALEINVESTMENTS.COM -True]",
+        "seconds": 0.001,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_private_provider_mail::test_company_domain[work@scottdaleinvestments.com.evil.test-False]",
+        "seconds": 0.001,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_private_provider_mail::test_company_domain[work@sub.scottdaleinvestments.com-False]",
+        "seconds": 0.001,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_private_provider_mail::test_company_domain[@scottdaleinvestments.com-False]",
+        "seconds": 0.001,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_private_provider_mail::test_company_domain[x@y@scottdaleinvestments.com-False]",
+        "seconds": 0.001,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_private_provider_mail::test_company_domain[work@example.test-False]",
+        "seconds": 0.001,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_private_provider_mail::test_private_content_never_enters_sync_or_import",
+        "seconds": 0.003,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_private_provider_mail::test_private_provider_read_is_transient_and_owner_only",
+        "seconds": 0.002,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_private_provider_mail::test_sent_copy_only_at_provider",
+        "seconds": 0.021,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_private_provider_mail::test_private_attachment_send_is_memory_only",
+        "seconds": 0.032,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_private_provider_mail::test_invalid_memory_attachment_rejected[%%%%-text/plain-422]",
+        "seconds": 0.002,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_private_provider_mail::test_invalid_memory_attachment_rejected[YWJj-application/pdf-415]",
+        "seconds": 0.002,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_private_provider_mail::test_invalid_memory_attachment_rejected[YWJjZA==-text/plain-413]",
+        "seconds": 0.001,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_private_provider_mail::test_private_history_page_is_provider_only_and_has_no_date_cutoff",
+        "seconds": 0.002,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_private_provider_mail::test_raw_private_history_page_and_offset",
+        "seconds": 0.011,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_private_provider_mail::test_private_definite_failure_records_only_reservation_and_unknown_stays_reserved",
+        "seconds": 0.004,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_continuation_privacy::test_hidden_and_unknown_leads_are_indistinguishable[False-forge_backend.api.cascade_router]",
+        "seconds": 0.002,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_continuation_privacy::test_hidden_and_unknown_leads_are_indistinguishable[False-forge_backend.api.lead_scoring_router]",
+        "seconds": 0.002,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_continuation_privacy::test_hidden_and_unknown_leads_are_indistinguishable[True-forge_backend.api.cascade_router]",
+        "seconds": 0.003,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_continuation_privacy::test_hidden_and_unknown_leads_are_indistinguishable[True-forge_backend.api.lead_scoring_router]",
+        "seconds": 0.003,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_member_mailbox_access::test_mailbox_domain_scope_is_identical_for_owner_and_rep",
+        "seconds": 0.07,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_member_mailbox_access::test_anonymous_identity_is_denied_without_database_lookup",
+        "seconds": 0.002,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_member_mailbox_access::test_removed_control_and_grant_routes_and_scheduler",
+        "seconds": 0.004,
+        "result": "passed"
+      }
+    ]
+  },
+  {
+    "group": 18,
+    "name": "Secure mail connections",
+    "status": "PARTIAL",
+    "remaining": "Live provider TLS/authentication pending",
+    "evidence": [
+      {
+        "id": "tests.test_mail_connect::test_a_password_encrypts_and_decrypts_back_to_itself",
+        "seconds": 0.002,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_mail_connect::test_thesame_password_encrypts_differently_each_time",
+        "seconds": 0.001,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_mail_connect::test_an_empty_password_encrypts_and_decrypts_to_empty",
+        "seconds": 0.001,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_mail_connect::test_a_tampered_or_garbage_token_never_decrypts",
+        "seconds": 0.001,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_mail_connect::test_candidates_are_guessed_from_the_email_domain",
+        "seconds": 0.001,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_mail_connect::test_google_and_microsoft_addresses_are_rejected_up_front[rep@gmail.com]",
+        "seconds": 0.001,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_mail_connect::test_google_and_microsoft_addresses_are_rejected_up_front[rep@GoogleMail.com]",
+        "seconds": 0.001,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_mail_connect::test_google_and_microsoft_addresses_are_rejected_up_front[rep@outlook.com]",
+        "seconds": 0.001,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_mail_connect::test_google_and_microsoft_addresses_are_rejected_up_front[rep@hotmail.com]",
+        "seconds": 0.001,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_mail_connect::test_google_and_microsoft_addresses_are_rejected_up_front[rep@live.com]",
+        "seconds": 0.001,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_mail_connect::test_an_address_with_no_real_domain_is_rejected[not-an-email]",
+        "seconds": 0.001,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_mail_connect::test_an_address_with_no_real_domain_is_rejected[@example.com]",
+        "seconds": 0.001,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_mail_connect::test_an_address_with_no_real_domain_is_rejected[rep@]",
+        "seconds": 0.001,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_mail_connect::test_candidates_contain_no_duplicate_server_combinations",
+        "seconds": 0.001,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_mail_connect::test_autoconnect_finds_the_first_candidate_that_really_logs_in",
+        "seconds": 0.013,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_mail_connect::test_autoconnect_skips_a_candidate_whose_smtp_side_refuses",
+        "seconds": 0.076,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_mail_connect::test_autoconnect_raises_with_the_wrong_password",
+        "seconds": 0.046,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_mail_connect::test_autoconnect_raises_when_no_candidate_host_exists",
+        "seconds": 0.078,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_mail_connect::test_autoconnect_never_touches_the_network_for_a_blocked_provider",
+        "seconds": 0.001,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_mail_connect::test_parse_message_reads_a_plain_text_email",
+        "seconds": 0.005,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_mail_connect::test_parse_message_reads_html_and_an_attachment",
+        "seconds": 0.013,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_mail_connect::test_parse_message_reads_an_encoded_subject",
+        "seconds": 0.004,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_mail_connect::test_folder_names_parse_out_of_list_response_lines[(\\HasNoChildren) \"/\" \"INBOX\"-INBOX]",
+        "seconds": 0.001,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_mail_connect::test_folder_names_parse_out_of_list_response_lines[(\\HasChildren) \"/\" \"INBOX/Archive\"-INBOX/Archive]",
+        "seconds": 0.001,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_mail_connect::test_folder_names_parse_out_of_list_response_lines[(\\Noselect) \"/\" \"[Gmail]\"-[Gmail]]",
+        "seconds": 0.001,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_mail_connect::test_list_and_fetch_pulls_messages_from_every_folder",
+        "seconds": 0.012,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_mail_connect::test_list_and_fetch_raises_on_a_bad_login",
+        "seconds": 0.007,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_mail_connect::test_list_and_fetch_raises_when_the_server_is_unreachable",
+        "seconds": 0.007,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_mail_connect::test_sync_mailbox_writes_real_folders_and_messages",
+        "seconds": 0.896,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_mail_connect::test_sync_mailbox_records_the_error_state_on_failure",
+        "seconds": 1.177,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_mail_connect::test_a_rep_connects_their_own_mailbox_and_it_is_synced_immediately",
+        "seconds": 1.153,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_mail_connect::test_private_gmail_is_refused_without_opt_in_or_connection_attempt",
+        "seconds": 1.096,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_mail_connect::test_connecting_with_the_wrong_password_reports_unavailable_not_success",
+        "seconds": 1.071,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_mail_connect::test_a_rep_cannot_take_over_another_operators_already_connected_mailbox[rep]",
+        "seconds": 1.319,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_mail_connect::test_connecting_with_a_malformed_email_address_is_a_validation_error",
+        "seconds": 1.042,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_mail_connect::test_a_connect_whose_first_sync_fails_still_keeps_the_mailbox_with_an_error",
+        "seconds": 1.071,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_mail_connect::test_resyncing_pulls_mail_again_for_the_owner",
+        "seconds": 1.113,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_mail_connect::test_resyncing_a_mailbox_that_was_never_connected_is_unavailable",
+        "seconds": 0.943,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_mail_connect::test_a_rep_cannot_resync_someone_elses_mailbox[rep]",
+        "seconds": 1.123,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_mail_connect::test_a_failed_resync_marks_the_mailbox_with_an_error_and_reports_it",
+        "seconds": 1.129,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_mail_connect::test_list_folder_quoted_names_and_delimiters[(\\HasNoChildren) \".\" \"Sent Items\"-Sent Items]",
+        "seconds": 0.003,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_mail_connect::test_list_folder_quoted_names_and_delimiters[(\\HasNoChildren) NIL \"Personal Mail\"-Personal Mail]",
+        "seconds": 0.001,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_mail_connect::test_list_folder_quoted_names_and_delimiters[(\\HasNoChildren) \"/\" \"Quoted \\\"Name\\\"\"-Quoted \"Name\"]",
+        "seconds": 0.003,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_mail_connect::test_uidvalidity_change_never_reuses_remote_identity",
+        "seconds": 0.07,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_mail_connect::test_imap_partial_failure_is_not_reported_as_success[search]",
+        "seconds": 0.013,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_mail_connect::test_imap_partial_failure_is_not_reported_as_success[fetch]",
+        "seconds": 0.012,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_mail_connect::test_imap_partial_failure_is_not_reported_as_success[uidvalidity]",
+        "seconds": 0.016,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_mail_connect::test_unknown_message_charset_does_not_abort_mailbox",
+        "seconds": 0.002,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_mail_connect::test_full_history_provider_pages_include_older_uids",
+        "seconds": 0.097,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_mail_connect::test_full_history_fetch_exceeds_old_cap_in_bounded_batches",
+        "seconds": 3.004,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_mail_connect::test_work_sync_streams_every_batch_to_storage",
+        "seconds": 0.056,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_smtp_diagnostics.TestSmtpDiagnostics::test_attachment_stays_on_the_message_and_bcc_stays_off_it",
+        "seconds": 0.045,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_smtp_diagnostics.TestSmtpDiagnostics::test_auth",
+        "seconds": 0.033,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_smtp_diagnostics.TestSmtpDiagnostics::test_authentication_timeout_is_not_a_login_rejection",
+        "seconds": 0.017,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_smtp_diagnostics.TestSmtpDiagnostics::test_connection_timeout_is_not_acceptance_or_rejection",
+        "seconds": 0.01,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_smtp_diagnostics.TestSmtpDiagnostics::test_disconnect_does_not_claim_rejection_or_suggest_retry",
+        "seconds": 0.011,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_smtp_diagnostics.TestSmtpDiagnostics::test_empty_reply_is_not_confused_with_a_provider_reason",
+        "seconds": 0.01,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_smtp_diagnostics.TestSmtpDiagnostics::test_missing_header",
+        "seconds": 0.018,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_smtp_diagnostics.TestSmtpDiagnostics::test_quoted_display_name_and_envelope_only_bcc",
+        "seconds": 0.01,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_smtp_diagnostics.TestSmtpDiagnostics::test_recipients",
+        "seconds": 0.01,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_smtp_diagnostics.TestSmtpDiagnostics::test_sender",
+        "seconds": 0.01,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_smtp_diagnostics.TestSmtpDiagnostics::test_success_and_headers",
+        "seconds": 0.038,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_smtp_diagnostics.TestSmtpDiagnostics::test_unknown",
+        "seconds": 0.012,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_grok_simulated_mail::test_autoconnect_and_repeated_sync_use_the_simulated_provider",
+        "seconds": 2.526,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_grok_simulated_mail::test_simulated_smtp_keeps_bcc_in_the_envelope_only",
+        "seconds": 0.288,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_grok_simulated_mail::test_simulated_smtp_accepts_one_transaction_per_call",
+        "seconds": 0.206,
+        "result": "passed"
+      }
+    ]
+  },
+  {
+    "group": 19,
+    "name": "SMS opt-outs",
+    "status": "PARTIAL",
+    "remaining": "Controlled live SMS pending",
+    "evidence": [
+      {
+        "id": "tests.test_backend_function_coverage::test_unsubscribe_detection_matches_words_not_substrings",
+        "seconds": 0.001,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_backend_function_coverage::test_recipient_opt_out_lists_block_messaging_destinations",
+        "seconds": 0.002,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_routes_leads_and_campaigns::test_syncing_an_unsubscribed_lead_cancels_its_pending_campaign_recipients",
+        "seconds": 1.162,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_inbound_sync::test_a_stop_reply_moves_the_lead_to_ignore_and_adds_the_opt_out",
+        "seconds": 1.361,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_inbound_sync::test_a_whatsapp_stop_reply_unsubscribes_the_lead",
+        "seconds": 1.071,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_inbound_sync::test_an_email_unsubscribe_reply_moves_the_lead_to_ignore",
+        "seconds": 1.288,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_routes_communications::test_an_inbound_email_unsubscribe_records_an_email_opt_out",
+        "seconds": 1.689,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_routes_leads_and_campaigns::test_campaign_duplicate_rechecks_opt_outs_and_starts_as_draft",
+        "seconds": 1.696,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_failure_paths::test_a_multipart_email_to_an_unsubscribed_address_is_refused",
+        "seconds": 1.515,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_failure_paths::test_an_existing_opt_out_is_not_recorded_twice",
+        "seconds": 0.003,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_failure_paths::test_an_existing_email_opt_out_is_not_recorded_twice",
+        "seconds": 0.004,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_email_campaigns::test_email_campaign_rechecks_unsubscribe_before_dispatch",
+        "seconds": 1.681,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_email_campaigns::test_intentional_repeat_without_overriding_unsubscribe",
+        "seconds": 1.543,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_live_events::test_unsubscribed_streams_get_nothing",
+        "seconds": 0.002,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_lead_scoring::test_unsubscribed_lead_scores_zero_and_is_excluded",
+        "seconds": 0.001,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_rep_bridges_and_controls::test_optout_added_after_queueing_blocks_whatsapp_dispatch",
+        "seconds": 0.984,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_master21_outbound_security::test_email_blocks_optout_in_any_envelope_field[to-False]",
+        "seconds": 1.127,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_master21_outbound_security::test_email_blocks_optout_in_any_envelope_field[to-True]",
+        "seconds": 1.836,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_master21_outbound_security::test_email_blocks_optout_in_any_envelope_field[cc-False]",
+        "seconds": 1.401,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_master21_outbound_security::test_email_blocks_optout_in_any_envelope_field[cc-True]",
+        "seconds": 1.286,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_master21_outbound_security::test_email_blocks_optout_in_any_envelope_field[bcc-False]",
+        "seconds": 1.152,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_master21_outbound_security::test_email_blocks_optout_in_any_envelope_field[bcc-True]",
+        "seconds": 1.185,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_master21_outbound_security::test_whatsapp_honors_recorded_phone_optout",
+        "seconds": 1.229,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_pure_services::test_lead_identity_normalization_and_unsubscribe_detection",
+        "seconds": 0.001,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_chat2_independent_operations::test_invalid_flag_is_not_unsubscribe",
+        "seconds": 0.004,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_sol01_contacts::test_edit_preserves_opt_outs_and_delete_reassigns_primary[rep]",
+        "seconds": 2.123,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_sol01_contacts::test_informational_invalid_flag_does_not_create_false_unsubscribe_on_contact_replacement[rep]",
+        "seconds": 1.892,
+        "result": "passed"
+      }
+    ]
+  },
+  {
+    "group": 20,
+    "name": "Email unsubscribe",
+    "status": "PARTIAL",
+    "remaining": "Live provider unsubscribe pending",
+    "evidence": [
+      {
+        "id": "tests.test_backend_function_coverage::test_unsubscribe_detection_matches_words_not_substrings",
+        "seconds": 0.001,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_routes_leads_and_campaigns::test_syncing_an_unsubscribed_lead_cancels_its_pending_campaign_recipients",
+        "seconds": 1.162,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_inbound_sync::test_a_whatsapp_stop_reply_unsubscribes_the_lead",
+        "seconds": 1.071,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_inbound_sync::test_an_email_unsubscribe_reply_moves_the_lead_to_ignore",
+        "seconds": 1.288,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_routes_communications::test_an_inbound_email_unsubscribe_records_an_email_opt_out",
+        "seconds": 1.689,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_failure_paths::test_a_multipart_email_to_an_unsubscribed_address_is_refused",
+        "seconds": 1.515,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_invalid_email::test_a_hard_bounce_is_read_as_permanent",
+        "seconds": 0.007,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_invalid_email::test_a_soft_bounce_is_read_as_temporary",
+        "seconds": 0.004,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_invalid_email::test_a_status_code_alone_without_an_action_word_still_reads_permanence_from_the_digit",
+        "seconds": 0.014,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_invalid_email::test_the_recipient_address_is_lowercased_and_unwrapped",
+        "seconds": 0.002,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_invalid_email::test_an_ordinary_email_is_not_read_as_a_bounce[Subject: Hello\\n\\nJust a normal email.]",
+        "seconds": 0.001,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_invalid_email::test_an_ordinary_email_is_not_read_as_a_bounce[Content-Type: multipart/mixed; boundary=X\\n\\n--X\\nContent-Type: text/plain\\n\\nhi\\n--X--\\n]",
+        "seconds": 0.009,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_invalid_email::test_an_ordinary_email_is_not_read_as_a_bounce[not even a valid email at all]",
+        "seconds": 0.002,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_invalid_email::test_an_ordinary_email_is_not_read_as_a_bounce[]",
+        "seconds": 0.002,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_invalid_email::test_a_report_type_that_is_not_delivery_status_is_ignored",
+        "seconds": 0.001,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_invalid_email::test_a_report_with_no_delivery_status_part_is_ignored",
+        "seconds": 0.001,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_invalid_email::test_a_second_recipient_group_is_read_when_the_first_names_no_address",
+        "seconds": 0.002,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_invalid_email::test_malformed_bytes_never_raise",
+        "seconds": 0.001,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_invalid_email::test_a_group_with_no_final_recipient_is_skipped_in_favor_of_one_that_has_it",
+        "seconds": 0.003,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_invalid_email::test_a_final_recipient_with_no_address_after_the_prefix_is_skipped",
+        "seconds": 0.001,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_invalid_email::test_a_group_with_an_address_but_no_action_or_status_is_skipped",
+        "seconds": 0.002,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_invalid_email::test_an_empty_delivery_status_part_yields_no_groups",
+        "seconds": 0.001,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_invalid_email::test_the_manual_fallback_parses_a_delivery_status_body_given_as_plain_text",
+        "seconds": 0.001,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_invalid_email::test_a_delivery_status_part_with_no_usable_payload_yields_no_groups",
+        "seconds": 0.001,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_invalid_email::test_the_manual_fallback_falls_back_to_utf8_for_an_unknown_charset",
+        "seconds": 0.004,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_invalid_email::test_the_manual_fallback_ignores_a_continuation_line",
+        "seconds": 0.001,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_invalid_email::test_parse_message_attaches_bounce_info_for_a_bounce_email",
+        "seconds": 0.034,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_invalid_email::test_parse_message_has_no_bounce_key_set_for_an_ordinary_email",
+        "seconds": 0.013,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_invalid_email::test_mark_email_invalid_flags_the_identity_and_logs_an_event",
+        "seconds": 1.815,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_invalid_email::test_mark_email_invalid_for_an_address_on_no_lead_does_nothing",
+        "seconds": 1.412,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_invalid_email::test_mark_email_invalid_twice_does_not_duplicate_the_event",
+        "seconds": 1.236,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_invalid_email::test_set_email_invalid_can_clear_the_flag",
+        "seconds": 1.08,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_invalid_email::test_set_email_invalid_skips_the_event_when_there_is_no_actor_and_no_lead_owner",
+        "seconds": 1.126,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_invalid_email::test_campaign_block_reason_does_not_refuse_an_invalid_email",
+        "seconds": 1.233,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_invalid_email::test_campaign_block_reason_leaves_a_valid_email_alone",
+        "seconds": 1.232,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_invalid_email::test_a_hard_smtp_rejection_marks_the_email_invalid_and_is_reported_clearly",
+        "seconds": 1.407,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_invalid_email::test_a_soft_smtp_rejection_does_not_mark_the_email_invalid",
+        "seconds": 1.97,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_invalid_email::test_a_hard_rejection_on_the_multipart_route_also_marks_the_email_invalid",
+        "seconds": 1.447,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_invalid_email::test_an_invalid_email_can_reach_smtp_on_a_new_intentional_send",
+        "seconds": 1.694,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_invalid_email::test_a_bounce_arriving_by_mail_marks_the_email_invalid_and_notifies_the_owner",
+        "seconds": 1.425,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_invalid_email::test_a_soft_bounce_arriving_by_mail_does_not_mark_the_email_invalid",
+        "seconds": 1.277,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_invalid_email::test_a_bounce_for_an_address_on_no_lead_is_processed_without_error",
+        "seconds": 1.386,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_email_campaigns::test_email_campaign_rechecks_unsubscribe_before_dispatch",
+        "seconds": 1.681,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_invalid_email::test_a_bounce_never_moves_the_lead_status_the_way_a_real_reply_would",
+        "seconds": 1.005,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_invalid_email::test_reprocessing_does_not_re_flag_or_re_notify",
+        "seconds": 1.146,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_email_campaigns::test_intentional_repeat_without_overriding_unsubscribe",
+        "seconds": 1.543,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_invalid_email::test_a_lead_with_an_invalid_email_still_lists_it_in_the_api",
+        "seconds": 1.436,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_invalid_email::test_owner_manually_marks_an_email_invalid_by_hand",
+        "seconds": 1.228,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_invalid_email::test_owner_clears_a_flag_that_was_wrong",
+        "seconds": 1.31,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_invalid_email::test_marking_an_email_on_the_wrong_lead_is_a_not_found",
+        "seconds": 1.316,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_invalid_email::test_marking_a_phone_identity_through_the_email_route_is_refused",
+        "seconds": 1.216,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_invalid_email::test_rep_flags_a_shared_lead_email_but_not_a_protected_owner_lead[rep]",
+        "seconds": 1.8,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_invalid_email::test_clearing_validity_does_not_change_consent[True]",
+        "seconds": 0.006,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_invalid_email::test_clearing_validity_does_not_change_consent[False]",
+        "seconds": 0.003,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_backend_continuation::test_invalid_email_headers_are_rejected_before_provider",
+        "seconds": 0.002,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_live_events::test_unsubscribed_streams_get_nothing",
+        "seconds": 0.002,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_lead_scoring::test_unsubscribed_lead_scores_zero_and_is_excluded",
+        "seconds": 0.001,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_pure_services::test_lead_identity_normalization_and_unsubscribe_detection",
+        "seconds": 0.001,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_chat2_independent_operations::test_invalid_flag_is_not_unsubscribe",
+        "seconds": 0.004,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_sol01_contacts::test_informational_invalid_flag_does_not_create_false_unsubscribe_on_contact_replacement[rep]",
+        "seconds": 1.892,
+        "result": "passed"
+      }
+    ]
+  },
+  {
+    "group": 21,
+    "name": "Individual Start/Pause/Resume/Stop",
+    "status": "PARTIAL",
+    "remaining": "Live interrupted campaigns pending",
+    "evidence": [
+      {
+        "id": "tests.test_email_campaigns::test_email_campaign_crud_and_personalization",
+        "seconds": 2.623,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_email_campaigns::test_email_campaign_invalid_and_suppressed_recipients",
+        "seconds": 1.405,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_email_campaigns::test_email_campaign_rejects_unsafe_personalized_subject",
+        "seconds": 1.297,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_email_campaigns::test_email_campaign_allows_shared_sender_but_requires_valid_template_and_mailbox",
+        "seconds": 1.298,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_email_campaigns::test_rep_can_create_shared_email_campaign_without_legacy_grant[rep]",
+        "seconds": 1.364,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_email_campaigns::test_email_campaign_records_acceptance_once_with_reserved_dispatch",
+        "seconds": 1.555,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_email_campaigns::test_email_campaign_groups_only_same_lead_eligible_addresses",
+        "seconds": 2.524,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_email_campaigns::test_email_campaign_rechecks_unsubscribe_before_dispatch",
+        "seconds": 1.681,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_email_campaigns::test_email_campaign_ambiguous_transport_failure_never_retries",
+        "seconds": 1.671,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_email_campaigns::test_intentional_repeat_without_overriding_unsubscribe",
+        "seconds": 1.543,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_email_campaigns::test_email_campaign_reconciliation_resolves_only_matching_reservation",
+        "seconds": 2.099,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_email_campaigns::test_smtp_refusal_classification[450-4.2.1 Mailbox temporarily unavailable-False]",
+        "seconds": 0.002,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_email_campaigns::test_smtp_refusal_classification[550-5.7.1 Rejected by policy-False]",
+        "seconds": 0.006,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_email_campaigns::test_smtp_refusal_classification[550-5.1.1 User unknown-True]",
+        "seconds": 0.004,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_email_campaigns::test_smtp_refusal_classification[550-Mailbox not found-True]",
+        "seconds": 0.002,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_email_campaigns::test_smtp_refusal_classification[451-user unknown-False]",
+        "seconds": 0.001,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_email_campaigns::test_campaign_refusal_does_not_invalidate_working_addresses[450-4.2.1 Temporary-False]",
+        "seconds": 1.895,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_email_campaigns::test_campaign_refusal_does_not_invalidate_working_addresses[550-5.7.1 Policy-False]",
+        "seconds": 2.058,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_email_campaigns::test_campaign_refusal_does_not_invalidate_working_addresses[550-5.1.1 User unknown-True]",
+        "seconds": 2.026,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_backend_continuation::test_email_envelope_deduplicates_without_disclosing_bcc",
+        "seconds": 0.025,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_backend_continuation::test_invalid_email_headers_are_rejected_before_provider",
+        "seconds": 0.002,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_backend_continuation::test_send_only_connection_verifies_smtp_without_imap",
+        "seconds": 0.001,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_backend_continuation::test_work_email_failure_records_outcome_without_claiming_delivery[failed-exception0-422-True]",
+        "seconds": 0.004,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_backend_continuation::test_work_email_failure_records_outcome_without_claiming_delivery[partial-exception1-409-True]",
+        "seconds": 0.005,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_backend_continuation::test_work_email_failure_records_outcome_without_claiming_delivery[unknown-exception2-503-False]",
+        "seconds": 0.005,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_backend_continuation::test_private_failure_does_not_create_shared_history",
+        "seconds": 0.004,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_backend_continuation::test_exact_handset_requires_matching_acknowledgment[/send-sms-status0]",
+        "seconds": 0.002,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_backend_continuation::test_exact_handset_requires_matching_acknowledgment[/call-status1]",
+        "seconds": 0.001,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_backend_continuation::test_exact_handset_requires_matching_acknowledgment[/answer-status2]",
+        "seconds": 0.003,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_backend_continuation::test_exact_handset_requires_matching_acknowledgment[/decline-status3]",
+        "seconds": 0.002,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_backend_continuation::test_exact_handset_requires_matching_acknowledgment[/answer-status4]",
+        "seconds": 0.001,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_backend_continuation::test_exact_handset_requires_matching_acknowledgment[/decline-status5]",
+        "seconds": 0.002,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_backend_continuation::test_exact_handset_requires_matching_acknowledgment[/send-sms-status6]",
+        "seconds": 0.001,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_backend_continuation::test_failed_manual_phone_operations_distinguish_no_send_from_unknown[True]",
+        "seconds": 0.005,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_backend_continuation::test_failed_manual_phone_operations_distinguish_no_send_from_unknown[False]",
+        "seconds": 0.006,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_backend_continuation::test_email_stop_preserves_uncertain_reservation",
+        "seconds": 2.255,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_email_campaigns::test_campaign_pacing_applies_to_all_unfinished_recipients[SmsCampaignRecipient]",
+        "seconds": 0.007,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_email_campaigns::test_campaign_pacing_applies_to_all_unfinished_recipients[EmailCampaignRecipient]",
+        "seconds": 0.004,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_email_campaigns::test_email_campaign_stop_cancels_pending_recipient",
+        "seconds": 1.398,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_email_campaigns::test_email_campaign_schedule_contract_retains_start_time_and_interval",
+        "seconds": 0.002,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_email_campaigns::test_email_campaign_schedule_rejects_invalid_values[invalid0]",
+        "seconds": 0.007,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_email_campaigns::test_email_campaign_schedule_rejects_invalid_values[invalid1]",
+        "seconds": 0.002,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_email_campaigns::test_email_campaign_schedule_rejects_invalid_values[invalid2]",
+        "seconds": 0.002,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_email_campaigns::test_email_campaign_schedule_rejects_invalid_values[invalid3]",
+        "seconds": 0.002,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_email_campaigns::test_sender_pool_requires_configuration_before_start_and_dispatch",
+        "seconds": 3.032,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_backend_continuation::test_work_draft_and_failed_send_survive_intentional_retry",
+        "seconds": 1.94,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_backend_continuation::test_inbound_work_email_does_not_process_sent_or_draft_as_reply",
+        "seconds": 2.589,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_email_campaigns::test_refused_group_switches_sender_without_resending_or_crossing_leads",
+        "seconds": 2.944,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_backend_continuation::test_duplicate_case_variant_sender_never_dispatches",
+        "seconds": 2.19,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_email_campaigns::test_pre_transmission_timeout_retries_the_unsent_recipient_once",
+        "seconds": 1.941,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_backend_continuation::test_phone_inventory_retains_reachable_bridge_and_reports_total_failure",
+        "seconds": 0.009,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_backend_continuation::test_phone_inventory_failure_prevents_dispatch_as_definitive",
+        "seconds": 0.003,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_backend_continuation::test_phone_explicit_lead_must_match_known_recipient[calls/start]",
+        "seconds": 1.392,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_email_campaigns::test_disconnect_during_message_stays_uncertain_and_is_not_retried",
+        "seconds": 2.147,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_backend_continuation::test_phone_explicit_lead_must_match_known_recipient[sms]",
+        "seconds": 1.007,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_email_campaigns::test_pause_stops_dispatch_and_resume_sends_only_the_remaining_recipient",
+        "seconds": 2.317,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_email_campaigns::test_smtp_acceptance_is_not_sent_until_the_provider_sent_folder_matches",
+        "seconds": 2.355,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_email_campaigns::test_bcc_recipient_reconciles_from_envelope_evidence_without_a_header",
+        "seconds": 2.011,
+        "result": "passed"
+      }
+    ]
+  },
+  {
+    "group": 22,
+    "name": "Selected schedules and intervals",
+    "status": "PARTIAL",
+    "remaining": "Long-duration clock changes not exhaustively tested",
+    "evidence": [
+      {
+        "id": "tests.test_email_campaigns::test_email_campaign_crud_and_personalization",
+        "seconds": 2.623,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_email_campaigns::test_email_campaign_invalid_and_suppressed_recipients",
+        "seconds": 1.405,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_email_campaigns::test_email_campaign_rejects_unsafe_personalized_subject",
+        "seconds": 1.297,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_email_campaigns::test_email_campaign_allows_shared_sender_but_requires_valid_template_and_mailbox",
+        "seconds": 1.298,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_email_campaigns::test_rep_can_create_shared_email_campaign_without_legacy_grant[rep]",
+        "seconds": 1.364,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_email_campaigns::test_email_campaign_records_acceptance_once_with_reserved_dispatch",
+        "seconds": 1.555,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_email_campaigns::test_email_campaign_groups_only_same_lead_eligible_addresses",
+        "seconds": 2.524,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_email_campaigns::test_email_campaign_rechecks_unsubscribe_before_dispatch",
+        "seconds": 1.681,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_email_campaigns::test_email_campaign_ambiguous_transport_failure_never_retries",
+        "seconds": 1.671,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_email_campaigns::test_intentional_repeat_without_overriding_unsubscribe",
+        "seconds": 1.543,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_email_campaigns::test_email_campaign_reconciliation_resolves_only_matching_reservation",
+        "seconds": 2.099,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_email_campaigns::test_smtp_refusal_classification[450-4.2.1 Mailbox temporarily unavailable-False]",
+        "seconds": 0.002,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_email_campaigns::test_smtp_refusal_classification[550-5.7.1 Rejected by policy-False]",
+        "seconds": 0.006,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_email_campaigns::test_smtp_refusal_classification[550-5.1.1 User unknown-True]",
+        "seconds": 0.004,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_email_campaigns::test_smtp_refusal_classification[550-Mailbox not found-True]",
+        "seconds": 0.002,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_email_campaigns::test_smtp_refusal_classification[451-user unknown-False]",
+        "seconds": 0.001,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_email_campaigns::test_campaign_refusal_does_not_invalidate_working_addresses[450-4.2.1 Temporary-False]",
+        "seconds": 1.895,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_email_campaigns::test_campaign_refusal_does_not_invalidate_working_addresses[550-5.7.1 Policy-False]",
+        "seconds": 2.058,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_email_campaigns::test_campaign_refusal_does_not_invalidate_working_addresses[550-5.1.1 User unknown-True]",
+        "seconds": 2.026,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_email_campaigns::test_campaign_pacing_applies_to_all_unfinished_recipients[SmsCampaignRecipient]",
+        "seconds": 0.007,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_email_campaigns::test_campaign_pacing_applies_to_all_unfinished_recipients[EmailCampaignRecipient]",
+        "seconds": 0.004,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_email_campaigns::test_email_campaign_stop_cancels_pending_recipient",
+        "seconds": 1.398,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_email_campaigns::test_email_campaign_schedule_contract_retains_start_time_and_interval",
+        "seconds": 0.002,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_email_campaigns::test_email_campaign_schedule_rejects_invalid_values[invalid0]",
+        "seconds": 0.007,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_email_campaigns::test_email_campaign_schedule_rejects_invalid_values[invalid1]",
+        "seconds": 0.002,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_email_campaigns::test_email_campaign_schedule_rejects_invalid_values[invalid2]",
+        "seconds": 0.002,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_email_campaigns::test_email_campaign_schedule_rejects_invalid_values[invalid3]",
+        "seconds": 0.002,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_email_campaigns::test_sender_pool_requires_configuration_before_start_and_dispatch",
+        "seconds": 3.032,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_email_campaigns::test_refused_group_switches_sender_without_resending_or_crossing_leads",
+        "seconds": 2.944,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_email_campaigns::test_pre_transmission_timeout_retries_the_unsent_recipient_once",
+        "seconds": 1.941,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_email_campaigns::test_disconnect_during_message_stays_uncertain_and_is_not_retried",
+        "seconds": 2.147,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_email_campaigns::test_pause_stops_dispatch_and_resume_sends_only_the_remaining_recipient",
+        "seconds": 2.317,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_email_campaigns::test_smtp_acceptance_is_not_sent_until_the_provider_sent_folder_matches",
+        "seconds": 2.355,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_email_campaigns::test_bcc_recipient_reconciles_from_envelope_evidence_without_a_header",
+        "seconds": 2.011,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_send_limits_end_to_end::test_one_off_text_records_acceptance_not_confirmed_send",
+        "seconds": 1.77,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_send_limits_end_to_end::test_old_usage_and_cooldown_do_not_block_independent_text[device]",
+        "seconds": 1.416,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_send_limits_end_to_end::test_old_usage_and_cooldown_do_not_block_independent_text[lead]",
+        "seconds": 1.242,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_send_limits_end_to_end::test_opted_out_number_never_reaches_phone",
+        "seconds": 1.374,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_send_limits_end_to_end::test_one_off_email_records_acceptance_not_confirmed_send",
+        "seconds": 1.703,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_send_limits_end_to_end::test_prior_campaign_and_manual_usage_do_not_limit_email[False]",
+        "seconds": 1.443,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_send_limits_end_to_end::test_prior_campaign_and_manual_usage_do_not_limit_email[True]",
+        "seconds": 1.371,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_send_limits_end_to_end::test_marking_an_already_read_notification_keeps_the_first_timestamp",
+        "seconds": 1.209,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_send_limits_end_to_end::test_stored_texts_filter_by_lead_and_direction",
+        "seconds": 1.574,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_send_limits_end_to_end::test_a_missing_message_timestamp_reads_as_empty[]",
+        "seconds": 0.002,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_send_limits_end_to_end::test_a_missing_message_timestamp_reads_as_empty[   ]",
+        "seconds": 0.008,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_send_limits_end_to_end::test_a_missing_message_timestamp_reads_as_empty[None]",
+        "seconds": 0.003,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_send_limits_end_to_end::test_a_mailbox_whose_stored_password_cannot_be_read_is_skipped",
+        "seconds": 0.89,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_send_limits_end_to_end::test_the_inbound_poller_runs_a_cycle_and_survives_a_failure",
+        "seconds": 0.004,
+        "result": "passed"
+      }
+    ]
+  },
+  {
+    "group": 23,
+    "name": "Same queued job cannot execute twice",
+    "status": "PARTIAL",
+    "remaining": "Real provider crash ambiguity still requires reconciliation",
+    "evidence": [
+      {
+        "id": "tests.postgres.test_reservations::test_restricted_role_and_forced_rls",
+        "seconds": 0.077,
+        "result": "passed"
+      },
+      {
+        "id": "tests.postgres.test_reservations::test_missing_context_cannot_insert",
+        "seconds": 0.016,
+        "result": "passed"
+      },
+      {
+        "id": "tests.postgres.test_reservations::test_cross_tenant_read_and_write_denied",
+        "seconds": 0.03,
+        "result": "passed"
+      },
+      {
+        "id": "tests.postgres.test_reservations::test_identity_and_delete_privileges_denied",
+        "seconds": 0.07,
+        "result": "passed"
+      },
+      {
+        "id": "tests.postgres.test_reservations::test_two_connections_compete_for_one_key",
+        "seconds": 0.19,
+        "result": "passed"
+      },
+      {
+        "id": "tests.postgres.test_reservations::test_shipping_service_survives_rollback_and_reconnect",
+        "seconds": 0.1,
+        "result": "passed"
+      },
+      {
+        "id": "tests.postgres.test_reservations::test_recorded_send_still_rejects_key_reuse",
+        "seconds": 0.097,
+        "result": "passed"
+      },
+      {
+        "id": "tests.postgres.test_reservations::test_manual_independent_keys_and_replay_after_restart",
+        "seconds": 0.466,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_chat2_independent_operations::test_distinct_jobs_can_share_destination[EmailCampaignRecipient-email_address-repeat@example.test-extra0]",
+        "seconds": 0.029,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_chat2_independent_operations::test_distinct_jobs_can_share_destination[SmsCampaignRecipient-phone_number-+12125550100-extra1]",
+        "seconds": 0.018,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_chat2_independent_operations::test_manual_operations_do_not_require_a_key",
+        "seconds": 0.004,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_chat2_independent_operations::test_invalid_flag_is_not_unsubscribe",
+        "seconds": 0.004,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_chat2_independent_operations::test_private_manual_send_twice_without_key",
+        "seconds": 0.004,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_chat2_independent_operations::test_campaign_dispatch_keeps_independent_jobs_separate",
+        "seconds": 0.021,
+        "result": "passed"
+      }
+    ]
+  },
+  {
+    "group": 24,
+    "name": "Fixed and round-robin phone selection",
+    "status": "PARTIAL",
+    "remaining": "Physical multi-phone behavior pending",
+    "evidence": [
+      {
+        "id": "tests.test_routes_leads_and_campaigns::test_round_robin_assignment_alternates_between_representatives",
+        "seconds": 1.746,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_routes_leads_and_campaigns::test_round_robin_without_names_is_refused",
+        "seconds": 1.518,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_chatgpt_exact_phone_dispatch::test_mutations_bind_exact_native_device[selector0-second]",
+        "seconds": 0.005,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_chatgpt_exact_phone_dispatch::test_mutations_bind_exact_native_device[selector1-second]",
+        "seconds": 0.005,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_chatgpt_exact_phone_dispatch::test_mutations_bind_exact_native_device[selector2-all]",
+        "seconds": 0.005,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_chatgpt_exact_phone_dispatch::test_mutations_bind_exact_native_device[selector3-device:second]",
+        "seconds": 0.005,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_chatgpt_exact_phone_dispatch::test_mutations_bind_exact_native_device[selector4-second]",
+        "seconds": 0.006,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_chatgpt_exact_phone_dispatch::test_invalid_or_conflicting_identity_never_dispatches[selector0]",
+        "seconds": 0.003,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_chatgpt_exact_phone_dispatch::test_invalid_or_conflicting_identity_never_dispatches[selector1]",
+        "seconds": 0.003,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_chatgpt_exact_phone_dispatch::test_invalid_or_conflicting_identity_never_dispatches[selector2]",
+        "seconds": 0.001,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_chatgpt_exact_phone_dispatch::test_invalid_or_conflicting_identity_never_dispatches[selector3]",
+        "seconds": 0.004,
+        "result": "passed"
+      }
+    ]
+  },
+  {
+    "group": 25,
+    "name": "Website/API request security",
+    "status": "PARTIAL",
+    "remaining": "CSP docs defect and quota policy finding remain",
+    "evidence": [
+      {
+        "id": "tests.test_master07_security::test_individual_sessions_and_helper_tokens_share_only_their_own_revocation",
+        "seconds": 0.021,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_master07_security::test_idle_session_remains_live_and_other_session_is_independent",
+        "seconds": 0.03,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_master07_security::test_expired_session_cannot_be_refreshed",
+        "seconds": 0.067,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_master07_security::test_delayed_request_cannot_move_session_activity_backwards",
+        "seconds": 0.033,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_master07_security::test_invalid_password_hash_parameters_do_not_raise[pbkdf2_sha256$0$00000000000000000000000000000000$0000000000000000000000000000000000000000000000000000000000000000]",
+        "seconds": 0.037,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_master07_security::test_invalid_password_hash_parameters_do_not_raise[pbkdf2_sha256$999999999$00000000000000000000000000000000$0000000000000000000000000000000000000000000000000000000000000000]",
+        "seconds": 0.002,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_master07_security::test_invalid_password_hash_parameters_do_not_raise[pbkdf2_sha256$1$$]",
+        "seconds": 0.002,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_master07_security::test_rate_limiter_caps_unique_clients_without_evicting_active_limits",
+        "seconds": 0.001,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_master07_security::test_scheduler_rechecks_running_under_row_lock_without_retired_global_pause",
+        "seconds": 0.004,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_master07_security::test_whatsapp_send_requires_acknowledgment[response0]",
+        "seconds": 0.003,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_master07_security::test_whatsapp_send_requires_acknowledgment[response1]",
+        "seconds": 0.002,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_master07_security::test_whatsapp_send_requires_acknowledgment[response2]",
+        "seconds": 0.001,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_master07_security::test_whatsapp_send_requires_acknowledgment[response3]",
+        "seconds": 0.002,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_master07_security::test_whatsapp_send_requires_acknowledgment[response4]",
+        "seconds": 0.001,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_master07_security::test_whatsapp_acknowledgment_preserves_read_operations_and_success",
+        "seconds": 0.001,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_backend_release_security::test_production_rejects_insecure_session_cookie",
+        "seconds": 0.015,
+        "result": "passed"
+      }
+    ]
+  },
+  {
+    "group": 26,
+    "name": "Safe ZIP extraction",
+    "status": "PARTIAL",
+    "remaining": "Not exhaustive malformed archive fuzzing",
+    "evidence": [
+      {
+        "id": "tests.scanner_engine.test_intake_limits::test_combined_expansion_rejected_before_opening_oversize_member",
+        "seconds": 0.01,
+        "result": "passed"
+      },
+      {
+        "id": "tests.scanner_engine.test_intake_limits::test_nested_archive_bytes_count_even_when_not_retained",
+        "seconds": 0.005,
+        "result": "passed"
+      },
+      {
+        "id": "tests.scanner_engine.test_intake_limits::test_budget_shared_across_top_level_archives_and_direct_output",
+        "seconds": 0.004,
+        "result": "passed"
+      },
+      {
+        "id": "tests.scanner_engine.test_intake_limits::test_direct_input_exact_boundary",
+        "seconds": 0.002,
+        "result": "passed"
+      },
+      {
+        "id": "tests.scanner_engine.test_intake_limits::test_reads_are_bounded",
+        "seconds": 0.001,
+        "result": "passed"
+      },
+      {
+        "id": "tests.scanner_engine.test_intake_limits::test_unbounded_decompressors_are_rejected[12]",
+        "seconds": 0.004,
+        "result": "passed"
+      },
+      {
+        "id": "tests.scanner_engine.test_intake_limits::test_unbounded_decompressors_are_rejected[14]",
+        "seconds": 0.009,
+        "result": "passed"
+      },
+      {
+        "id": "tests.scanner_engine.test_intake_limits::test_depth_and_member_limits",
+        "seconds": 0.007,
+        "result": "passed"
+      },
+      {
+        "id": "tests.scanner_engine.test_intake_limits::test_traversal_paths[../a.pdf]",
+        "seconds": 0.003,
+        "result": "passed"
+      },
+      {
+        "id": "tests.scanner_engine.test_intake_limits::test_traversal_paths[/a.pdf]",
+        "seconds": 0.003,
+        "result": "passed"
+      },
+      {
+        "id": "tests.scanner_engine.test_intake_limits::test_traversal_paths[C:/a.pdf]",
+        "seconds": 0.003,
+        "result": "passed"
+      },
+      {
+        "id": "tests.scanner_engine.test_intake_limits::test_traversal_paths[x/../../a.pdf]",
+        "seconds": 0.002,
+        "result": "passed"
+      },
+      {
+        "id": "tests.scanner_engine.test_intake_limits::test_traversal_paths[..\\\\a.pdf]",
+        "seconds": 0.001,
+        "result": "passed"
+      },
+      {
+        "id": "tests.scanner_engine.test_intake_limits::test_links_encryption_duplicate_and_ratio_rejected",
+        "seconds": 0.032,
+        "result": "passed"
+      },
+      {
+        "id": "tests.scanner_engine.test_intake_limits::test_corruption_empty_and_long_path",
+        "seconds": 0.005,
+        "result": "passed"
+      },
+      {
+        "id": "tests.scanner_engine.test_intake_limits::test_original_image_hash_and_converted_output_limit",
+        "seconds": 0.125,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_scanner_manual_ocr::test_regular_then_explicit_ocr_only_for_recommended_files",
+        "seconds": 2.492,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_scanner_manual_ocr::test_ocr_cannot_overwrite_reviewed_or_committed_results",
+        "seconds": 0.938,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_scanner_manual_ocr::test_rejected_zip_sets_failed_job_without_staging",
+        "seconds": 0.862,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_scanner_manual_ocr::test_ocr_requires_exact_original_image_bytes_and_rejects_new_paths",
+        "seconds": 1.404,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_scanner_manual_ocr::test_manual_financial_corrections_reach_actual_commit_with_provenance[True]",
+        "seconds": 0.976,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_scanner_manual_ocr::test_manual_financial_corrections_reach_actual_commit_with_provenance[False]",
+        "seconds": 0.744,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_scanner_manual_ocr::test_selected_rescan_leaves_other_original_unchanged",
+        "seconds": 2.352,
+        "result": "passed"
+      }
+    ]
+  },
+  {
+    "group": 27,
+    "name": "Timeouts do not block unrelated attempts",
+    "status": "PARTIAL",
+    "remaining": "Mailbox lock retention finding; live reconnect pending",
+    "evidence": [
+      {
+        "id": "tests.test_chat1_phone_routing::test_phone_relay_rejects_permanent_token_without_crm_session",
+        "seconds": 0.003,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_chat1_phone_routing::test_phone_relay_uses_current_session_and_cleans_up_on_disconnect",
+        "seconds": 0.003,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_phone_relay::test_send_command_round_trips_through_a_connected_socket",
+        "seconds": 0.012,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_phone_relay::test_a_bridge_error_response_becomes_a_relay_error",
+        "seconds": 0.013,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_phone_relay::test_a_command_with_no_reply_times_out_rather_than_hanging_forever",
+        "seconds": 0.104,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_phone_relay::test_sending_with_no_socket_connected_raises_immediately",
+        "seconds": 0.003,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_phone_relay::test_a_disconnect_rejects_any_command_still_waiting_on_a_reply",
+        "seconds": 0.012,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_phone_relay::test_an_unrelated_second_connection_does_not_clear_the_first",
+        "seconds": 0.001,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_phone_relay::test_a_reconnect_replaces_the_stale_socket_and_closes_it",
+        "seconds": 0.001,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_phone_relay::test_failed_handshake_does_not_replace_a_working_bridge",
+        "seconds": 0.001,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_phone_relay::test_malformed_reply_does_not_break_an_in_flight_command",
+        "seconds": 0.001,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_phone_relay::test_connecting_without_a_token_is_refused",
+        "seconds": 0.013,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_phone_relay::test_connecting_with_the_wrong_token_is_refused",
+        "seconds": 0.018,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_phone_relay::test_a_correct_session_is_accepted_and_marks_the_bridge_connected_then_released",
+        "seconds": 0.007,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_phone_relay::test_disconnected_relay_is_removed_before_watchdog_cleanup",
+        "seconds": 0.002,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_phone_relay::test_permanent_token_cannot_connect_remote_relay",
+        "seconds": 0.006,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_phone_relay::test_phone_request_round_trips_through_the_real_endpoint",
+        "seconds": 0.025,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_phone_relay::test_phone_query_matches_native_string_dictionary[GET-/messages-query0-expected_query0]",
+        "seconds": 0.002,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_phone_relay::test_phone_query_matches_native_string_dictionary[POST-/refresh-inbox-query1-expected_query1]",
+        "seconds": 0.002,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_phone_relay::test_phone_query_matches_native_string_dictionary[GET-/calls-None-expected_query2]",
+        "seconds": 0.002,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_rep_bridges_and_controls::test_phone_relay_refuses_legacy_house_token",
+        "seconds": 0.007,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_grok_shared_startup_and_mail_sync::test_sync_inbound_email_isolates_unexpected_errors_and_recovers",
+        "seconds": 1.01,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_grok_shared_startup_and_mail_sync::test_sync_inbound_email_times_out_hung_mailbox_without_blocking_others",
+        "seconds": 1.313,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_grok_shared_startup_and_mail_sync::test_sync_inbound_email_timeout_rolls_back_partial_mailbox_writes",
+        "seconds": 2.242,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_grok_shared_startup_and_mail_sync::test_sync_inbound_email_skips_overlapping_mailbox_sync",
+        "seconds": 1.297,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_grok_shared_startup_and_mail_sync::test_lifespan_starts_named_workers_and_shuts_down_even_on_task_error",
+        "seconds": 0.021,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_grok_shared_startup_and_mail_sync::test_lifespan_starts_email_autosync_only_when_background_tasks_disabled",
+        "seconds": 0.014,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_grok_shared_startup_and_mail_sync::test_aurora_mail_scheduler_isolates_failures_per_organization",
+        "seconds": 0.002,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_grok_shared_startup_and_mail_sync::test_inbound_scheduler_runs_private_campaigns_after_whatsapp_sweep_failure",
+        "seconds": 0.002,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_grok_shared_startup_and_mail_sync::test_desktop_launcher_supports_headless_backend_only_startup",
+        "seconds": 0.009,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_grok_shared_startup_and_mail_sync::test_desktop_launcher_backend_only_flag_skips_installed_frontend",
+        "seconds": 0.004,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_grok_shared_startup_and_mail_sync::test_sync_inbound_sms_scopes_message_fetch_per_connected_handset",
+        "seconds": 1.21,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_grok_shared_startup_and_mail_sync::test_sync_inbound_sms_stamps_missing_device_id_from_queried_handset",
+        "seconds": 1.328,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_grok_shared_startup_and_mail_sync::test_campaign_scheduler_isolates_failures_per_organization",
+        "seconds": 0.003,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_grok_shared_startup_and_mail_sync::test_cascade_scheduler_isolates_failures_per_organization",
+        "seconds": 0.003,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_chatgpt_native_recovery.NativeRecoveryContracts::test_failed_hfp_connection_and_command_discard_transport",
+        "seconds": 0.002,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_chatgpt_native_recovery.NativeRecoveryContracts::test_history_reads_do_not_change_dispatch_selection",
+        "seconds": 0.001,
+        "result": "passed"
+      }
+    ]
+  },
+  {
+    "group": 28,
+    "name": "Correct duplicate lead identity",
+    "status": "PARTIAL",
+    "remaining": "No production dataset",
+    "evidence": [
+      {
+        "id": "tests.test_master22_lead_management::test_profile_revision_preserves_contacts_and_ownership[rep]",
+        "seconds": 1.609,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_master22_lead_management::test_profile_cannot_edit_another_representatives_lead[rep]",
+        "seconds": 1.17,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_master22_lead_management::test_profile_validation[change0]",
+        "seconds": 1.022,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_master22_lead_management::test_profile_validation[change1]",
+        "seconds": 1.385,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_master22_lead_management::test_assignment_by_member_id_and_revision",
+        "seconds": 1.832,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_master22_lead_management::test_nonowner_cannot_assign_by_id[rep]",
+        "seconds": 1.347,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_master22_lead_management::test_nonowner_cannot_assign_by_id[admin]",
+        "seconds": 1.173,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_master20_lead_creation::test_manual_lead_creation_is_owned_and_retry_never_overwrites[rep]",
+        "seconds": 1.847,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_master20_lead_creation::test_manual_lead_rejects_invalid_fields[values0]",
+        "seconds": 1.749,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_sol01_contacts::test_add_multiple_contacts_and_primary_selection[rep]",
+        "seconds": 2.047,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_master20_lead_creation::test_manual_lead_rejects_invalid_fields[values1]",
+        "seconds": 0.987,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_sol01_contacts::test_edit_preserves_opt_outs_and_delete_reassigns_primary[rep]",
+        "seconds": 2.123,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_master20_lead_creation::test_manual_lead_rejects_invalid_fields[values2]",
+        "seconds": 1.133,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_master20_lead_creation::test_manual_lead_rejects_invalid_fields[values3]",
+        "seconds": 1.156,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_sol01_contacts::test_rep_cannot_mutate_other_lead_or_contact[rep]",
+        "seconds": 1.838,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_sol01_contacts::test_email_edit_and_delete_preserve_suppression[rep]",
+        "seconds": 1.294,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_sol01_contacts::test_informational_invalid_flag_does_not_create_false_unsubscribe_on_contact_replacement[rep]",
+        "seconds": 1.892,
+        "result": "passed"
+      }
+    ]
+  },
+  {
+    "group": 29,
+    "name": "Identical document detection",
+    "status": "PARTIAL",
+    "remaining": "Real statements pending",
+    "evidence": [
+      {
+        "id": "tests.test_scanner_intake_end_to_end::test_pdf_upload_keeps_scanner_results_without_retaining_source_files",
+        "seconds": 4.73,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_scanner_manual_ocr::test_regular_then_explicit_ocr_only_for_recommended_files",
+        "seconds": 2.492,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_scanner_intake_end_to_end::test_nested_zip_bad_pdf_does_not_end_whole_job",
+        "seconds": 1.875,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_scanner_manual_ocr::test_ocr_cannot_overwrite_reviewed_or_committed_results",
+        "seconds": 0.938,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_scanner_manual_ocr::test_rejected_zip_sets_failed_job_without_staging",
+        "seconds": 0.862,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_scanner_intake_end_to_end::test_scanner_viewer_contract_keeps_request_scoped_original_unavailable",
+        "seconds": 1.442,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_scanner_manual_ocr::test_ocr_requires_exact_original_image_bytes_and_rejects_new_paths",
+        "seconds": 1.404,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_scanner_manual_ocr::test_manual_financial_corrections_reach_actual_commit_with_provenance[True]",
+        "seconds": 0.976,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_scanner_intake_end_to_end::test_embedded_source_bytes_are_not_persisted_by_legacy_extract_route",
+        "seconds": 1.727,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_scanner_manual_ocr::test_manual_financial_corrections_reach_actual_commit_with_provenance[False]",
+        "seconds": 0.744,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_scanner_manual_ocr::test_selected_rescan_leaves_other_original_unchanged",
+        "seconds": 2.352,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_scanner_intake_end_to_end::test_zip_path_traversal_is_rejected",
+        "seconds": 0.002,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_scanner_intake_end_to_end::test_image_upload_is_converted_for_the_existing_pdf_ocr_pipeline",
+        "seconds": 0.132,
+        "result": "passed"
+      },
+      {
+        "id": "tests.scanner_engine.test_native_ocr::test_forced_ocr_reads_synthetic_image_only_pdf",
+        "seconds": 1.126,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_scanner_intake_end_to_end::test_corrupt_image_is_rejected",
+        "seconds": 0.003,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_scanner_intake_end_to_end::test_scanner_intake_rejects_above_total_byte_limit",
+        "seconds": 0.162,
+        "result": "passed"
+      },
+      {
+        "id": "tests.scanner_engine.test_native_ocr::test_regular_scan_recommends_without_invoking_ocr",
+        "seconds": 1.382,
+        "result": "passed"
+      },
+      {
+        "id": "tests.scanner_engine.test_native_ocr::test_manual_weak_page_ocr_actually_reads_image",
+        "seconds": 0.474,
+        "result": "passed"
+      },
+      {
+        "id": "tests.scanner_engine.test_native_ocr::test_image_conversion_hash_is_stable_for_second_pass",
+        "seconds": 0.005,
+        "result": "passed"
+      },
+      {
+        "id": "tests.scanner_engine.test_native_ocr::test_corrupt_empty_and_password_protected_pdf",
+        "seconds": 0.789,
+        "result": "passed"
+      },
+      {
+        "id": "tests.scanner_engine.test_native_ocr::test_mixed_pdf_ocr_targets_only_weak_pages",
+        "seconds": 0.477,
+        "result": "passed"
+      }
+    ]
+  },
+  {
+    "group": 30,
+    "name": "Incoming history preserves independent rows",
+    "status": "PARTIAL",
+    "remaining": "Physical device histories pending",
+    "evidence": [
+      {
+        "id": "tests.test_inbound_sync::test_an_inbound_text_is_stored_with_its_number_normalised",
+        "seconds": 1.247,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_inbound_sync::test_storing_thesame_text_twice_keeps_one_copy",
+        "seconds": 0.899,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_inbound_sync::test_a_sent_text_is_stored_as_outbound_against_the_number_it_went_to",
+        "seconds": 0.854,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_inbound_sync::test_a_message_missing_its_key_fields_is_skipped[message0]",
+        "seconds": 0.949,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_inbound_sync::test_a_message_missing_its_key_fields_is_skipped[message1]",
+        "seconds": 0.855,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_inbound_sync::test_a_message_missing_its_key_fields_is_skipped[message2]",
+        "seconds": 1.043,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_inbound_sync::test_the_engine_may_use_capitalised_field_names",
+        "seconds": 0.942,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_inbound_sync::test_an_unreadable_date_leaves_the_timestamp_empty_rather_than_failing",
+        "seconds": 1.161,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_inbound_sync::test_an_inbound_text_moves_its_lead_to_engaging_and_tells_the_owner",
+        "seconds": 1.264,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_inbound_sync::test_a_stop_reply_moves_the_lead_to_ignore_and_adds_the_opt_out",
+        "seconds": 1.361,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_inbound_sync::test_a_text_from_an_unknown_number_is_marked_processed_without_a_lead",
+        "seconds": 1.204,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_inbound_sync::test_processing_runs_again_without_re_filing_thesame_reply",
+        "seconds": 0.98,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_inbound_sync::test_an_outbound_text_never_moves_a_lead_status",
+        "seconds": 1.154,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_inbound_sync::test_sync_pulls_from_the_phone_then_files_what_arrived",
+        "seconds": 1.2,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_inbound_sync::test_a_phone_out_of_reach_is_reported_without_raising",
+        "seconds": 1.296,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_inbound_sync::test_a_whatsapp_reply_moves_its_lead_to_engaging_and_tells_the_owner",
+        "seconds": 1.072,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_inbound_sync::test_a_whatsapp_stop_reply_unsubscribes_the_lead",
+        "seconds": 1.071,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_inbound_sync::test_whatsapp_sync_never_re_files_thesame_message_twice",
+        "seconds": 1.18,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_inbound_sync::test_whatsapp_sync_recovers_a_later_message_with_thesame_timestamp",
+        "seconds": 1.063,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_inbound_sync::test_corrupt_whatsapp_batch_does_not_advance_cursor",
+        "seconds": 1.442,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_inbound_sync::test_a_wa_engine_outage_is_reported_without_raising",
+        "seconds": 1.253,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_inbound_sync::test_a_missed_call_is_stored_with_its_number_normalised",
+        "seconds": 1.18,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_inbound_sync::test_storing_thesame_call_twice_keeps_one_copy",
+        "seconds": 1.597,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_inbound_sync::test_a_call_missing_its_key_fields_is_skipped[call0]",
+        "seconds": 1.546,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_inbound_sync::test_a_call_missing_its_key_fields_is_skipped[call1]",
+        "seconds": 1.099,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_inbound_sync::test_a_call_missing_its_key_fields_is_skipped[call2]",
+        "seconds": 1.122,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_inbound_sync::test_call_type_maps_to_direction[Incoming-inbound]",
+        "seconds": 0.958,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_inbound_sync::test_call_type_maps_to_direction[Outgoing-outbound]",
+        "seconds": 1.131,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_inbound_sync::test_call_type_maps_to_direction[Missed-missed]",
+        "seconds": 1.063,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_inbound_sync::test_call_type_maps_to_direction[Unknown-unknown]",
+        "seconds": 1.016,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_inbound_sync::test_a_missed_call_matched_to_a_lead_notifies_the_owner",
+        "seconds": 1.321,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_inbound_sync::test_an_answered_call_is_matched_but_does_not_notify",
+        "seconds": 1.399,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_inbound_sync::test_a_call_from_an_unknown_number_is_marked_processed_without_a_lead",
+        "seconds": 1.86,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_inbound_sync::test_call_processing_runs_again_without_re_notifying",
+        "seconds": 1.562,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_inbound_sync::test_call_sync_pulls_from_the_phone_then_files_what_arrived",
+        "seconds": 0.942,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_inbound_sync::test_a_phone_out_of_reach_is_reported_without_raising_for_calls",
+        "seconds": 1.029,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_inbound_sync::test_the_call_history_route_scopes_by_owner",
+        "seconds": 1.017,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_inbound_sync::test_rep_calls_history_respects_owner_privacy_toggle[rep]",
+        "seconds": 1.175,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_inbound_sync::test_an_email_reply_moves_its_lead_and_notifies_the_owner",
+        "seconds": 1.152,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_inbound_sync::test_an_email_unsubscribe_reply_moves_the_lead_to_ignore",
+        "seconds": 1.288,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_inbound_sync::test_an_email_from_a_stranger_is_marked_processed_with_no_lead",
+        "seconds": 1.032,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_inbound_sync::test_an_already_processed_email_is_left_alone",
+        "seconds": 1.212,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_inbound_sync::test_an_email_with_no_sender_address_is_skipped_safely",
+        "seconds": 1.349,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_inbound_sync::test_a_send_only_mailbox_is_never_polled_for_incoming_mail",
+        "seconds": 1.634,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_inbound_sync::test_a_mailbox_that_refuses_the_login_is_marked_without_stopping_the_others",
+        "seconds": 1.731,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_inbound_sync::test_a_notification_records_what_the_rep_needs_to_see",
+        "seconds": 1.31,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_inbound_sync::test_owner_sees_shared_notifications",
+        "seconds": 1.466,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_inbound_sync::test_notifications_can_be_filtered_and_marked_read",
+        "seconds": 2.407,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_inbound_sync::test_marking_everything_read_clears_the_unread_count",
+        "seconds": 1.528,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_inbound_sync::test_rep_can_mark_shared_notification_read_but_not_hidden_owner_lead[rep]",
+        "seconds": 1.779,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_inbound_sync::test_the_stored_texts_route_filters_and_scopes_by_owner",
+        "seconds": 1.181,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_inbound_sync::test_rep_texts_history_respects_owner_privacy_toggle[rep]",
+        "seconds": 1.564,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_inbound_sync::test_the_manual_sync_route_reports_both_channels",
+        "seconds": 1.424,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_inbound_sync::test_stored_phone_history_is_processed_while_disconnected[sync_inbound_sms-store_phone_messages-engine_message]",
+        "seconds": 1.697,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_inbound_sync::test_stored_phone_history_is_processed_while_disconnected[sync_inbound_calls-store_phone_calls-engine_call]",
+        "seconds": 0.929,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_inbound_sync::test_phone_history_listing_error_is_not_reported_as_success[sync_inbound_sms-messages]",
+        "seconds": 1.116,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_inbound_sync::test_phone_history_listing_error_is_not_reported_as_success[sync_inbound_calls-calls]",
+        "seconds": 1.146,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_inbound_sync::test_partial_handset_refresh_retains_successful_history",
+        "seconds": 1.376,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_inbound_sync::test_sent_sms_history_associates_recipient_without_replaying_reply",
+        "seconds": 0.971,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_inbound_sync::test_concurrent_phone_history_import_retains_one_identity[store_phone_messages-engine_message-PhoneMessage]",
+        "seconds": 0.949,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_inbound_sync::test_concurrent_phone_history_import_retains_one_identity[store_phone_calls-engine_call-PhoneCallLog]",
+        "seconds": 1.496,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_inbound_sync::test_connected_bridge_history_fetches_independently_of_failed_peer",
+        "seconds": 0.003,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_chatgpt_lead_history::test_lead_history_reads_name_the_selected_handset",
+        "seconds": 0.796,
+        "result": "passed"
+      },
+      {
+        "id": "tests.test_chatgpt_lead_history::test_lead_history_ignores_unselected_or_foreign_handsets",
+        "seconds": 0.002,
+        "result": "passed"
+      }
+    ]
+  }
+]

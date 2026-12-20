@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="1" skipped="0" tests="1" time="1.859" timestamp="2026-12-19T09:24:49.008542+00:00" hostname="09afd51a5d4f"><testcase classname="qualification.test_independent" name="test_documented_swagger_ui_can_execute_its_bootstrap" time="0.005"><failure message="AssertionError: script-src 'self'&#10;assert False&#10; +  where False = any(&lt;generator object test_documented_swagger_ui_can_execute_its_bootstrap.&lt;locals&gt;.&lt;genexpr&gt; at 0x7f53052d5080&gt;)">def test_documented_swagger_ui_can_execute_its_bootstrap():
+        _hits.clear()
+        response = TestClient(app).get('/docs')
+        assert response.status_code == 200
+        assert 'SwaggerUIBundle' in response.text
+        # FastAPI's stock page uses an inline bootstrap; CSP must provide a nonce,
+        # a matching hash, or another supported way to execute that exact script.
+        script_policy = next(v.strip() for v in response.headers['content-security-policy'].split(';') if v.strip().startswith('script-src '))
+&gt;       assert any(value in script_policy for value in ("'unsafe-inline'", "'nonce-", "'sha256-", "'sha384-", "'sha512-")), script_policy
+E       AssertionError: script-src 'self'
+E       assert False
+E        +  where False = any(&lt;generator object test_documented_swagger_ui_can_execute_its_bootstrap.&lt;locals&gt;.&lt;genexpr&gt; at 0x7f53052d5080&gt;)
+
+qualification/test_independent.py:67: AssertionError</failure></testcase></testsuite></testsuites>

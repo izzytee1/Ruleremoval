@@ -1,0 +1,9 @@
+CREATE ROLE
+BEGIN
+   set_config   
+----------------
+ aurora_runtime
+(1 row)
+
+DO
+COMMIT

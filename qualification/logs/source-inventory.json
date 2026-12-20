@@ -1,0 +1,2284 @@
+{
+  "files": [
+    {
+      "file": ".github/workflows/qualification.yml",
+      "lines": 219,
+      "sha256": "904671730ea7ac272a6cb319ad176e0aa98d1d82ddcad0c8730c4dee2624e1fe",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/run_backend.py",
+      "lines": 25,
+      "sha256": "3e7242f0fcbe1d995f0565bfed90c0eed6a87e8eb2d682f933b789cba67bdfed",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/scanner_engine/benchmark_mca.cjs",
+      "lines": 5,
+      "sha256": "4655a72cca1080436b191bcab3df35defd9c57269f6a4032efffcf818f0eadd7",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/scanner_engine/import_funder_candidates.cjs",
+      "lines": 34,
+      "sha256": "49b29281caa89baa70766b5905854a7589e92a7ccf21258dbece5dbee86d73d3",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/scanner_engine/mca_detection.cjs",
+      "lines": 363,
+      "sha256": "0896fe2b1d9b2dc5f65517b7d6e449acd4af67b69c3496906de9fe4d231760b9",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/scanner_engine/v44_engine.cjs",
+      "lines": 2128,
+      "sha256": "a93d94dd09f92c276c8c3be1bb48663c3d43a9c8345f1d0b24c0e3de1d62521f",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/scanner_engine/v44_runner.cjs",
+      "lines": 16,
+      "sha256": "7827d7f2964baa48105daacd4c52d778a2306b0290060bb4cb60349580a98f67",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/scripts-create-owner.py",
+      "lines": 102,
+      "sha256": "cbb96d6b51500a3030d015bb3399c51da0442e468a85c205bfe3b9b23ea7f354",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/src/forge_backend/__init__.py",
+      "lines": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/src/forge_backend/api/account_settings.py",
+      "lines": 212,
+      "sha256": "b7657fcc5f5728c9a121cac5316e20496c432abbb5c5a20ecc90ba5e650e8e2a",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/src/forge_backend/api/ai_draft_router.py",
+      "lines": 126,
+      "sha256": "4b7c4d597df92a484a70b4f5bf8f0f1c5035ac09fb661d2c07cf9f3f690b6358",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/src/forge_backend/api/aurora_selected_phone_cache.py",
+      "lines": 145,
+      "sha256": "375536ccb957f96140f1f0692adf07791dbe55f256cb01dd59bf8e3b4e03b510",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/src/forge_backend/api/auth_router.py",
+      "lines": 166,
+      "sha256": "c12700b4e7847c223f66d6d3592818d4ea66477b5154ca5985d15bdaf6250172",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/src/forge_backend/api/campaign_schedule.py",
+      "lines": 15,
+      "sha256": "4720367409168b9d535144a6cd8983e6ab963245111862c2207a5afb2b67a344",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/src/forge_backend/api/cascade_router.py",
+      "lines": 215,
+      "sha256": "e83adfc0f945dbe9956e65fb139cdb28985d49cbcfc63569af7fd06223a457c1",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/src/forge_backend/api/dependencies.py",
+      "lines": 202,
+      "sha256": "03460ea113ba177245773beab8836ec487eb49fe465a183a939ec905283618a8",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/src/forge_backend/api/email_campaign_router.py",
+      "lines": 450,
+      "sha256": "709a298c8f20ca6715d483f3ad8dfc3906725ff094fbab75c2829bdb5036d6ee",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/src/forge_backend/api/key_pool_router.py",
+      "lines": 66,
+      "sha256": "dd9e93ace98a6922ee8638fa6dbb5e426d1be313919f97c0b2d516ade493f5f4",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/src/forge_backend/api/lead_scoring_router.py",
+      "lines": 45,
+      "sha256": "17f2fd783cce61eb6c4c1a5a2066ad1d6aa763d763bc8a0a09fa845b9efc8b11",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/src/forge_backend/api/live_router.py",
+      "lines": 213,
+      "sha256": "4b3edd34fb23fb8d811d332c4c9e4e2a656b0d8ecc502f99fab5b1cb43234cf9",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/src/forge_backend/api/phone_router.py",
+      "lines": 110,
+      "sha256": "1e5c6b24c95603d266d0c5b3f1f2a5597c6a2ffde1a88dbcd3e69efbf65e11fe",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/src/forge_backend/api/private_campaign_router.py",
+      "lines": 158,
+      "sha256": "c3bfeb7fe27611600fa55b3147a6abfb0d483ef9daaf627fe9c337b23f48acaa",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/src/forge_backend/api/reps_router.py",
+      "lines": 113,
+      "sha256": "7aed42f77fd9ceff88d1282c92e2af6eb01e5159e60cd57c4f1bd2d1275106f2",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/src/forge_backend/api/router.py",
+      "lines": 3202,
+      "sha256": "73785a6b17e6701f3a3a022c04209cb68a9b9810e60823efe605fcb407382e89",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/src/forge_backend/api/scanner_router.py",
+      "lines": 1067,
+      "sha256": "d0ab09b19809016b0f6079b8c3d202f27f5fc74a31aa16217269a0ba942983e4",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/src/forge_backend/api/ui_router.py",
+      "lines": 649,
+      "sha256": "449f3dc40172b489bea208f58d49122b07e98ebbc6a43269c864c43cad627ab2",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/src/forge_backend/api/voice_agent_router.py",
+      "lines": 178,
+      "sha256": "64013f750519b9bc357ab3af000c3865968aa7eb57c31ae77a41e8205310db2c",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/src/forge_backend/api/wa_router.py",
+      "lines": 111,
+      "sha256": "d03c768aa18154dead0c7f308f056edee4e1a871f702474f53ca4f72ff6e5234",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/src/forge_backend/api/workspace_preferences.py",
+      "lines": 73,
+      "sha256": "d6fcb5b58df08799ec264dca240c4b9ca4852a98abe3a53c59a064691d8277f3",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/src/forge_backend/core/bounce_detection.py",
+      "lines": 131,
+      "sha256": "78ed57b3574a99e7cf970300e6c974941cbaaa3a89b49ae86c4f45112703b23b",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/src/forge_backend/core/config.py",
+      "lines": 188,
+      "sha256": "097817115f87d661294174198e537e205c5de5d6983101796fe2050dca0f682a",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/src/forge_backend/core/crypto.py",
+      "lines": 68,
+      "sha256": "413a086d73c7ecd143a9f0cdaa1804b2cf3a528176cabe74d191558a27ebee74",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/src/forge_backend/core/database.py",
+      "lines": 96,
+      "sha256": "25ae9383149e081c698c334611c135b80e784376e0a20d7481c46b3593999873",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/src/forge_backend/core/mail_autoconfig.py",
+      "lines": 75,
+      "sha256": "4c5ffb7fb5c2e8192d6611ea20a15613869152fa07c1cd9a1c960305b3f062d2",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/src/forge_backend/core/request_security.py",
+      "lines": 68,
+      "sha256": "07aee601d26b92eab33fed25ccaef1a8b36a45f8ee21c490c2d84e7c2751501d",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/src/forge_backend/core/security.py",
+      "lines": 95,
+      "sha256": "ac677389d772cdb0acab5f7448204a061af5238b16251f06c4b65312a9099851",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/src/forge_backend/core/tenant_context.py",
+      "lines": 9,
+      "sha256": "69a8ff191656f3f59fe4a25ccfc468b4dcbf9201bf5cda13f873186e4ccfac59",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/src/forge_backend/main.py",
+      "lines": 354,
+      "sha256": "f7bf43f952b67690c67b5ee9641eb7315c13c2ed4118edfdf3772f0dd2db561a",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/src/forge_backend/models/__init__.py",
+      "lines": 12,
+      "sha256": "ac584e8b9e7eb4ca07ac03cd0cc306b4fd9002730ac2dfa7d07569ab102b44eb",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/src/forge_backend/models/ai_draft_entities.py",
+      "lines": 54,
+      "sha256": "e2d0fe793f05bd526f04c583e3fb395a84dbd274252a7f075f7655fcf608bf94",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/src/forge_backend/models/cascade_entities.py",
+      "lines": 95,
+      "sha256": "14dd2bed1096c2402db6e4beb126fe49b7764aea49a73068b85c10f4768d2750",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/src/forge_backend/models/entities.py",
+      "lines": 487,
+      "sha256": "e042d2f4fe1235099991f74969b41c696e4b245b4b3f98e98ea2331026d6bce2",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/src/forge_backend/models/key_pool_entities.py",
+      "lines": 57,
+      "sha256": "e338f53c50fa565628dce2089dc6f9044d401a996715805c2b34c6c63f6c19f4",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/src/forge_backend/models/lead_scoring_entities.py",
+      "lines": 24,
+      "sha256": "9f3781c9eed5974912005b03bcd44ff5b9676fab90dd544d690d780e08768b2b",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/src/forge_backend/models/outbound_entities.py",
+      "lines": 35,
+      "sha256": "4a4633795bf721328a6291db0a97805751ff60afb645d3575d010b05edeb7bb8",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/src/forge_backend/models/scanner_entities.py",
+      "lines": 112,
+      "sha256": "f43682e0810713342c5439c04bfde8f7d3063474f9d8eaa6ac53ce2861c6a69c",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/src/forge_backend/models/tenant_entities.py",
+      "lines": 53,
+      "sha256": "4a230d41630aff2ee2a0dcc0958652a210110857b81d4b8cb5e55d579590598b",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/src/forge_backend/models/voice_agent_entities.py",
+      "lines": 37,
+      "sha256": "95c237c987a1e5a5fd8d0b01c7075af09db170b7d081c1d6dd485303d9f1db95",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/src/forge_backend/services/account_management.py",
+      "lines": 51,
+      "sha256": "ac3c03705b42ce8674346db7610af8c750dd53d3351d849cafabda34b195e9e6",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/src/forge_backend/services/aurora_lead_history.py",
+      "lines": 165,
+      "sha256": "9dc791a2f1a0bc49188195b5ebd084fd36574657c12ffd4f500f3a33c247a4d8",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/src/forge_backend/services/aurora_phone_inventory.py",
+      "lines": 83,
+      "sha256": "7b34e07609118dd1b08f41634c4388a72b2ff608d34ad4ad42ce281982d86a63",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/src/forge_backend/services/auto_reply_drafts.py",
+      "lines": 312,
+      "sha256": "9e6ef56899509e58b0925ee14400b66443f195e447f2209123d49e20ee97f11a",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/src/forge_backend/services/auto_send_cascade.py",
+      "lines": 593,
+      "sha256": "9c8b2a18a475b6b6a5d9ee0f0e632d937ca2c4e3837c8f7f7e80b55478253d1b",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/src/forge_backend/services/bridge_pairing.py",
+      "lines": 118,
+      "sha256": "a2cbb88bc948ee05223b8a5e2b369f158187d2eb3163039b7cbc082a84520030",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/src/forge_backend/services/bridge_registry.py",
+      "lines": 246,
+      "sha256": "d631d1a1d7ee26b1bb22eaa6b2a89e816267acc5c36aab91b8528b3ee7d2bc15",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/src/forge_backend/services/campaign_audience.py",
+      "lines": 94,
+      "sha256": "5fd54a2630b184c45f11ad92cbaa49d5dd4c71ca1764715823a280e031ddbf10",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/src/forge_backend/services/campaign_engine.py",
+      "lines": 394,
+      "sha256": "dc244ecf2d0efb0afa85483919941f0ae7ca4d4c3b67ffb1e43aed40daefa189",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/src/forge_backend/services/campaign_review.py",
+      "lines": 35,
+      "sha256": "a54a902d0a36db2b2cc4d9a76e7f09f5dfc79c0a35e09eaf1b69311a270e83d5",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/src/forge_backend/services/crm_sessions.py",
+      "lines": 38,
+      "sha256": "ff489cc3bc437ade581151eed348dc6946959c55e3187e6b6ddd4391aed00039",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/src/forge_backend/services/email_campaign_engine.py",
+      "lines": 242,
+      "sha256": "4edc0596447f75b5eaa10bc23095ed21c7548d9732ab35317ec8adfd23ae3c51",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/src/forge_backend/services/email_sent_evidence.py",
+      "lines": 48,
+      "sha256": "74798363a5af93f48826fdec828f797bb98f5566f9eed3d47614072c7d4ab230",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/src/forge_backend/services/email_tracking.py",
+      "lines": 35,
+      "sha256": "7334d96663c7b9786135fc520ab9d9a67ef1bc159ec455fcde66826390dbafcd",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/src/forge_backend/services/email_transport.py",
+      "lines": 215,
+      "sha256": "3dd9d1d85352d9c18dfaca8fcaa5359b040b8cf56a2bcce93d096ec30d986f65",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/src/forge_backend/services/inbound_sync.py",
+      "lines": 699,
+      "sha256": "d80e1783d5491cea4a1ca004e9bf5c06cb0aacf7182a0117954ace521f6bc2e2",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/src/forge_backend/services/key_pool_manager.py",
+      "lines": 201,
+      "sha256": "bb17fc40ee536f4d30d89406786c5dabbc4f56404f4b9d78852b8f2ec018c6b1",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/src/forge_backend/services/lead_access.py",
+      "lines": 126,
+      "sha256": "a58f50741995c05074b8dd1e6cb61fd7e4872dc63a689b82f5eadc5a1d30dbdc",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/src/forge_backend/services/lead_assignment.py",
+      "lines": 40,
+      "sha256": "4aacc1fc8e171b04830fab73d817110c73d9ded05603066597aeb84dc297a82d",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/src/forge_backend/services/lead_filters.py",
+      "lines": 206,
+      "sha256": "18bbba3029cf1e2947bd3ccd98c2dd7f9d3aea750489327718e3ad4fec21d8b7",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/src/forge_backend/services/lead_identity.py",
+      "lines": 471,
+      "sha256": "2727a17511ae6f6fb388db925a75123af01b8bf2b3a032f3bc40ab29f7412ee9",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/src/forge_backend/services/lead_quality.py",
+      "lines": 169,
+      "sha256": "f0b59baf612f0fa9dd84e1bae87c41f26729f5231a75498647eb673f5eec36c4",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/src/forge_backend/services/lead_scoring.py",
+      "lines": 149,
+      "sha256": "6c2f4f82b11c5190b46d2484b0b12db485a56d655142e6e5c791cd8cedcdb0c6",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/src/forge_backend/services/lead_workbook.py",
+      "lines": 105,
+      "sha256": "b8e48b904fa88f31b7bd4178b7a1781dc6aa0aee69cb10ad923e80d15f3c3c83",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/src/forge_backend/services/live_events.py",
+      "lines": 259,
+      "sha256": "dce411398a2c986ce9f9b9e12b4dae607776c0d224640f0e3f05bf83dacec6da",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/src/forge_backend/services/mail_autoconnect.py",
+      "lines": 132,
+      "sha256": "7a3d9dd698e5d2d0954ec40aae33a8baf656fc1a9b32b3b5537966858b3ac791",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/src/forge_backend/services/mail_deliverability.py",
+      "lines": 139,
+      "sha256": "38d7567bb196ceaa79ddd73add9a248adf727b61c0a6d38ec1e3b987bea9659f",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/src/forge_backend/services/mail_fetch.py",
+      "lines": 411,
+      "sha256": "5801cf428f7e656da778c71cf9deffcf870169b18c85bbdade5834e7bee4987f",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/src/forge_backend/services/mail_sync.py",
+      "lines": 312,
+      "sha256": "bffe16f5102db90bf0eac5a15c602d4ec9e2620053d492e8584f41e637605e01",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/src/forge_backend/services/mailbox_access.py",
+      "lines": 102,
+      "sha256": "661be17e64d51f168d39d06c8cf7482e2b6f339f1b373831f6173b7b58491c37",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/src/forge_backend/services/mca_learning.py",
+      "lines": 63,
+      "sha256": "40fda0f87170e1810b273a69062d7c807338584b22672142f87971231b0ed6c9",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/src/forge_backend/services/notifications.py",
+      "lines": 27,
+      "sha256": "f6082176d05be89a8c7aafe3a11131a93caea56fb4c1262fcdb10a4a9b7e5b09",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/src/forge_backend/services/object_storage.py",
+      "lines": 301,
+      "sha256": "f88f59960b85bcf5cf6913036dad346f41c07174c0a668064b1e309c298d4282",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/src/forge_backend/services/outbound_reservations.py",
+      "lines": 119,
+      "sha256": "4c5636dbaa21528d040e64a230b698a1d57ed1bf61645ac1a477ed0a0200f40f",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/src/forge_backend/services/phone_engine.py",
+      "lines": 147,
+      "sha256": "491a536132d7729fe400a769b72fddc036c13f437bb9eed7a26e352e95e415dd",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/src/forge_backend/services/phone_history_identity.py",
+      "lines": 21,
+      "sha256": "223f8feaeaa32a6cc071aeb3cd9cee965dfaa8a17f85296d5167298798f7dc53",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/src/forge_backend/services/phone_relay.py",
+      "lines": 186,
+      "sha256": "8301e0c2b92aeae012a6d0e80f976c363133141ebbbba44b58fff8471b6f945a",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/src/forge_backend/services/private_campaigns.py",
+      "lines": 215,
+      "sha256": "7de3b579068602e9013468edb6e09426891c062ea17b535b61331918d7834df2",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/src/forge_backend/services/private_mail.py",
+      "lines": 96,
+      "sha256": "9becfe2c7e446a8297fd77bf5d45c0cb44dcb3f25c0ba52e077b641779986c27",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/src/forge_backend/services/private_schedule_store.py",
+      "lines": 205,
+      "sha256": "13e2aed98dd927a5986ae9ccacd59c57cf01bcfcb7b8b47012449e701a0de0a1",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/src/forge_backend/services/scanner_authorization.py",
+      "lines": 49,
+      "sha256": "e38a8aa2375976461f403cdf55d13879f0a71185e507cd763570a7c00f77cbbd",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/src/forge_backend/services/scanner_commit.py",
+      "lines": 240,
+      "sha256": "4ea04258bb9a72508666739d2eafc6cbf47d192028a2177a090be42a0c34886d",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/src/forge_backend/services/scanner_intake.py",
+      "lines": 299,
+      "sha256": "e9567e0b81c6e45426beb56ba013b07d1a6ef0626151eb6ae53f0949afe83988",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/src/forge_backend/services/scanner_ocr_worker.py",
+      "lines": 48,
+      "sha256": "6236a973676e8d4fe4c89ca576a2796e2dc6dfa07d82e31c0075d4f85d4f5b1c",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/src/forge_backend/services/scanner_sensitive.py",
+      "lines": 25,
+      "sha256": "95e069103bb47bd1a83c28643610b7fe5b3906e5a6370d0fdb569e26e67fabcd",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/src/forge_backend/services/scanner_v44_engine.py",
+      "lines": 137,
+      "sha256": "af0fe866bbfbdeddd5aec716a3258059d0e98b35983876cda46bcae4552c19fc",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/src/forge_backend/services/sending_policy.py",
+      "lines": 286,
+      "sha256": "b6644762af9de5469f317d596ec329e3f6ff41ae9e6ab624ecc7a1c89a8002da",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/src/forge_backend/services/voice_agent.py",
+      "lines": 342,
+      "sha256": "8164d7004d4678e1fe3c691c7db224390deca6b59397f861293c7b9a989ed355",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/src/forge_backend/services/voice_command.py",
+      "lines": 162,
+      "sha256": "4a9736af69b03616e811b03cabc24995ddef3345bc9169aeaeaf960f5e522522",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/src/forge_backend/services/wa_engine.py",
+      "lines": 58,
+      "sha256": "739b96ebbf296fe9f01394577281ea041e7d39f7669c84c281e1cabbd80d4f92",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/src/forge_backend/services/wa_relay.py",
+      "lines": 21,
+      "sha256": "3003c64fe2aceb345a190bd5223ddc0a0408eacd9f74a4699cc431c0b071d259",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/src/forge_backend/services/whatsapp_enrichment.py",
+      "lines": 119,
+      "sha256": "f2504e638b1d53ae6e67ea19abbfa520ae14617c440103f79b27d02d5f433379",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/src/forge_backend/services/windows_phone_discovery.ps1",
+      "lines": 34,
+      "sha256": "2b183ea9987b10792e2b9067cb9505a774f47bc5b121834d8997156335ae934f",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/tests/conftest.py",
+      "lines": 59,
+      "sha256": "d99b66909b794ca788d52aeb85ed3aa7a4eb0483c7ae1e757f01509547843751",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/tests/dbfixtures.py",
+      "lines": 176,
+      "sha256": "6c419b56e0a7e67e734030b5d817a576079a4869fd58950f7c11767909344fb3",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/tests/postgres/test_auth_rls.py",
+      "lines": 301,
+      "sha256": "91890446cec19a80311dc2a80c42223c36ff26b3af2946d1969466a9e7851f2d",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/tests/postgres/test_master22_scale.py",
+      "lines": 93,
+      "sha256": "e86892bc31eafdb9cdc3b0c1c3519a3e587e0efd957f856eb80f83196c73f28f",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/tests/postgres/test_reservations.py",
+      "lines": 202,
+      "sha256": "fea6bc02319c44e68341cae6fdcaf71ffa0d1ff1a9169d00a2c8e92d81f84de4",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/tests/routeutil.py",
+      "lines": 37,
+      "sha256": "ec7ecd87259b0d2aff51825b043db9b58cc7f1ad36c8e97678f1b4f742336198",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/tests/scanner_engine/test_intake_limits.py",
+      "lines": 149,
+      "sha256": "3e31ddb9d99fb66b80844bc8949518b6a0465c261bdd9d9726a0a99b445d1466",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/tests/scanner_engine/test_mca_detection.py",
+      "lines": 265,
+      "sha256": "3ab43a8767b437046b1efa4c8c9e46ca82797f4a5ece3a93c25ad05b9e12791a",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/tests/scanner_engine/test_native_ocr.py",
+      "lines": 122,
+      "sha256": "b57df9e78bbeb87b9b0cf9163acac632e83956a13c3840495fd72a79c23261d4",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/tests/scanner_engine/test_pdf_pipeline_benchmark.py",
+      "lines": 57,
+      "sha256": "82aecf5b451e655f8c8d3323e5f21340cb029fa1ec4b01b82751a6e3803ce86d",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/tests/scanner_engine/test_v44_runner.py",
+      "lines": 147,
+      "sha256": "8e4deb00a491c77d3c6c316351c9075d668146cea65fa0da31f5d75d81e40f18",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/tests/test_account_settings.py",
+      "lines": 78,
+      "sha256": "b4402e2fe3ac17abdef721e2d5f04f1c3e0ca9acdfc7e5fdb905b34d9b03a95f",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/tests/test_account_settings_contract.py",
+      "lines": 36,
+      "sha256": "392d3342d6508c970a8860daa405b4fe2ad637b1cc83745a4f0797dbdab5b903",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/tests/test_aurora_email_setup.py",
+      "lines": 72,
+      "sha256": "60e8137b9b1f58c3aac620f28de0ffcc37c6fa020b519e53355ef9ecb487c116",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/tests/test_aurora_phone_inventory.py",
+      "lines": 46,
+      "sha256": "c9f8ca6440db2588680ce8b77ce985d7189e34e61ca0342414e5ab99806e6d3f",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/tests/test_authentication.py",
+      "lines": 294,
+      "sha256": "b51bb4bb3368ac1e332af8ccbcc797bde7560fb16c4cd9655eb685f8f8377339",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/tests/test_auto_reply_drafts.py",
+      "lines": 638,
+      "sha256": "601354889ddc1c96eb004473edff4cd13194437d3dfb6082967354469c611220",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/tests/test_auto_send_cascade.py",
+      "lines": 1218,
+      "sha256": "df58b073d3f9939a2e224b0b9c67e546ce4c9939a90e88d2df016388fb0faa4c",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/tests/test_backend_continuation.py",
+      "lines": 294,
+      "sha256": "a797a2d08c89a4eeed6bdcbccbeb48797fc01c571af4edf5d96530d92d4fe42f",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/tests/test_backend_function_coverage.py",
+      "lines": 865,
+      "sha256": "994a1abd51c2e4a6ddfdcb4c0acab676622348dab842b2069129aa4310bd2e72",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/tests/test_backend_release_security.py",
+      "lines": 12,
+      "sha256": "283821abd3fc7d175625729f0ed8772453c8217e151ede9c81549789865847fd",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/tests/test_blast_approval.py",
+      "lines": 94,
+      "sha256": "cb18ef74f2222194054628161e57a4d85a7f734ccffc478648438e209605e457",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/tests/test_chat1_account_and_search.py",
+      "lines": 86,
+      "sha256": "91fb16b39c820b90d86220df65d9f80531444bb93c214557c75a036eaa075e0c",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/tests/test_chat1_phone_routing.py",
+      "lines": 240,
+      "sha256": "7298aa18e300193127ddb6c6c38889cb95a629909e953351c05a793654d1efa8",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/tests/test_chat2_independent_operations.py",
+      "lines": 107,
+      "sha256": "2a6cebfe12adacb8f87c828a042b2388c694e28995d1d2d2ac496fdff2d8f076",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/tests/test_chat_c_security.py",
+      "lines": 301,
+      "sha256": "419fca8067e30cb6fd4ca9714fd36d85ba77ab03bad5a9e67504c4d036a9e329",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/tests/test_chat_f_integration.py",
+      "lines": 26,
+      "sha256": "84dc1c77296d4af7c9556ffe475ae9f4f1c4dbe60cc15a8fd792736be9606ccf",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/tests/test_chatgpt_exact_phone_dispatch.py",
+      "lines": 47,
+      "sha256": "9d044a7f0a2a851785df97e1a554cf975f500ae37943a438dc8f7e53e6d366dd",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/tests/test_chatgpt_lead_history.py",
+      "lines": 105,
+      "sha256": "afed7d2425801429f1fc95ac33c963b7456f8ad79fcecba8546dcbdf54fa996d",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/tests/test_chatgpt_native_recovery.py",
+      "lines": 26,
+      "sha256": "2de135db75baac70b5038619f5b9df8d12abccca4c3ad560740cea055c2bac28",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/tests/test_chatgpt_phone_operations.py",
+      "lines": 432,
+      "sha256": "35c3b073177caf09483dbcc191b433b7556003156527a487e793c3a0dee4e118",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/tests/test_command_team_visibility.py",
+      "lines": 176,
+      "sha256": "c9346da0f96457ab1b13bffdcd29d6f48345e83fb7a6190d9365434c18059ce7",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/tests/test_continuation_privacy.py",
+      "lines": 19,
+      "sha256": "a63082bd387440968bca6e6bd33db96f5a4a2cc802be940f79fce174baf64928",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/tests/test_deliverability_and_owner_controls.py",
+      "lines": 307,
+      "sha256": "9bcbfc7ad9fb6caab403e14f4d7a7b3ea7e13d735a3c8de97b097b8dd7788d30",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/tests/test_email_campaigns.py",
+      "lines": 781,
+      "sha256": "c70d037297a59ca3c27bae0cabbfcf367141f648aef41d5aa0d48fcaaf4cf56c",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/tests/test_failure_paths.py",
+      "lines": 874,
+      "sha256": "a75cf5372e6e932e725b5f8b24641bdc05570db3e2551563cdec65ed37f7cd88",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/tests/test_grok_mail_continuity.py",
+      "lines": 463,
+      "sha256": "695817cd82c3802387e10a711bd8b41563f5d79e2606a076458b2294f691f9e3",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/tests/test_grok_shared_startup_and_mail_sync.py",
+      "lines": 607,
+      "sha256": "db313419f6232b878f27a038efac83c486cfabdce3f2a751ef4de188c48971a1",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/tests/test_grok_simulated_mail.py",
+      "lines": 311,
+      "sha256": "0032b40a88e59b83513d1368d7949923868b3b130b17e49d94c1f01eda128f28",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/tests/test_headless_contracts.py",
+      "lines": 112,
+      "sha256": "f27b0c4331c8f66bf7293a294a9600e959842e0d88ad91fe2cd8671b7d60c0cd",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/tests/test_inbound_sync.py",
+      "lines": 1036,
+      "sha256": "8449a1f9d79f705c4427edc29c1309448d2820fb797c2c829c32148c6e6a6f54",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/tests/test_instance_isolation.py",
+      "lines": 63,
+      "sha256": "c003f0b48443ab5873473866af35ff015f745f6c8d7999ecf8c54597203b2185",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/tests/test_instance_launcher.py",
+      "lines": 33,
+      "sha256": "f89b757d559c9f913d30eae17952bb6c71904341eda0565f070f41565890eb12",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/tests/test_invalid_email.py",
+      "lines": 673,
+      "sha256": "f2edb10b365d5d75f09eaeddfa48caeedf34d1c8e292da6cd2048cc6c6aa9914",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/tests/test_iphonelink17_backend.py",
+      "lines": 206,
+      "sha256": "7e7d9d16fef16d5e0e85a5a6a3d1267f1171338350be9b1f9299415064cde579",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/tests/test_iphonelink17_database.py",
+      "lines": 83,
+      "sha256": "88f7a67a747818d8357ee82b5af36881f46b4bb5974dc6a9e338b84d1887185f",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/tests/test_iphonelink18.py",
+      "lines": 153,
+      "sha256": "db5e2f02bd526bcd95d77b18fd8aa49c64cbbee62c776d6e80f8b38d4b4ce0a2",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/tests/test_iphonelink19.py",
+      "lines": 129,
+      "sha256": "2a46155f574d0e88a76b3dc858b08bd37b0f7d53728904dc2f011778be1ccd6c",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/tests/test_key_pool_manager.py",
+      "lines": 368,
+      "sha256": "b5f70fd84928092438fc07ba3fcc3d122ed4a2a49415ce2ee487980a13533da0",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/tests/test_lead_scoring.py",
+      "lines": 284,
+      "sha256": "4302fc087f7976209122e18198d9c006b3a93a102cec5a608f16ff241e0270a3",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/tests/test_live_events.py",
+      "lines": 493,
+      "sha256": "9d98d7dd3400a13fa0e05b1394eba7560957bb61ac426cda70888e7b001576a6",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/tests/test_mail_connect.py",
+      "lines": 622,
+      "sha256": "3be60fc3aa04a773c8a73121871f6a90cd2911916397024edce5fe4119866906",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/tests/test_mail_move_22.py",
+      "lines": 93,
+      "sha256": "1ee6d6a97d0ea07b02bce7ed0da521871a2e15725a563f7a78cea7e3a2bac1b8",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/tests/test_master07_security.py",
+      "lines": 128,
+      "sha256": "0a82b78bd866d20668d4c0e57b47392eedfccf028348dcf8020062422729fb1b",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/tests/test_master08_reliability.py",
+      "lines": 227,
+      "sha256": "b01dfdc035443ee86fc3dead47709990f055493ce7a909539789af8c027aec1e",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/tests/test_master09_backend.py",
+      "lines": 230,
+      "sha256": "0377c94f044e8b85900bcde6508fa0c31bff92c0cdc5ae217f4514c33b50d7a8",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/tests/test_master10_backend.py",
+      "lines": 125,
+      "sha256": "9bbf9bdc5b4747a92fe3d315c070243a1ad7dba27d2fec2297fd1fffef8180e8",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/tests/test_master11_bridge_security.py",
+      "lines": 22,
+      "sha256": "152b75092999338f62701c4940a5932c43038dbb405b235483c9300d166453aa",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/tests/test_master15_registry.py",
+      "lines": 121,
+      "sha256": "0b22ea5773b87b6ccb4809c2420cdf97ea6c4a4cd899d67722e31ae90c483034",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/tests/test_master16_safety.py",
+      "lines": 143,
+      "sha256": "224f7f3bff6c68eee80fa79bfcbc13c26c918ea9f8b2d6285c957b60bb704f1b",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/tests/test_master17_read.py",
+      "lines": 125,
+      "sha256": "d02d330711c6ae73da65aafa080034bff9814352dade2c2649d7cb658699b3ee",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/tests/test_master18_activity_assignment.py",
+      "lines": 128,
+      "sha256": "8936e194dbe432148d16ee53b7997596eeef768e5f27e6540279e53b2c512893",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/tests/test_master19_validation.py",
+      "lines": 88,
+      "sha256": "1729cd94719be2ecab4d23ec92751683139c003af4fa3a67b000090778fae813",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/tests/test_master20_lead_creation.py",
+      "lines": 34,
+      "sha256": "ad10f0a53d37d8fc2066ffa103f18dc4cf6af9f1f8c69eed7935d4df56a2f992",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/tests/test_master20_registry.py",
+      "lines": 53,
+      "sha256": "ae74f31f14be0db4e455b5ce343891431b8758c7e19f47fa1e1af7f04dfa4192",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/tests/test_master21_outbound_security.py",
+      "lines": 80,
+      "sha256": "73ef8158984d2bfb3f30716d5de983fb1e6b9d53c87c61b0d5d25b5ea822b657",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/tests/test_master22_lead_management.py",
+      "lines": 108,
+      "sha256": "ce9a835c97a135badb659fc7d2b292f716e41b55c02583c1eb23d2612f2f2d41",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/tests/test_mca_learning.py",
+      "lines": 109,
+      "sha256": "d211b3530b7aab17a9dfcb7c1555ea01c57831f8a826c02594573ff19ef45c1c",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/tests/test_member_mailbox_access.py",
+      "lines": 66,
+      "sha256": "da299375fb6f41eb1d34fc0d9d913154d3842375206c5dc56a465a84229959d4",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/tests/test_merged_reaudit.py",
+      "lines": 131,
+      "sha256": "b75af07a9432d326488026efa35f38dfbfe6f3e3050e8842ad2f9e6913b53124",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/tests/test_object_storage_and_database.py",
+      "lines": 391,
+      "sha256": "e0caa934fa8801622bc9c505d0c4574605463972b8b0cfd3b88d1aa89941b856",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/tests/test_outreach_status_transitions.py",
+      "lines": 37,
+      "sha256": "5fa5255b07cc57850a7c99a5d7af3846dd77dd43bcd081494389c4e09017a552",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/tests/test_phase2_security.py",
+      "lines": 47,
+      "sha256": "37e1803d05dfb12dd93a9bea74a8eb0bba3c076c70ff8eb5840cabb03bce62d5",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/tests/test_phone_bridge.py",
+      "lines": 129,
+      "sha256": "9c04bf8529145a4806a2ccdc8981694425c59a7848be3e05779228647661786f",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/tests/test_phone_engine_repairs.py",
+      "lines": 365,
+      "sha256": "7aaf2a6b40ab316b8cf1bdc2cb274e0d211839ac10c8521a9ce211df7d8bd02a",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/tests/test_phone_relay.py",
+      "lines": 335,
+      "sha256": "1c218a5922fddd2e2d8cc46bb4125c347216d05ee0804b7018a148f6c9e29754",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/tests/test_private_provider_mail.py",
+      "lines": 174,
+      "sha256": "a27f499a7b164b2dc48ef7c861e66a189d91bd259cb4320de6572609fa219918",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/tests/test_pure_services.py",
+      "lines": 84,
+      "sha256": "01d3b82244c139851f0d509c7d4283862cda645c78604046552e081259e5812b",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/tests/test_rep_bridges_and_controls.py",
+      "lines": 280,
+      "sha256": "df1bdf5495d08cf9eccbbb2b1e8b9c8315d7846f7913c34418b4493b9ab07ea0",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/tests/test_route_matrix.py",
+      "lines": 276,
+      "sha256": "c9e1843a9d1c71f2cdd4da422a0fc015b5c7d21e3a75849171383dfa3c5bd875",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/tests/test_routes_against_database.py",
+      "lines": 315,
+      "sha256": "37699a2753057a8854de3c3f3cff91c94ada6a2040526d20f07e987b80ac3a50",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/tests/test_routes_communications.py",
+      "lines": 1106,
+      "sha256": "ce87ef6819c04775a4c0c5fb320a61cafcec7d4da3049e2444d3cf3686bc68d4",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/tests/test_routes_leads_and_campaigns.py",
+      "lines": 1022,
+      "sha256": "80b05b844c00270787c01825433583730a92fc2c8d9f78ad347e6245d544e8ad",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/tests/test_scanner_commit_rules.py",
+      "lines": 58,
+      "sha256": "011d82d797b697fedf83fc7dffe04ded03ba24cdc28ad4ef02183d59fd08a6dc",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/tests/test_scanner_control_regression.py",
+      "lines": 171,
+      "sha256": "5f19ca7aeb30af22a129cf2f23c6fe838aba57d36c1ebcb9cf464ca5b204eb56",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/tests/test_scanner_export22.py",
+      "lines": 36,
+      "sha256": "5885dd512c9fbd64192e6e5af19e41c65b9a5994902d7326c1dc3120a2117b91",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/tests/test_scanner_intake_end_to_end.py",
+      "lines": 278,
+      "sha256": "38862a4861d3e688fce34e68dd34261441bff3be7a2abf8ade750e63e1693a21",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/tests/test_scanner_manual_ocr.py",
+      "lines": 213,
+      "sha256": "4268389a16e8ff2119fb545edd2cf549d94b520f3cd0c723da7bb00645096039",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/tests/test_scanner_permissions.py",
+      "lines": 155,
+      "sha256": "ec6cac9a55d06cbab4a796acd88d732dd24e73e5ba2bbb909367119f8c280425",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/tests/test_send_limits_end_to_end.py",
+      "lines": 232,
+      "sha256": "b23c35311095b9b72f7c920052bb575b99e9e4185d9cbb576d581424a219d4cc",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/tests/test_sending_policy.py",
+      "lines": 70,
+      "sha256": "1c0a258d18814cfcc45e584f4a2cda1baff451fb16f87178aa29b47df697a3fa",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/tests/test_shared_sheet_and_import.py",
+      "lines": 112,
+      "sha256": "d7fc88cab0aa086c1744c6b5f6af2da90902e196fb975abea96aec748f6a73ec",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/tests/test_sms_sent_evidence.py",
+      "lines": 46,
+      "sha256": "4b0d1c6a872745ed6cdc5ab6bfe037219daf4b372afc63007003f3d41e4d293b",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/tests/test_smtp_diagnostics.py",
+      "lines": 118,
+      "sha256": "8e5e160b340e7ff03444bcf648d0f2b4dda4db4cdf23a776944f576265ca537e",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/tests/test_sol01_contacts.py",
+      "lines": 119,
+      "sha256": "464f0155917562a46b47ae9e21dc0fbbc839aa1803037e47e83a2f4b209e75f9",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/tests/test_sol02_distribution.py",
+      "lines": 102,
+      "sha256": "d1c9c8306646841eb20ecbfd9f4403aa4e2e72301df36626208a739ad379ee88",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/tests/test_startup_and_concurrency.py",
+      "lines": 177,
+      "sha256": "89d71d78e89cb5e9506f69ef8fb59989294caf669d49ba36fc48e03778d62061",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/tests/test_strict_contracts.py",
+      "lines": 122,
+      "sha256": "c999a3cf3a27f8144380ca92dc67cc86f94bbfd7f22a0c90860a4fc4b3b28541",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/tests/test_strict_services.py",
+      "lines": 396,
+      "sha256": "496e3c9ddb91dc35a5bfe22298fe80282cff87450c0e0674fcc3996c2389a518",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/tests/test_team_access.py",
+      "lines": 85,
+      "sha256": "8b939feff113fbf1e68ac0159b8a19dc63eb1f720bffe6afbed4e8b38c877b75",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/tests/test_team_phone_scanner_access.py",
+      "lines": 107,
+      "sha256": "ddf4fee31e9dad265385ea2729627fc1f49fbb02de99da298c21f838dba10226",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/tests/test_voice_agent.py",
+      "lines": 1001,
+      "sha256": "92a159e81b8d8bec97813586583e9a82b446f70b1ab261bf202024f8153d1f28",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/tests/test_voice_command.py",
+      "lines": 210,
+      "sha256": "f4d1fcb1717d3bdc846dcd58f234126fe5af372552888388fd8bc2b5b44d3eb5",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/tests/test_wa_relay.py",
+      "lines": 155,
+      "sha256": "e0d2b6413ab94f356eead204cce57e5936f3edb0b04302e44c98d0dc59b8ed4e",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "backend/tests/voice_test_fixtures.py",
+      "lines": 22,
+      "sha256": "dcb752d9ff6cb1da4844c82dc01b9a996ea7b1b0803b7e2f198baedfb3d19e61",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "database/migrations/0001_initial.sql",
+      "lines": 4747,
+      "sha256": "bff335c6b7620de7fcf639679e58e5b54971b8972313b91f251c0c378bf1da2f",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "database/migrations/0002_remove_mail_history_window.sql",
+      "lines": 1,
+      "sha256": "14fc0e49499228c7247ed252af2a742ff95af55a6a0e45502b47685924efc02d",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "database/migrations/0003_remove_campaign_retry_cap.sql",
+      "lines": 2,
+      "sha256": "d9c247a378e1802e95fa19d8103809a55b9714aef58cbd72f345268de1122aa2",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "database/migrations/0004_retire_alternate_login.sql",
+      "lines": 31,
+      "sha256": "7c85feb214dc5a1660db0ad17b2f45b867786239a47e1a1ea9bae0eaca82608f",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "database/migrations/0005_retire_account_invitation_tokens.sql",
+      "lines": 4,
+      "sha256": "c72de41eaea0882b9fba61466339c5fd752cfc13ffe00f13afe9e6cde4aaf19e",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "database/migrations/0015_independent_campaign_jobs.sql",
+      "lines": 22,
+      "sha256": "8d319036d27c1ac7e2b3457e4a2f964e4129d2b33809b2a474f086a76939e309",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "database/migrations/0016_personal_mail_credential_revocation.sql",
+      "lines": 45,
+      "sha256": "40a59f7652cc252dedc6bc7e589242daba7def4e31f327e654a972e2b1836605",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "database/migrations/0017_retire_wa_bridge_registration.sql",
+      "lines": 5,
+      "sha256": "3fd36c9bbc561e457d6c5321ccab96b4fbd06a56692f127f9f4e49c58dd7aa9a",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "database/migrations/0018_outbound_envelope_identity.sql",
+      "lines": 5,
+      "sha256": "7c6ad6fbcacc8e21da014be056f7dc33be94e559e9f87bd3057de92bd528d459",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "database/migrations/0019_work_account_privacy.sql",
+      "lines": 4,
+      "sha256": "efa230da67bc5559dbb5561f678d708b193cebd5ddb650fa214fe60ddf4e9619",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "database/migrations/0020_sms_sent_evidence.sql",
+      "lines": 4,
+      "sha256": "eb89a86653078659098bf6e734edf55dde6022c23d90b006ddf30bce46f31f89",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "database/migrations/0021_native_call_evidence.sql",
+      "lines": 6,
+      "sha256": "25223463593bd120d65a211f447665e2c9f2e811fcbd3e4702257a8eae844a7d",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "database/migrations/0022_retire_permanent_bridge_keys.sql",
+      "lines": 3,
+      "sha256": "99f9d712abf051043e2d3fec0b6bd84aab8048909a7dc7f89e3ba9e76bb406bd",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "database/migrations/0023_private_schedule_fences.sql",
+      "lines": 30,
+      "sha256": "a7965ea547d9180278da9421611a51b18305500540fdbefe3b531a848904b03f",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "database/migrations/0024_scanner_financial_review_history.sql",
+      "lines": 3,
+      "sha256": "b99dd41c4683f964458269ccdba62285fb48f8dd3b6c65e72d7936d001676882",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "database/migrations/0025_campaign_sms_accepted_at.sql",
+      "lines": 4,
+      "sha256": "585c5be716f4c039d9608767983d2ba06d3ec1c34574ee2c0d45264d51046907",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "database/migrations/0026_campaign_email_accepted_at.sql",
+      "lines": 3,
+      "sha256": "1dce374c1b05315343e6748f67c4606f081705517e963f4108c434e7b4dedaea",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "database/scripts/bootstrap_test_owner.py",
+      "lines": 72,
+      "sha256": "68c36173c132c86978c1700f95ff76b99b860634fc3ea719d0545aeb746225c4",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "database/scripts/grant_runtime.sql",
+      "lines": 25,
+      "sha256": "b425f14c38d682838be9b02a74dab9c1c20e76530e5e588496f9f3293b9a2f68",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "database/scripts/import_data.py",
+      "lines": 180,
+      "sha256": "469ad84d7205b38c8166f115060aa6ff09f34d6a48205177663a648e5aa5f103",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "desktop-launcher/launch.py",
+      "lines": 158,
+      "sha256": "11cbf27887a8feeaa37a79525d4fbaff44838cf7300a450b3b347a504217ccfb",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "phone-engine/src/PhoneEngine/Models/CallHistoryRecord.cs",
+      "lines": 10,
+      "sha256": "208b2dc8d507c6c86252e5aad8622ca170ef1f1b6335f49913998de18ffcb3a0",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "phone-engine/src/PhoneEngine/Models/ConnectProfile.cs",
+      "lines": 11,
+      "sha256": "219137860dab4f3350f91712c7d05d031555e9eb422f9b828c8ff9f3934d756a",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "phone-engine/src/PhoneEngine/Models/ContactRecord.cs",
+      "lines": 9,
+      "sha256": "f6129511e8fd65e1f60e5513ef04ce526d9ede9dbd42fce1949bed4f153c11c7",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "phone-engine/src/PhoneEngine/Models/DeviceRecord.cs",
+      "lines": 25,
+      "sha256": "3695fc0d7e6532ac459334b76ae3ef17cc85ddd9e8ca4d50728250d0fd82f297",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "phone-engine/src/PhoneEngine/Models/DiagnosticLogEntry.cs",
+      "lines": 13,
+      "sha256": "0fee43430f9d8133c0c8202f8ce5d7a31e1175cb36653094f9d3fb2e2e4bd011",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "phone-engine/src/PhoneEngine/Models/EngineMessage.cs",
+      "lines": 19,
+      "sha256": "adef97217f5a969a7473570652f82f314100c2fa4461ab127d8c4a99d3a43e88",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "phone-engine/src/PhoneEngine/Models/ObexValidationResult.cs",
+      "lines": 7,
+      "sha256": "ea873061d5d1424767d66277ac8b7c77cd8c7555eb528ee9b007e1c9f102c1f9",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "phone-engine/src/PhoneEngine/Models/PacketLogEntry.cs",
+      "lines": 18,
+      "sha256": "15f8b276018d61c66a52d29861f37b099a680f2efc4996409d30866da8689e49",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "phone-engine/src/PhoneEngine/Models/PbapSyncResult.cs",
+      "lines": 5,
+      "sha256": "59f40d8183ddfa11107f6cb304d068386656067f200ad9be2abba13f3c3d150e",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "phone-engine/src/PhoneEngine/Program.cs",
+      "lines": 57,
+      "sha256": "5a163429e83d34bd0add960ed98ffd5dc0599e1bdb2de7bdd8f81b07f846b5fd",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "phone-engine/src/PhoneEngine/Services/BMessageBuilder.cs",
+      "lines": 39,
+      "sha256": "81c07807b621ef497281821902eabfde5a4e63e0c70bc5f055040a5319ea752a",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "phone-engine/src/PhoneEngine/Services/BluetoothDiagnosticService.cs",
+      "lines": 256,
+      "sha256": "cf2cd0aee6c9e9d9feb426eb2c3aa1fcccd04ad1725d39b385524a97512a6922",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "phone-engine/src/PhoneEngine/Services/BluetoothServiceIds.cs",
+      "lines": 18,
+      "sha256": "1ca59fe6c78bbd8aefccf20c0a29ce6728c7a95eff34b45bdb57653bd0042817",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "phone-engine/src/PhoneEngine/Services/BridgeCommandRouter.cs",
+      "lines": 148,
+      "sha256": "0c819e21fa73354aa9414f1d684f02b8a147db51eb84f64f00252c10e8b00024",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "phone-engine/src/PhoneEngine/Services/BridgeServer.cs",
+      "lines": 174,
+      "sha256": "b2ddef166741c20b6ed16b6b0f27d2cce05861538a0aa97ea8fc66068f6765a1",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "phone-engine/src/PhoneEngine/Services/CoreProtocolUtil.cs",
+      "lines": 60,
+      "sha256": "ef93a2ec8712f7d200a2d5dd3a143354acc83433df90324f89860e34b9621426",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "phone-engine/src/PhoneEngine/Services/CrmRelaySession.cs",
+      "lines": 79,
+      "sha256": "37160743bed4375fc0cb1c498ae5d762e7b2f84408a2d745e944ace456df40fa",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "phone-engine/src/PhoneEngine/Services/DiagnosticLogger.cs",
+      "lines": 37,
+      "sha256": "060c56622d352c6c1761ffc986a0b81447a301190c635374a9bbf4367f007043",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "phone-engine/src/PhoneEngine/Services/EngineHost.cs",
+      "lines": 1179,
+      "sha256": "c45a0f0a09791f8326da8f8b33d6169a1d2061b57e3e89dc171fb79f8c33edd6",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "phone-engine/src/PhoneEngine/Services/HexUtil.cs",
+      "lines": 18,
+      "sha256": "d8b79ce5be546573bbec853a30d404cb4bf771bb42f1ebc18e4d40d3c11856fa",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "phone-engine/src/PhoneEngine/Services/HfpDialerClient.cs",
+      "lines": 301,
+      "sha256": "34192d43083cc306afd3f2e2d866fb2b75cfec1fe8b64b4e18eabd25af68d8a8",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "phone-engine/src/PhoneEngine/Services/MapConnectProfileFactory.cs",
+      "lines": 28,
+      "sha256": "6bf751e44bfd723b61a9bfb00b1b1824ada381c197abf294cdbf3141875007db",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "phone-engine/src/PhoneEngine/Services/MapSessionClient.cs",
+      "lines": 557,
+      "sha256": "094c3490f8c9957ec1ba12007d5caf687f2f6e36e0c55643c53f1ce0d5185321",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "phone-engine/src/PhoneEngine/Services/MessageHistoryStore.cs",
+      "lines": 189,
+      "sha256": "78811a264adcbba4235900b1826092a30ca0631f7a0b0714128dd4ddd786255f",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "phone-engine/src/PhoneEngine/Services/MessageParser.cs",
+      "lines": 96,
+      "sha256": "5d1c118daceb93ed963e7506c339d4de6ca27613c333a58bc9f525c8b0be8d9b",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "phone-engine/src/PhoneEngine/Services/ObexConnectValidator.cs",
+      "lines": 184,
+      "sha256": "01c662dfcac52327b5092226f112048f559154fd85b247c142fe0b7b48b3ff86",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "phone-engine/src/PhoneEngine/Services/ObexMapPacketBuilder.cs",
+      "lines": 159,
+      "sha256": "64529c4d1f37a54d226b6dfa2a9b381a0bb13ccab6164fb728a5503a0d8b8c6a",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "phone-engine/src/PhoneEngine/Services/ObexPacketParser.cs",
+      "lines": 248,
+      "sha256": "9179dc6c4b3916656be9a177806d3a9e475ac499f97ba5ebdd679e1bb4f9f8a6",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "phone-engine/src/PhoneEngine/Services/PbapDataClient.cs",
+      "lines": 467,
+      "sha256": "eb91b0d12c4e67a1fffbf1a2bbf5008e832c3b1f47a127791c5dbc744d4eb189",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "phone-engine/src/PhoneEngine/Services/PhoneLinkPlanner.cs",
+      "lines": 200,
+      "sha256": "0aec64fa16199aefa2f0dc8b7941e1166438a830151c4fb8ebcf68333b56a66f",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "phone-engine/src/PhoneEngine/Services/RelayClient.cs",
+      "lines": 270,
+      "sha256": "19d27ca27969b09fe28060fd9ffda5834d7d0728389d3b65a54bce92c44ce1ef",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "phone-engine/tests/PhoneEngine.Tests/BridgeServerTests.cs",
+      "lines": 652,
+      "sha256": "79aafe9541f97b1857736929e06b2dd9f07e3b100e63e503edc4dc1d9b93c583",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "phone-engine/tests/PhoneEngine.Tests/CallObservationTests.cs",
+      "lines": 61,
+      "sha256": "c6c5081d07eee7f6a80584b1174bb0162696be0d996fab51e941604ba62e4fc2",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "phone-engine/tests/PhoneEngine.Tests/DeviceSelectionTests.cs",
+      "lines": 47,
+      "sha256": "f52f06bcee496fa1cc6906b1c96a3409cf8cc5cb8c9b8f79969b8f78d4ef1145",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "phone-engine/tests/PhoneEngine.Tests/HoldStateTests.cs",
+      "lines": 32,
+      "sha256": "b76bce43ea0ea656851c8d58f780b84cfbaf21c9a3b8623483edc6597d33b887",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "phone-engine/tests/PhoneEngine.Tests/MessagingTests.cs",
+      "lines": 517,
+      "sha256": "3d67ccbfa5220b536cca8c7da90cbfa40fd22f7211d0b7fe74dc8a78d53aca4c",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "phone-engine/tests/PhoneEngine.Tests/ObexProtocolTests.cs",
+      "lines": 512,
+      "sha256": "991d8013a044c8649ac17090c848858227304aef77258ea973a9b64b0f2bd9ba",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "phone-engine/tests/PhoneEngine.Tests/PhoneLinkPlannerTests.cs",
+      "lines": 155,
+      "sha256": "68f583dea95a0fd20635f33298bd7eac0d9f464ca58ffedf4fe7f05de6f2c3ea",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "phone-engine/tests/PhoneEngine.Tests/RelayClientTests.cs",
+      "lines": 193,
+      "sha256": "18f6ab26579390e3c8dbe2b5b9bc6059d05a0070e11411c40b445420c9a1bd21",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "phone-engine/tests/PhoneEngine.Tests/RelayRecoveryTests.cs",
+      "lines": 79,
+      "sha256": "7e44dccd1ab9592c56d73d59cca36ff98b6cce3a8d600504e462789d72276fc2",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "phone-engine/tools/build.cmd",
+      "lines": 5,
+      "sha256": "7e183a68f8186b9d90fd9f6983ecf53cb1f9e3bb56323bb9c6d357c54187b06d",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "phone-engine/tools/publish.cmd",
+      "lines": 5,
+      "sha256": "2078d40693bb7ba03d1dbba718feb41b0ec17359cc374fd9238a1b5e8192e8a7",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "phone-engine/tools/run.cmd",
+      "lines": 5,
+      "sha256": "f172d7dc2dc68b327db339b40354edcdedfc5c005c578093f101788e253c4f69",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "phone-engine/tools/test.cmd",
+      "lines": 5,
+      "sha256": "6a9a47887ad283d7e6ca1c221194130a4ea33c66c3debbaab86a1f7855c0aeef",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "phone-engine/tools/verify-source.ps1",
+      "lines": 23,
+      "sha256": "0b8cd5ca4d8bbd7fbf6fda682dc1a5745b32a6197adbac5cbdd757733d6eb187",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "supabase/migrations/20260803213000_forge_schema_01.sql",
+      "lines": 140,
+      "sha256": "d595f7eb95e70dbac71e0571e52e52994efc9ced6fd9b08000e25ab4842bc829",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "supabase/migrations/20260803213001_forge_schema_02.sql",
+      "lines": 129,
+      "sha256": "f9f5427ad44bf64410ace9129e32a6ded083188f476374217da77f8abab56b23",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "supabase/migrations/20260803213002_forge_schema_03.sql",
+      "lines": 126,
+      "sha256": "7049df84aefe7abd6e5720615759ded588b1e354a7884f4387390db324a6ebf4",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "supabase/migrations/20260803213003_forge_schema_04.sql",
+      "lines": 91,
+      "sha256": "ac75d8275e300474b53ecfb5060a84afe686577f32df90d3580b4c78f170c40b",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "supabase/migrations/20260803213004_forge_schema_05.sql",
+      "lines": 129,
+      "sha256": "b4cbaecaed7840e4bf414c04cdd964c845a5c796d9c395f4a8a5dd8e4c5c39fa",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "supabase/migrations/20260803213005_forge_schema_06.sql",
+      "lines": 11,
+      "sha256": "e366f6234ab22616cab9932c553bb50ff1b484742611dfeb57a224c5b03eafe1",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "supabase/migrations/20260803213006_forge_storage_bucket.sql",
+      "lines": 13,
+      "sha256": "9d2f2295315717454f1552277bb8f4db112e778597efd881116940775cea6800",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "supabase/migrations/20260804184500_forge_team_attachments.sql",
+      "lines": 20,
+      "sha256": "c4f58c69577a42ed535f18992b554aa7e5e7d4eb0405023ba88c7fa8fa9d53dc",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "supabase/migrations/20260804223000_forge_auth_profiles.sql",
+      "lines": 36,
+      "sha256": "10ac9d2c4a97c7f2fea23ab329d8e8499ec5b0b038d25fcf7a7c2e64c4b58633",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "supabase/migrations/20260804224500_forge_team_storage_bucket.sql",
+      "lines": 23,
+      "sha256": "ce4eb3cedc60fddec22d8bac0a4a2afad9cdc1e85145208ed35d7f5c91e81200",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "supabase/migrations/20260804231500_forge_message_templates.sql",
+      "lines": 22,
+      "sha256": "d29252c81159aa66482661f391830cc8e8e10296d4e44bc232a4e33bcc1e3838",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "supabase/migrations/20260804232000_forge_mail_tracking_protection.sql",
+      "lines": 4,
+      "sha256": "fc51c4afd4b0035546969596606cb1fee6aa795806d6b384e800b0a8079a9322",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "supabase/migrations/20260812123000_remove_login_sessions.sql",
+      "lines": 2,
+      "sha256": "2a90cfc4979f610d682cabc3a6fd00bb7b1dd6904332304235a469725bce12db",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "supabase/migrations/20260812170000_remove_password_auth.sql",
+      "lines": 1,
+      "sha256": "73c4318f99c73a13599cdeb7fc74d712cc0ff7a938062185c888f1c41f2d4a3e",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "supabase/migrations/20260915000000_forge_restore_password_auth.sql",
+      "lines": 11,
+      "sha256": "2566b55906460ae67c30971168fb1f092c20c82a817d43e49174296e3efe5c1c",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "supabase/migrations/20260915010000_forge_mailbox_connections.sql",
+      "lines": 21,
+      "sha256": "605e23e24cbdd566b98723fda8741ae6ff54003327fe74154a60fa200d90495d",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "supabase/migrations/20260915020000_forge_inbound_limits_notifications.sql",
+      "lines": 92,
+      "sha256": "41adbaa6e2a161e3202e6fc9699ff8cc7ce7b4888a3c5a377a6fee5c2239be24",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "supabase/migrations/20260915030000_forge_invalid_email_tracking.sql",
+      "lines": 16,
+      "sha256": "6c0de0b73906703028db4c6e7e09c0576c983b44f33bff5c9ced9bec49a9d88b",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "supabase/migrations/20260916191500_forge_rls_remaining_tables.sql",
+      "lines": 24,
+      "sha256": "528357dc0569cd19c5458a30aadaca489a7866174381eaa2a4526cf37251e2f0",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "supabase/migrations/20260917000000_forge_wa_engine_cursor.sql",
+      "lines": 8,
+      "sha256": "b09d48293a3c2d4d4012f425ea793f445adb6439833e068a095b1ad6d1b5423f",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "supabase/migrations/20260917000100_forge_wa_engine_state_rls.sql",
+      "lines": 5,
+      "sha256": "a0d29dcff3ab3876234e6883f00e8d14af61ec9238870f6197ea411b4e95b6d5",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "supabase/migrations/20260917010000_forge_encrypt_lead_pii.sql",
+      "lines": 15,
+      "sha256": "e57ef3ba1bf7e273e7b10683a8a4c70fa6bc484da0b828ea4271002759929deb",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "supabase/migrations/20260917020000_forge_documents_bucket_allow_images.sql",
+      "lines": 21,
+      "sha256": "e9adfc47f1fe4eb239ec09d70fb8e597d37fc2b91af73de8f778d2d99a54183d",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "supabase/migrations/20260923000000_forge_rep_bridges_and_controls.sql",
+      "lines": 33,
+      "sha256": "f3dc8066d91b7ea274e1a08e700055fb64e5987db605578c6d5bb2e73b5b5368",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "supabase/migrations/20260925000000_forge_token_version.sql",
+      "lines": 17,
+      "sha256": "16dc75a19b723cdfa71edef63869e9114ff68728b61e98f6c67881f8d52d66e3",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "supabase/migrations/20261002000000_forge_scanner_jobs.sql",
+      "lines": 41,
+      "sha256": "5e61e1e018ad00d3722475b302549b9dc64678486bc5afb89891309b72eb6de4",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "supabase/migrations/20261002010000_forge_scanner_lead_fields.sql",
+      "lines": 23,
+      "sha256": "a6faf6a128a4599012f747d1a83ac73d8437f182226d3a30c2a5f81ae6eae450",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "supabase/migrations/20261003000000_scanner_document_storage.sql",
+      "lines": 3,
+      "sha256": "363789c5afcf4f864521d596024a262b38d84f77d6b56353b697695ece48b5b7",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "supabase/migrations/20261003010000_forge_missing_engine_tables.sql",
+      "lines": 314,
+      "sha256": "aa4950055731f12e0cd58ab94e1f3ed2edf0c5df182617ab10bb3b43adde597e",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "supabase/migrations/20261003120000_scanner_resume_ocr_source_text.sql",
+      "lines": 3,
+      "sha256": "829bc3836666a45fb06683d69b134347175743a314f0e44db3a2dcdc591838dd",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "supabase/migrations/20261012190000_remove_server_team.sql",
+      "lines": 13,
+      "sha256": "6ae9a3c3f93bb819b855f4c99dfd1526daffd9776ec86310f78309d202c811bc",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "supabase/migrations/20261012193000_multi_tenant_auth_rls.sql",
+      "lines": 440,
+      "sha256": "67a99f1ad4ce28e84951f8a2114b76213b981a62907be4c92447bdd640e79fe9",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "supabase/migrations/20261013000000_forge_lead_whatsapp_profile.sql",
+      "lines": 4,
+      "sha256": "43809cfce1e1929e3f151a66a766347c1673683d9375b8dfcd5748bcf4cceea8",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "supabase/migrations/20261013001000_forge_whatsapp_identity_sweep.sql",
+      "lines": 7,
+      "sha256": "c95848127c86b95b346e4e24a4bd2c9a1dbc6ea36162da02697159f58866b8e8",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "supabase/migrations/20261013002000_forge_crm_password_auth.sql",
+      "lines": 34,
+      "sha256": "7d72691dd024b9c24b5ff91005de3ac09a7f2ebfc33c6387ce5f1db103f719d9",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "supabase/migrations/20261013003000_forge_session_idle_timeout.sql",
+      "lines": 7,
+      "sha256": "100826debfcfda2c1d61bd1bbcef5ebf55a797e48148e4e9fa43fafa078770f9",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "supabase/migrations/20261126000000_forge_crm_sessions.sql",
+      "lines": 30,
+      "sha256": "225bd81e165bdc60e2573d5a6ffcc65ae380010b3fcc1e9d599306919b09f40a",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "supabase/migrations/20261126221516_forge_outbound_reservations.sql",
+      "lines": 39,
+      "sha256": "446bf0c1624d68a4b9da2b6ceef8df2c7f45221be49bdc7783252aa80bee9461",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "supabase/migrations/20261127073000_forge_outbound_pause.sql",
+      "lines": 3,
+      "sha256": "802e28a4e002eb6f6e31039ce8c2780aa00a4b67470c5db881608846e3899bbd",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "supabase/migrations/20261128010000_forge_voice_permission.sql",
+      "lines": 25,
+      "sha256": "0139433e13e943703db4259b342634f9953542b2f2f0023ca003d42f1e3199f7",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "supabase/migrations/20261128020000_forge_owner_rep_roles.sql",
+      "lines": 39,
+      "sha256": "2c16e3f6fe9b0b1d9ea21d731bbeb6c9833248d5040cfe16f2f3078e45f6717a",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "supabase/migrations/20261128030000_forge_rep_permission_rules.sql",
+      "lines": 10,
+      "sha256": "54f3ba621be7e1b6a9c03d6e896062d978223d0bf6fabc06be726a00446c063e",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "supabase/migrations/20261128040000_forge_cascade_permission.sql",
+      "lines": 14,
+      "sha256": "c69659d1dd4c057c5b355900e585f741035257f4dc0749a55e73867061df0f2f",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "supabase/migrations/20261128050000_forge_ai_drafts_permission.sql",
+      "lines": 14,
+      "sha256": "2aacaaeda17c49d052c4bab3a77d51a60629511ceab029f27ed9a351811a26c8",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "supabase/migrations/20261128060000_forge_scanner_permissions.sql",
+      "lines": 18,
+      "sha256": "ca9e5955a3eaecb12d207e81add5c1b0b4814d212f2f44649620848ed3240a5b",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "supabase/migrations/20261128070000_forge_communication_permissions.sql",
+      "lines": 20,
+      "sha256": "37b1caf0712a88d311d8d269ee12ca08e95d57526db2624e389beb3f8d002c43",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "supabase/migrations/20261128080000_forge_campaign_sender.sql",
+      "lines": 4,
+      "sha256": "52d17d1efa31c622439de8407699d0b31583e271547af5f2d42404fee1502fd7",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "supabase/migrations/20261128090000_forge_contact_primary.sql",
+      "lines": 16,
+      "sha256": "667d5ef0bac1f0786bbcc7126a8a7a8ffca88df1ec8d052fb406c6848e49b7a2",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "supabase/migrations/20261129010000_email_campaigns.sql",
+      "lines": 74,
+      "sha256": "6c0440839666c423db31870dc43a3bf2dd7d66ef0b83030a67da7ba7a74ee93f",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "supabase/migrations/20261130010000_mca_learning_events.sql",
+      "lines": 28,
+      "sha256": "4393335f60e963efd71b0c526911b56bad15d461985873d436f41012dd35962d",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "supabase/migrations/20261130020000_workspace_preferences.sql",
+      "lines": 8,
+      "sha256": "d6810712f9f9ccd72b3e501ecb27619ccc57791dae4cb27bba24de7e92d13ae6",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "supabase/migrations/20261130030000_campaign_audience_review.sql",
+      "lines": 5,
+      "sha256": "f2f1bce96d91aed903bcfafcdd84439bdd4f146a3013af512939d3775ec98d85",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "supabase/migrations/20261201010000_account_invitations.sql",
+      "lines": 28,
+      "sha256": "e044201623232eb6372a01ca7afff78c83111d3dd1d1755533ec951fb3f9209b",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "supabase/migrations/20261208010000_email_campaign_sender_pool.sql",
+      "lines": 13,
+      "sha256": "798f34f94970557ce652b6bc66e187bc047bf98c545a93748fc1e18f5ae37a5d",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "supabase/migrations/20261214020000_owner_account_invitations.sql",
+      "lines": 22,
+      "sha256": "40a9375d89bb7384f2c9276bf04b7d0925f9c279244930be2469d48d83fe7372",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "supabase/migrations/20261214030000_remove_obsolete_sender_grants.sql",
+      "lines": 6,
+      "sha256": "8f4feaac8d9124191602a4c9b1089db2f3b835c1041c5e09ff9dcb22ecf02981",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "supabase/migrations/20261214040000_team_lead_visibility.sql",
+      "lines": 4,
+      "sha256": "24b14e2cf50afd7731c81e9b6f805764782ebe69318f64e5bafd05677ec21f7f",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "supabase/migrations/20261214050000_remove_legacy_campaign_limits.sql",
+      "lines": 12,
+      "sha256": "2e28d41abdb5eab9895c8519b7c2270ff16e14d58591e9e1f2e7ad9702979cdf",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "supabase/migrations/20261214060000_seed_representative_roles.sql",
+      "lines": 7,
+      "sha256": "78d6b6f62008503da5735098657e38380c1475f4526c0337c1d45ef6a8ef89cd",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "supabase/migrations/20261214070000_remove_legacy_permission_matrix.sql",
+      "lines": 6,
+      "sha256": "1011c1e65ab1bc9f69263d82a1662f4b85334b4a12e29d6a9f55bb2df6c49bf3",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "supabase/migrations/20261216010000_sms_campaign_phone_pool.sql",
+      "lines": 3,
+      "sha256": "c75c4f894540cae5e24f972e6ebddb1748e0e394673bd4a991c86c5c54cb752d",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "supabase/migrations/20261216020000_private_mail_storage_boundary.sql",
+      "lines": 25,
+      "sha256": "db1accaacd5e9dba8d962d84d1245c358f0c69f350d7648451b442c6ace74858",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "supabase/migrations/20261216030000_remove_obsolete_rules.sql",
+      "lines": 11,
+      "sha256": "a794628f304884130aa9275db7b99c8b7c5e1729887e0ee69b3205c7409c80c1",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "supabase/migrations/20261216040000_revised_account_settings.sql",
+      "lines": 9,
+      "sha256": "f304c88b3297854b956fe1b905d8362f5e6fb283cff3d296f568beef2480a164",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "supabase/migrations/20261216050000_remove_campaign_audience_approval.sql",
+      "lines": 3,
+      "sha256": "350d00c9c66d516ac3e0a0fc0ffa565b5e01d8f628d9af01dce2442b4fcadf17",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "supabase/migrations/20261216060000_remove_mail_history_window.sql",
+      "lines": 1,
+      "sha256": "14fc0e49499228c7247ed252af2a742ff95af55a6a0e45502b47685924efc02d",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "supabase/migrations/20261216070000_remove_campaign_retry_cap.sql",
+      "lines": 2,
+      "sha256": "d9c247a378e1802e95fa19d8103809a55b9714aef58cbd72f345268de1122aa2",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "supabase/migrations/20261216080000_retire_alternate_login.sql",
+      "lines": 31,
+      "sha256": "7c85feb214dc5a1660db0ad17b2f45b867786239a47e1a1ea9bae0eaca82608f",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "supabase/migrations/20261216100000_retire_account_invitation_tokens.sql",
+      "lines": 4,
+      "sha256": "c72de41eaea0882b9fba61466339c5fd752cfc13ffe00f13afe9e6cde4aaf19e",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "supabase/migrations/20261216110000_independent_campaign_jobs.sql",
+      "lines": 22,
+      "sha256": "8d319036d27c1ac7e2b3457e4a2f964e4129d2b33809b2a474f086a76939e309",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "supabase/migrations/20261216110100_personal_mail_credential_revocation.sql",
+      "lines": 45,
+      "sha256": "40a59f7652cc252dedc6bc7e589242daba7def4e31f327e654a972e2b1836605",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "supabase/migrations/20261216110200_retire_wa_bridge_registration.sql",
+      "lines": 5,
+      "sha256": "3fd36c9bbc561e457d6c5321ccab96b4fbd06a56692f127f9f4e49c58dd7aa9a",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "supabase/migrations/20261216110300_outbound_envelope_identity.sql",
+      "lines": 5,
+      "sha256": "7c6ad6fbcacc8e21da014be056f7dc33be94e559e9f87bd3057de92bd528d459",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "supabase/migrations/20261216110400_work_account_privacy.sql",
+      "lines": 4,
+      "sha256": "efa230da67bc5559dbb5561f678d708b193cebd5ddb650fa214fe60ddf4e9619",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "supabase/migrations/20261216110500_sms_sent_evidence.sql",
+      "lines": 4,
+      "sha256": "eb89a86653078659098bf6e734edf55dde6022c23d90b006ddf30bce46f31f89",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "supabase/migrations/20261216110600_native_call_evidence.sql",
+      "lines": 6,
+      "sha256": "25223463593bd120d65a211f447665e2c9f2e811fcbd3e4702257a8eae844a7d",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "supabase/migrations/20261216110700_retire_permanent_bridge_keys.sql",
+      "lines": 3,
+      "sha256": "99f9d712abf051043e2d3fec0b6bd84aab8048909a7dc7f89e3ba9e76bb406bd",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "supabase/migrations/20261216110800_private_schedule_fences.sql",
+      "lines": 30,
+      "sha256": "a7965ea547d9180278da9421611a51b18305500540fdbefe3b531a848904b03f",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "supabase/migrations/20261216110900_scanner_financial_review_history.sql",
+      "lines": 3,
+      "sha256": "b99dd41c4683f964458269ccdba62285fb48f8dd3b6c65e72d7936d001676882",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "supabase/migrations/20261216111000_campaign_sms_accepted_at.sql",
+      "lines": 4,
+      "sha256": "585c5be716f4c039d9608767983d2ba06d3ec1c34574ee2c0d45264d51046907",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "supabase/migrations/20261216111100_campaign_email_accepted_at.sql",
+      "lines": 3,
+      "sha256": "1dce374c1b05315343e6748f67c4606f081705517e963f4108c434e7b4dedaea",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "tools/Ensure-Aurora-Backend.ps1",
+      "lines": 11,
+      "sha256": "ecb79e0730421e03c0f0bfbd197db94c862401c41dfaaaa1a8d5ba9a69202d85",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "tools/Start-Aurora-Backend-Safe.ps1",
+      "lines": 65,
+      "sha256": "705ca2567bd25fbd99d89b1d23040aef90f751719bda96667ce4be2da4a86ead",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "tools/bootstrap-test-postgres.py",
+      "lines": 112,
+      "sha256": "1b6be41558ff670974205daa2f19de9b2e211b003f92731248b563f7fbc7c366",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "tools/build-feature-registry.py",
+      "lines": 83,
+      "sha256": "10857b0accb6b34c79d095b124385be73b797c7592dce6d5fd76c0bc3a4c7d10",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "tools/check-ai-file-ownership.py",
+      "lines": 110,
+      "sha256": "ef50bbbafb9214eed460ed2e06915b0fbdd6d3c2e3ceff3fbaf62328a8b50ab1",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "tools/check-validation-environment.py",
+      "lines": 118,
+      "sha256": "283d986f094c648c585b1773c2a2b08a0dbee7ed595e8ff694739e587fa99346",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "tools/instance.py",
+      "lines": 87,
+      "sha256": "943ea7f7dc6f27e5a71826e69faac54ddd858c35c57c74035e0b09d0b58addfe",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "tools/private-mail-cleanup.sql",
+      "lines": 59,
+      "sha256": "6218251f496b05a5a3524137b9d54ba4ccec4d37fa444e42720cfdbd0b2a933f",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "tools/test-postgres-restore.py",
+      "lines": 57,
+      "sha256": "5c4282457cd0787a23b20e63c342cb89fa0d5d0ff10746e0e6d13b91bba9249a",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "voice-agent/DIAGNOSE-VOICE-AGENT.cmd",
+      "lines": 15,
+      "sha256": "a69264be951cd1451836323da563ae4184d0d3d10b0b1c8b9c6c4d171a70f196",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "voice-agent/SETUP-VOICE-AGENT.cmd",
+      "lines": 30,
+      "sha256": "587da4a152f7008e356416e7ee1a070de5e3d16c66f209a1e4111d5cca39f8f2",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "voice-agent/START-VOICE-AGENT.cmd",
+      "lines": 16,
+      "sha256": "220b6f00d279d2a1f077b59434ae12072eb0a5562d42bf1285368933d024bd57",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "voice-agent/TEST-VOICE-AGENT.ps1",
+      "lines": 13,
+      "sha256": "a1246929c6b5679fbcaa5c4a087c1b7d0e87fbf0d2a8386fd0d70c1e6a270045",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "voice-agent/VOICE-DIAGNOSTICS.ps1",
+      "lines": 17,
+      "sha256": "cff7fab3711aa7a1494d7522cd36f081755d56ddeff394abcfe24955753977f8",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "voice-agent/forge_voice.py",
+      "lines": 794,
+      "sha256": "1533d52b00a23c2bc152de4402b6fef7bf1b09020c46279d635983ecc2a33fcd",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "voice-agent/test_forge_voice.py",
+      "lines": 159,
+      "sha256": "1cd84d866d5f0ff9d2434c004073e43e27c79a8dbf0619f9c2d4185296cae0c3",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "wa-engine/Add WhatsApp account.cmd",
+      "lines": 3,
+      "sha256": "5689fdc6c30aafff0705922065f23568a6e7eca2ccf5dbc77e41d1451f2b82cb",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "wa-engine/Start WhatsApp engines.cmd",
+      "lines": 4,
+      "sha256": "bb637545e84b1095f409138da8caaac859c0dd7f87cb502098fae71d2b559f03",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "wa-engine/src/account.js",
+      "lines": 58,
+      "sha256": "d6a75305d40dd3c567c01e3257ba096cfdfe8414bdd726bdbd2eefd9d1f879be",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "wa-engine/src/relay.js",
+      "lines": 74,
+      "sha256": "5c0c744ea9820495b99be1f38f334a00655594423f9fccaadd680de446fe82c5",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "wa-engine/src/server.js",
+      "lines": 221,
+      "sha256": "24b7f11fcddd711c949222b0a1968e9190579f3119bafe9057790e7bb4095203",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "wa-engine/src/session.js",
+      "lines": 252,
+      "sha256": "e67178b8585bda4d86815259f06b5094e45c41b2a15429506fa56b1d4c67e51c",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "wa-engine/test/account.test.js",
+      "lines": 42,
+      "sha256": "5fcf27ae43f59a09de574e21a27750d637c4d70110601fec0340c29f2ef7119a",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "wa-engine/test/session.test.js",
+      "lines": 93,
+      "sha256": "2e8f0a0a9008bf6c831f2a80f1f2a6a1664a9774d3b6f4a81b460fe6935066b0",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    },
+    {
+      "file": "wa-engine/wa-accounts.ps1",
+      "lines": 105,
+      "sha256": "9bad84e70440aae25d403406ffae0d1e15052db67f9c46151a391c55d151e350",
+      "review": "structural inventory; behavioral evidence in JUnit/coverage"
+    }
+  ],
+  "syntax_errors": [],
+  "duplicate_top_level": [],
+  "identical_function_bodies": [
+    [
+      "backend/src/forge_backend/api/live_router.py:143:_phone_key",
+      "backend/src/forge_backend/api/router.py:1546:_native_call_phone_key"
+    ],
+    [
+      "backend/src/forge_backend/api/router.py:115:valid_email",
+      "backend/src/forge_backend/api/router.py:785:valid_email"
+    ]
+  ]
+}

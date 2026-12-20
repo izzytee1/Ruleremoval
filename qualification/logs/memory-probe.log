@@ -1,0 +1,1 @@
+Before: 0 After 10000 distinct IDs, dropping returned references and GC: 10000

@@ -1,0 +1,135 @@
+.....FF.                                                                 [100%]
+=================================== FAILURES ===================================
+________________ test_removal_target_70_no_global_request_quota ________________
+
+    def test_removal_target_70_no_global_request_quota():
+        _hits.clear()
+        # No lifespan, database, or providers needed for the public health route.
+        client = TestClient(app)
+        statuses = [client.get('/health').status_code for _ in range(121)]
+        _hits.clear()
+>       assert statuses == [200] * 121, 'Request 121 must not be denied by removed global quota'
+E       AssertionError: Request 121 must not be denied by removed global quota
+E       assert [200, 200, 20...200, 200, ...] == [200, 200, 20...200, 200, ...]
+E         
+E         At index 120 diff: 429 != 200
+E         Use -v to get more diff
+
+qualification/test_independent.py:29: AssertionError
+_______ test_removal_target_73_upload_limit_is_configurable_above_48_mib _______
+
+    def test_removal_target_73_upload_limit_is_configurable_above_48_mib():
+        # Resource protection can remain, but an immutable legacy ceiling is a rule discrepancy.
+>       config = Settings(database_url='postgresql+asyncpg://postgres@127.0.0.1/forge_test',
+                          secret_key='synthetic-qualification-' + 'x'*32,
+                          max_upload_bytes=49*1024*1024, _env_file=None)
+
+qualification/test_independent.py:33: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+__pydantic_self__ = Settings(), _case_sensitive = None
+_nested_model_default_partial_update = None, _env_prefix = None
+_env_prefix_target = None, _env_file = None, _env_file_encoding = None
+_env_file_depth = None, _env_ignore_empty = None, _env_nested_delimiter = None
+_env_nested_max_split = None, _env_parse_none_str = None
+_env_parse_enums = None, _cli_prog_name = None, _cli_parse_args = None
+_cli_settings_source = None, _cli_parse_none_str = None
+_cli_hide_none_type = None, _cli_avoid_json = None, _cli_enforce_required = None
+_cli_use_class_docs_for_groups = None, _cli_show_env_vars = None
+_cli_exit_on_error = None, _cli_prefix = None, _cli_flag_prefix_char = None
+_cli_implicit_flags = None, _cli_ignore_unknown_args = None
+_cli_kebab_case = None, _cli_shortcuts = None, _secrets_dir = None
+_build_sources = None
+values = {'database_url': 'postgresql+asyncpg://postgres@127.0.0.1/forge_test', 'max_upload_bytes': 51380224, 'secret_key': 'synthetic-qualification-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'}
+sources = (InitSettingsSource(init_kwargs={'database_url': 'postgresql+asyncpg://postgres@127.0.0.1/forge_test', 'max_upload_byt...efix_len=6), SecretsSettingsSource(secrets_dir=None), DefaultSettingsSource(nested_model_default_partial_update=False))
+init_kwargs = {'database_url': 'postgresql+asyncpg://postgres@127.0.0.1/forge_test', 'max_upload_bytes': 51380224, 'secret_key': 'synthetic-qualification-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'}
+
+    def __init__(
+        __pydantic_self__,
+        _case_sensitive: bool | None = None,
+        _nested_model_default_partial_update: bool | None = None,
+        _env_prefix: str | None = None,
+        _env_prefix_target: EnvPrefixTarget | None = None,
+        _env_file: DotenvType | None = ENV_FILE_SENTINEL,
+        _env_file_encoding: str | None = None,
+        _env_file_depth: int | None = None,
+        _env_ignore_empty: bool | None = None,
+        _env_nested_delimiter: str | None = None,
+        _env_nested_max_split: int | None = None,
+        _env_parse_none_str: str | None = None,
+        _env_parse_enums: bool | None = None,
+        _cli_prog_name: str | None = None,
+        _cli_parse_args: bool | list[str] | tuple[str, ...] | None = None,
+        _cli_settings_source: CliSettingsSource[Any] | None = None,
+        _cli_parse_none_str: str | None = None,
+        _cli_hide_none_type: bool | None = None,
+        _cli_avoid_json: bool | None = None,
+        _cli_enforce_required: bool | None = None,
+        _cli_use_class_docs_for_groups: bool | None = None,
+        _cli_show_env_vars: bool | None = None,
+        _cli_exit_on_error: bool | None = None,
+        _cli_prefix: str | None = None,
+        _cli_flag_prefix_char: str | None = None,
+        _cli_implicit_flags: bool | Literal['dual', 'toggle'] | None = None,
+        _cli_ignore_unknown_args: bool | None = None,
+        _cli_kebab_case: bool | Literal['all', 'no_enums'] | None = None,
+        _cli_shortcuts: Mapping[str, str | list[str]] | None = None,
+        _secrets_dir: PathType | None = None,
+        _build_sources: tuple[tuple[PydanticBaseSettingsSource, ...], dict[str, Any]] | None = None,
+        **values: Any,
+    ) -> None:
+        sources, init_kwargs = (
+            _build_sources
+            if _build_sources is not None
+            else __pydantic_self__.__class__._settings_init_sources(
+                _case_sensitive=_case_sensitive,
+                _nested_model_default_partial_update=_nested_model_default_partial_update,
+                _env_prefix=_env_prefix,
+                _env_prefix_target=_env_prefix_target,
+                _env_file=_env_file,
+                _env_file_encoding=_env_file_encoding,
+                _env_file_depth=_env_file_depth,
+                _env_ignore_empty=_env_ignore_empty,
+                _env_nested_delimiter=_env_nested_delimiter,
+                _env_nested_max_split=_env_nested_max_split,
+                _env_parse_none_str=_env_parse_none_str,
+                _env_parse_enums=_env_parse_enums,
+                _cli_prog_name=_cli_prog_name,
+                _cli_parse_args=_cli_parse_args,
+                _cli_settings_source=_cli_settings_source,
+                _cli_parse_none_str=_cli_parse_none_str,
+                _cli_hide_none_type=_cli_hide_none_type,
+                _cli_avoid_json=_cli_avoid_json,
+                _cli_enforce_required=_cli_enforce_required,
+                _cli_use_class_docs_for_groups=_cli_use_class_docs_for_groups,
+                _cli_show_env_vars=_cli_show_env_vars,
+                _cli_exit_on_error=_cli_exit_on_error,
+                _cli_prefix=_cli_prefix,
+                _cli_flag_prefix_char=_cli_flag_prefix_char,
+                _cli_implicit_flags=_cli_implicit_flags,
+                _cli_ignore_unknown_args=_cli_ignore_unknown_args,
+                _cli_kebab_case=_cli_kebab_case,
+                _cli_shortcuts=_cli_shortcuts,
+                _secrets_dir=_secrets_dir,
+                _init_kwargs=values,
+            )
+        )
+    
+>       super().__init__(**__pydantic_self__.__class__._settings_build_values(sources, init_kwargs))
+E       pydantic_core._pydantic_core.ValidationError: 1 validation error for Settings
+E       max_upload_bytes
+E         Value error, FORGE_MAX_UPLOAD_BYTES cannot exceed 50331648 bytes [type=value_error, input_value=51380224, input_type=int]
+E           For further information visit https://errors.pydantic.dev/2.14/v/value_error
+
+../aurora-venv/lib/python3.12/site-packages/pydantic_settings/main.py:292: ValidationError
+=============================== warnings summary ===============================
+../aurora-venv/lib/python3.12/site-packages/fastapi/testclient.py:1
+  /workspace/aurora-venv/lib/python3.12/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+- generated xml file: /workspace/Ruleremoval/qualification/logs/independent.xml -
+=========================== short test summary info ============================
+FAILED qualification/test_independent.py::test_removal_target_70_no_global_request_quota
+FAILED qualification/test_independent.py::test_removal_target_73_upload_limit_is_configurable_above_48_mib
+2 failed, 6 passed, 1 warning in 1.97s

@@ -1,0 +1,48 @@
+backend/src/forge_backend/api/ui_router.py:410:        pass
+backend/src/forge_backend/services/scanner_intake.py:31:    pass
+backend/src/forge_backend/services/scanner_intake.py:292:                pass
+backend/src/forge_backend/services/lead_workbook.py:104:    except (BadZipFile, ET.ParseError, UnicodeError, KeyError, TypeError, RuntimeError, NotImplementedError) as exc:
+backend/src/forge_backend/services/auto_reply_drafts.py:83:    pass
+backend/src/forge_backend/services/auto_reply_drafts.py:87:    pass
+backend/src/forge_backend/services/email_transport.py:54:    pass
+backend/src/forge_backend/services/voice_command.py:25:    pass
+backend/src/forge_backend/services/key_pool_manager.py:31:    pass
+backend/src/forge_backend/services/lead_identity.py:46:    pass
+backend/src/forge_backend/services/lead_identity.py:123:    pass
+backend/src/forge_backend/services/lead_identity.py:127:    pass
+backend/src/forge_backend/services/lead_identity.py:330:    pass
+backend/src/forge_backend/services/object_storage.py:28:    pass
+backend/src/forge_backend/services/object_storage.py:107:        raise NotImplementedError
+backend/src/forge_backend/services/object_storage.py:111:        raise NotImplementedError
+backend/src/forge_backend/services/object_storage.py:114:        raise NotImplementedError
+backend/src/forge_backend/services/object_storage.py:117:        raise NotImplementedError
+backend/src/forge_backend/services/object_storage.py:235:                pass
+backend/src/forge_backend/services/object_storage.py:252:                pass
+backend/src/forge_backend/services/object_storage.py:293:                pass
+backend/src/forge_backend/services/wa_engine.py:11:    pass
+backend/src/forge_backend/services/phone_relay.py:27:        pass
+backend/src/forge_backend/services/phone_relay.py:31:    pass
+backend/src/forge_backend/services/private_mail.py:96:                pass
+backend/src/forge_backend/services/scanner_v44_engine.py:8:class ScannerEngineError(RuntimeError): pass
+backend/src/forge_backend/services/private_schedule_store.py:64:                pass
+backend/src/forge_backend/services/auto_send_cascade.py:12:Explicitly NOT built, and not faked either: automated voicemail-drop. The
+backend/src/forge_backend/services/auto_send_cascade.py:72:    pass
+backend/src/forge_backend/services/voice_agent.py:11:Explicitly NOT built here, and not faked: wake-word detection, speech-to-
+backend/src/forge_backend/services/voice_agent.py:52:    pass
+backend/src/forge_backend/services/phone_engine.py:9:    pass
+backend/src/forge_backend/services/campaign_engine.py:183:    Delaying only the first row allows a later, unscheduled row to bypass
+backend/src/forge_backend/services/live_events.py:90:                pass
+backend/src/forge_backend/services/mail_fetch.py:39:    pass
+backend/src/forge_backend/services/mail_fetch.py:44:    pass
+backend/src/forge_backend/services/mail_fetch.py:91:                pass
+backend/src/forge_backend/services/mail_fetch.py:123:            except Exception: pass
+backend/src/forge_backend/services/mail_fetch.py:358:            pass
+desktop-launcher/launch.py:82:            pass
+backend/src/forge_backend/services/mail_autoconnect.py:31:    pass
+backend/src/forge_backend/services/mail_autoconnect.py:60:            pass
+backend/src/forge_backend/services/mail_autoconnect.py:88:            pass
+backend/src/forge_backend/core/database.py:12:    pass
+backend/src/forge_backend/core/mail_autoconfig.py:25:    pass
+voice-agent/forge_voice.py:632:        pass
+voice-agent/forge_voice.py:699:            pass
+voice-agent/test_forge_voice.py:11:from unittest.mock import patch

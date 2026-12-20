@@ -1,0 +1,60 @@
+.F                                                                       [100%]
+=================================== FAILURES ===================================
+_____ test_empty_provider_accepts_selected_private_campaign_audience[100] ______
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7fc25073a270>
+count = 100
+
+    @pytest.mark.parametrize('count',[99,100])
+    def test_empty_provider_accepts_selected_private_campaign_audience(monkeypatch,count):
+        writes=[]
+        class Provider:
+            def select(self,*args,**kwargs):return 'OK',[b'0']
+            def uid(self,command,*args):
+                assert command=='SEARCH'
+                return 'OK',[b'']
+            def append(self,*args):writes.append(args[-1]);return 'OK',[b'APPENDUID 1 1']
+        @contextmanager
+        def provider(*args):yield Provider()
+        monkeypatch.setattr(store,'_provider',provider)
+        mailbox=SimpleNamespace(id='synthetic-mailbox',owner_user_id='synthetic-owner',email_address='synthetic@example.test',imap_host='imap.example.test',login_username='synthetic@example.test')
+        payload={'state':'scheduled','groups':[{'status':'pending','lead_id':f'lead-{i}','addresses':[f'test{i}@example.test']} for i in range(count)]}
+>       result=store._put(mailbox,'synthetic','synthetic-tenant',str(uuid4()),payload,None)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+qualification/test_private_capacity.py:22: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+mailbox = namespace(id='synthetic-mailbox', owner_user_id='synthetic-owner', email_address='synthetic@example.test', imap_host='imap.example.test', login_username='synthetic@example.test')
+password = 'synthetic', tenant = 'synthetic-tenant'
+job_id = 'd0ff9175-40fc-4deb-82d4-17bf84f3b8ed'
+payload = {'groups': [{'addresses': ['test0@example.test'], 'lead_id': 'lead-0', 'status': 'pending'}, {'addresses': ['test1@exa...pending'}, {'addresses': ['test5@example.test'], 'lead_id': 'lead-5', 'status': 'pending'}, ...], 'state': 'scheduled'}
+expected_revision = None
+
+    def _put(mailbox, password, tenant, job_id, payload, expected_revision):
+        with _provider(mailbox, password) as client:
+            rows, folder_count = _records(client, mailbox, tenant, create=True)
+            latest = _latest(rows)
+            current = latest.get(job_id)
+            if (current['revision'] if current else None) != expected_revision:
+                raise HTTPException(409, "Private schedule changed; reload before proceeding")
+            if folder_count >= _MAX_RECORDS:
+                raise HTTPException(409, "Private provider schedule folder needs maintenance")
+            old_payload = current["payload"] if current else None
+            operating_states = {"scheduled", "paused"}
+            transition_between_operating_states = (old_payload is not None
+                and old_payload["state"] in operating_states and payload["state"] in operating_states
+                and old_payload["state"] != payload["state"])
+            if current is None or transition_between_operating_states:
+                required = 1 + _required_remaining_records(payload)
+                required += sum(_required_remaining_records(row["payload"])
+                                for key, row in latest.items() if key != job_id)
+                if folder_count + required > _MAX_RECORDS:
+>                   raise HTTPException(409, "Private provider folder is too full to schedule or resume safely")
+E                   fastapi.exceptions.HTTPException: 409: Private provider folder is too full to schedule or resume safely
+
+backend/src/forge_backend/services/private_schedule_store.py:163: HTTPException
+- generated xml file: /workspace/Ruleremoval/qualification/logs/private-capacity.xml -
+=========================== short test summary info ============================
+FAILED qualification/test_private_capacity.py::test_empty_provider_accepts_selected_private_campaign_audience[100]
+1 failed, 1 passed in 0.60s

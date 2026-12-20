@@ -1,0 +1,4 @@
+W: Unable to read /etc/apt/apt.conf.d/80-applied-apt-retries - open (13: Permission denied)
+E: Unable to locate package postgresql-17
+E: Unable to locate package postgresql-client-17
+E: Can't find a source to download version '17.12-0+deb13u1' of 'libpq5:amd64'
